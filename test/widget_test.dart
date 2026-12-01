@@ -524,7 +524,11 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, location: Routes.home, recipes: [sampleRecipe()]);
-    await tester.scrollUntilVisible(find.text('Vepřové maso').first, 200);
+    await tester.dragUntilVisible(
+      find.text('Vepřové maso').first,
+      find.byKey(const Key('home-scroll')),
+      const Offset(0, -200),
+    );
     await tester.tap(find.text('Vepřové maso').first);
     await tester.pumpAndSettle();
     expect(find.text('Aktivní filtry: 1'), findsOneWidget);
