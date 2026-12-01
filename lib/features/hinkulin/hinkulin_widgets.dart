@@ -154,124 +154,122 @@ class HinkulinBubble extends StatelessWidget {
 
 // ------------------------------------------------------------ domovská
 
-/// Hinkulín na domovské obrazovce: pozdrav podle části dne a doporučení
-/// jednoho skutečného receptu. Nic z toho nevolá AI.
-class HinkulinHomeCard extends ConsumerStatefulWidget {
-  const HinkulinHomeCard({super.key, required this.recipes});
+/// Hinkulín vedle pozdravu na domovské obrazovce. Nemění výšku hlavičky,
+/// takže nic neodsouvá. Ťuknutí otevře chat, podržení ho schová na dnešek.
+class HinkulinHeroFigure extends ConsumerStatefulWidget {
+  const HinkulinHeroFigure({super.key, this.size = 104});
 
-  final List<Recipe> recipes;
+  final double size;
 
   @override
-  ConsumerState<HinkulinHomeCard> createState() => _HinkulinHomeCardState();
+  ConsumerState<HinkulinHeroFigure> createState() => _HinkulinHeroFigureState();
 }
 
-class _HinkulinHomeCardState extends ConsumerState<HinkulinHomeCard> {
-  final _lines = HinkulinLinePicker();
+class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
   final _machine = HinkulinMachine();
-  late String _line;
-  Timer? _ticker;
-  DateTime _lastLine = DateTime.now();
+  Timer? _expire;
 
   @override
   void initState() {
     super.initState();
-    final now = DateTime.now();
-    _line = _lines.pick(daySlotOf(now).name)!;
-    _machine.push(HinkulinEvent.greet, now);
-    _ticker = Timer.periodic(const Duration(seconds: 2), (_) => _tick());
+    _push(HinkulinEvent.greet);
+  }
+
+  void _push(HinkulinEvent event) {
+    setState(() => _machine.push(event, DateTime.now()));
+    _expire?.cancel();
+    _expire = Timer(_machine.hold, () {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
-    _ticker?.cancel();
+    _expire?.cancel();
     super.dispose();
   }
 
-  void _tick() {
+  Future<void> _hide() async {
+    await ref.read(hinkulinSettingsProvider.notifier).hideForToday();
     if (!mounted) return;
-    final settings = ref.read(hinkulinSettingsProvider);
-    final now = DateTime.now();
-    if (settings.talks && now.difference(_lastLine) >= settings.chatter.pause) {
-      _lastLine = now;
-      _line = _lines.idleLine(now, jokes: settings.jokes);
-    }
-    // Překreslení i kvůli vypršení krátké pózy.
-    setState(() {});
-  }
-
-  void _tap() {
-    setState(() => _machine.push(HinkulinEvent.tap, DateTime.now()));
-    showHinkulinChat(context);
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(
+        content: Text('Hinkulín se dnes schoval. Zítra je zpátky.'),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(hinkulinSettingsProvider);
-    final now = DateTime.now();
-    if (!settings.visible || settings.hiddenToday(now)) {
+    if (!settings.visible || settings.hiddenToday(DateTime.now())) {
       return const SizedBox.shrink();
     }
-    final recipe = recommendFor(widget.recipes, now);
-    var pose = _machine.pose(now);
-    if (pose == HinkulinPose.idle && recipe != null) {
-      pose = HinkulinPose.pointLeft;
+    final event = _machine.winner(DateTime.now());
+    final pose = event == null ? HinkulinPose.pointLeft : poseFor(event);
+    return Semantics(
+      button: true,
+      label: 'Hinkulín – zeptat se nebo poradit',
+      child: GestureDetector(
+        key: const Key('hinkulin-home'),
+        onTap: () {
+          _push(HinkulinEvent.tap);
+          showHinkulinChat(context);
+        },
+        onLongPress: _hide,
+        child: HinkulinFigure(
+          pose: pose,
+          size: widget.size,
+          bob: settings.moves,
+        ),
+      ),
+    );
+  }
+}
+
+/// Doporučení jednoho skutečného receptu podle části dne pod pozdravem.
+/// Nevolá AI. V tichém a vypnutém režimu se neukazuje.
+class HinkulinHeroTip extends ConsumerWidget {
+  const HinkulinHeroTip({super.key, required this.recipes});
+
+  final List<Recipe> recipes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(hinkulinSettingsProvider);
+    final now = DateTime.now();
+    if (!settings.talks || settings.hiddenToday(now)) {
+      return const SizedBox.shrink();
     }
+    final recipe = recommendFor(recipes, now);
+    if (recipe == null) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Expanded(
-            child: HinkulinBubble(
-              onClose: () =>
-                  ref.read(hinkulinSettingsProvider.notifier).hideForToday(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    _line,
-                    key: const Key('hinkulin-line'),
-                    style: const TextStyle(fontSize: 15, height: 1.3),
-                  ),
-                  if (recipe != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      recommendIntro(now),
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    ActionChip(
-                      key: const Key('hinkulin-recommend'),
-                      avatar: const Icon(
-                        Icons.restaurant_menu_rounded,
-                        size: 18,
-                        color: AppColors.copperGold,
-                      ),
-                      label: Text(
-                        recipe.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      onPressed: () => context.push(Routes.recipe(recipe.id)),
-                    ),
-                  ],
-                ],
+      padding: const EdgeInsets.only(top: 4),
+      child: InkWell(
+        key: const Key('hinkulin-recommend'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push(Routes.recipe(recipe.id)),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '${recommendIntro(now)} '),
+              TextSpan(
+                text: '${recipe.title} ›',
+                style: const TextStyle(
+                  color: AppColors.copperGold,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-            ),
+            ],
           ),
-          Semantics(
-            button: true,
-            label: 'Hinkulín',
-            child: GestureDetector(
-              key: const Key('hinkulin-home'),
-              onTap: _tap,
-              child: HinkulinFigure(pose: pose, size: 112, bob: settings.moves),
-            ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            color: Colors.white,
+            shadows: [Shadow(blurRadius: 10, color: Colors.black)],
           ),
-        ],
+        ),
       ),
     );
   }

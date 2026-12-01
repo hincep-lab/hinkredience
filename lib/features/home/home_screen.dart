@@ -181,6 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             _Hero(
               name: settings.greetingName,
+              recipes: _filters.isEmpty ? recipes : null,
               search: _search,
               focus: _searchFocus,
               onChanged: (value) =>
@@ -190,7 +191,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _setFilters(_filters.copyWith(query: ''));
               },
             ),
-            HinkulinHomeCard(recipes: recipes),
             const SizedBox(height: 12),
             _PrepRow(selected: _filters.prep, onToggle: _togglePrep),
             const SizedBox(height: 10),
@@ -579,6 +579,7 @@ class _RoundButton extends StatelessWidget {
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.name,
+    required this.recipes,
     required this.search,
     required this.focus,
     required this.onChanged,
@@ -586,6 +587,9 @@ class _Hero extends StatelessWidget {
   });
 
   final String name;
+
+  /// Recepty pro doporučení Hinkulína; `null` = filtry jsou aktivní.
+  final List<Recipe>? recipes;
   final TextEditingController search;
   final FocusNode focus;
   final ValueChanged<String> onChanged;
@@ -624,17 +628,20 @@ class _Hero extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    'Ahoj $name 👋',
-                    maxLines: 1,
-                    style: const TextStyle(
-                      fontSize: 27,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                      shadows: [Shadow(blurRadius: 12, color: Colors.black)],
+                Padding(
+                  padding: const EdgeInsets.only(right: 92),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Ahoj $name 👋',
+                      maxLines: 1,
+                      style: const TextStyle(
+                        fontSize: 27,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        shadows: [Shadow(blurRadius: 12, color: Colors.black)],
+                      ),
                     ),
                   ),
                 ),
@@ -647,9 +654,15 @@ class _Hero extends StatelessWidget {
                     shadows: [Shadow(blurRadius: 10, color: Colors.black)],
                   ),
                 ),
+                if (recipes case final list?)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 96),
+                    child: HinkulinHeroTip(recipes: list),
+                  ),
               ],
             ),
           ),
+          const Positioned(right: 4, top: 0, child: HinkulinHeroFigure()),
           Positioned(
             left: 14,
             right: 14,

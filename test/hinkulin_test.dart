@@ -181,12 +181,18 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.dark(),
           home: Scaffold(
-            body: HinkulinHomeCard(recipes: [recipe('a', 'Guláš')]),
+            body: Column(
+              children: [
+                const HinkulinHeroFigure(),
+                HinkulinHeroTip(recipes: [recipe('a', 'Guláš')]),
+              ],
+            ),
           ),
         ),
       ),
     );
     expect(find.byKey(const Key('hinkulin-home')), findsNothing);
+    expect(find.byKey(const Key('hinkulin-recommend')), findsNothing);
   });
 
   testWidgets('nastavení přepne režim a uloží ho', (tester) async {
