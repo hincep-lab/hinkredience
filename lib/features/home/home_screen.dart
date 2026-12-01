@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -40,7 +41,45 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     super.dispose();
   }
 
-  void _setFilters(RecipeFilters filters) => setState(() => _filters = filters);
+  /// Předchozí výběry filtrů: Zpět vrací o krok, ne ven z aplikace.
+  final _history = <RecipeFilters>[];
+
+  void _setFilters(RecipeFilters filters) {
+    // Psaní do hledání se do historie nezapisuje (Zpět ho smaže celé).
+    if (filters.copyWith(query: '').isEmpty) {
+      // Vše zrušeno: další Zpět už aplikaci zavře.
+      _history.clear();
+    } else if (!_sameSelection(filters, _filters)) {
+      _history.add(_filters.copyWith(query: ''));
+    }
+    setState(() => _filters = filters);
+  }
+
+  static bool _sameSelection(RecipeFilters a, RecipeFilters b) =>
+      setEquals(a.prep, b.prep) &&
+      setEquals(a.times, b.times) &&
+      setEquals(a.occasions, b.occasions) &&
+      setEquals(a.groups, b.groups) &&
+      setEquals(a.cuisines, b.cuisines) &&
+      setEquals(a.tags, b.tags) &&
+      a.withoutPhoto == b.withoutPhoto &&
+      a.timeMode == b.timeMode;
+
+  bool get _canLeave => _filters.isEmpty && _history.isEmpty;
+
+  /// Zpět: nejdřív smaže hledaný text, pak vrátí předchozí výběr filtrů.
+  void _stepBack() {
+    if (_filters.query.trim().isNotEmpty) {
+      _search.clear();
+      FocusScope.of(context).unfocus();
+      setState(() => _filters = _filters.copyWith(query: ''));
+      return;
+    }
+    final previous = _history.isNotEmpty
+        ? _history.removeLast()
+        : RecipeFilters(timeMode: _filters.timeMode);
+    setState(() => _filters = previous);
+  }
 
   void _focusSearch() {
     _scroll.animateTo(
@@ -98,7 +137,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: _canLeave,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _stepBack();
+    },
+    child: _buildHome(context),
+  );
+
+  Widget _buildHome(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final recipesAsync = ref.watch(recipesProvider);
     final recipes = [

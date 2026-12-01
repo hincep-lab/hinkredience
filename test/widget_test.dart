@@ -520,6 +520,26 @@ void main() {
     expect(await tester.binding.handlePopRoute(), isFalse);
   });
 
+  testWidgets('Domů: Zpět zruší vybranou kategorii, až pak zavře', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: Routes.home, recipes: [sampleRecipe()]);
+    await tester.dragUntilVisible(
+      find.text('Vepřové maso').first,
+      find.byKey(const Key('home-scroll')),
+      const Offset(0, -200),
+    );
+    await tester.tap(find.text('Vepřové maso').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Aktivní filtry: 1'), findsOneWidget);
+
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Aktivní filtry: 1'), findsNothing);
+
+    expect(await tester.binding.handlePopRoute(), isFalse);
+  });
+
   testWidgets('Zpět vrací na předchozí záložku', (tester) async {
     final router = await pumpApp(tester, location: Routes.home);
     await tester.tap(find.text('Recepty').last);
