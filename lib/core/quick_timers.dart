@@ -139,7 +139,7 @@ const timerPresets = <(String, int, String)>[
   ('Rýže', 18, 'pod pokličkou'),
   ('Brambory', 20, 'vařené, kusy'),
   ('Knedlíky', 20, 'houskové, z vody'),
-  ('Pizza', 8, 'Electrolux 300 °C'),
+  ('Pizza', 8, 'Gorenje 300 °C'),
   ('Odpočinek masa', 10, 'po pečení'),
   ('Kynutí těsta', 45, 'v teple'),
 ];
