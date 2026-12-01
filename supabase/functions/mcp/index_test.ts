@@ -793,3 +793,33 @@ Deno.test("druhá varianta výnosu: 10 porcí = 55 ks, null ji odebere, bez uved
   const none = cleanRecipe({ title: "Guláš" });
   assertEquals("alt_yield" in none, false);
 });
+
+Deno.test("suroviny u kroků: pořadí od ChatGPT → {i, n}, zachování při úpravě textu jinde", () => {
+  const r = cleanRecipe({
+    title: "Pierogi",
+    ingredients: [{ name: "Brambory" }, { name: "" }, { name: "Sůl", note: "do vody" }],
+    steps: [
+      { instruction: "Uvařte brambory.", ingredients: [0, 2, 2, 7] },
+      { instruction: "Nechte vychladnout.", ingredients: [] },
+      { instruction: "Podávejte." },
+    ],
+  });
+  const steps = r.steps as any[];
+  assertEquals(steps[0].ingredient_refs, [{ i: 0, n: "Brambory" }, { i: 1, n: "Sůl" }]);
+  assertEquals(steps[1].ingredient_refs, []);
+  assertEquals("ingredient_refs" in steps[2], false);
+
+  // Úprava bez „ingredients“ u nezměněného kroku: suroviny zůstanou (podle názvu).
+  const base = {
+    title: "Pierogi",
+    ingredients: [{ name: "Brambory" }, { name: "Sůl" }],
+    steps: [{ instruction: "Uvařte brambory.", ingredients: [0, 1] }],
+  };
+  const edited = cleanRecipe({
+    ingredients: [{ name: "Máslo" }, { name: "Brambory" }, { name: "Sůl" }],
+    steps: [{ instruction: "Uvařte brambory." }, { instruction: "Nový krok." }],
+  }, base);
+  const e = edited.steps as any[];
+  assertEquals(e[0].ingredient_refs, [{ i: 1, n: "Brambory" }, { i: 2, n: "Sůl" }]);
+  assertEquals("ingredient_refs" in e[1], false);
+});

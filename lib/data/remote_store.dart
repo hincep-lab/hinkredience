@@ -202,6 +202,10 @@ class SupabaseRemoteStore implements RemoteStore {
             'temperature_c': recipe.steps[i].temperatureC,
             if (!legacy) 'kind': StepKind.normalize(recipe.steps[i].kind),
             if (!legacy) 'parallel': recipe.steps[i].parallel,
+            if (!legacy && recipe.steps[i].ingredientRefs != null)
+              'ingredient_refs': [
+                for (final ref in recipe.steps[i].ingredientRefs!) ref.toJson(),
+              ],
           },
       ]);
     }

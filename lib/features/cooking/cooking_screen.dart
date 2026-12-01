@@ -708,7 +708,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                 ),
               ),
               if (step != null)
-                if (ingredientsInStep(step, recipe.ingredients) case final used
+                if (stepIngredients(step, recipe.ingredients) case final used
                     when used.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Wrap(

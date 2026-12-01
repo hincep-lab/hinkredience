@@ -93,10 +93,16 @@ class RecipeStep {
     this.temperatureC,
     this.kind = StepKind.auto,
     this.parallel = false,
+    this.ingredientRefs,
   });
 
   final String id;
   final String instruction;
+
+  /// Suroviny, které se v kroku použijí: pořadí v seznamu surovin a název
+  /// (název ověřuje, že pořadí mezitím nikdo nezměnil). null = nepřiřazeno
+  /// (aplikace je odhadne z textu), prázdné = krok žádné suroviny nemá.
+  final List<StepIngredientRef>? ingredientRefs;
   final int? durationMinutes;
   final double? temperatureC;
 
@@ -107,14 +113,18 @@ class RecipeStep {
   /// Krok probíhá současně s předchozím a celkový čas neprodlužuje.
   final bool parallel;
 
-  RecipeStep copyWith({String? id}) => RecipeStep(
-    id: id ?? this.id,
-    instruction: instruction,
-    durationMinutes: durationMinutes,
-    temperatureC: temperatureC,
-    kind: kind,
-    parallel: parallel,
-  );
+  RecipeStep copyWith({String? id, Object? ingredientRefs = _keepRefs}) =>
+      RecipeStep(
+        id: id ?? this.id,
+        instruction: instruction,
+        durationMinutes: durationMinutes,
+        temperatureC: temperatureC,
+        kind: kind,
+        parallel: parallel,
+        ingredientRefs: identical(ingredientRefs, _keepRefs)
+            ? this.ingredientRefs
+            : ingredientRefs as List<StepIngredientRef>?,
+      );
 
   /// Druh kroku, jak se s ním počítá – ručně zvolený, jinak rozpoznaný z textu.
   /// Pečení/dušení označené jako pasivní se počítá jako vaření (viz
@@ -133,6 +143,9 @@ class RecipeStep {
     'temperature_c': temperatureC,
     'kind': kind,
     'parallel': parallel,
+    'ingredient_refs': ingredientRefs == null
+        ? null
+        : [for (final ref in ingredientRefs!) ref.toJson()],
   };
 
   factory RecipeStep.fromJson(Map<String, dynamic> json) => RecipeStep(
@@ -142,7 +155,37 @@ class RecipeStep {
     temperatureC: (json['temperature_c'] as num?)?.toDouble(),
     kind: StepKind.normalize(json['kind'] as String?),
     parallel: json['parallel'] == true,
+    ingredientRefs: json['ingredient_refs'] is List
+        ? [
+            for (final item in json['ingredient_refs'] as List)
+              if (item is Map && item['i'] is num)
+                StepIngredientRef(
+                  index: (item['i'] as num).toInt(),
+                  name: (item['n'] as String?) ?? '',
+                ),
+          ]
+        : null,
   );
+}
+
+const _keepRefs = Object();
+
+/// Odkaz kroku na surovinu: pořadí v seznamu surovin a její název.
+@immutable
+class StepIngredientRef {
+  const StepIngredientRef({required this.index, required this.name});
+
+  final int index;
+  final String name;
+
+  Map<String, dynamic> toJson() => {'i': index, 'n': name};
+
+  @override
+  bool operator ==(Object other) =>
+      other is StepIngredientRef && other.index == index && other.name == name;
+
+  @override
+  int get hashCode => Object.hash(index, name);
 }
 
 /// Fotografie receptu. [localPath] je soubor v telefonu, [remotePath] cesta

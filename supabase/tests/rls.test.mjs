@@ -476,6 +476,39 @@ test('druhá varianta výnosu (10 porcí = 55 ks): uloží se, starší klient j
   await as(PAVEL, `delete from public.recipes where id = $1`, [id]);
 });
 
+test('suroviny u kroků: uloží se přes API, jsou ve snímku, očistí se, bez pole null', async () => {
+  const draft = {
+    title: 'Pierogi',
+    ingredients: [{ name: 'Brambory' }, { name: 'Sůl', note: 'do náplně' }, { name: 'Sůl', note: 'do vody' }],
+    steps: [
+      { instruction: 'Uvařte brambory a osolte.', ingredient_refs: [{ i: 0, n: 'Brambory' }, { i: 1, n: 'Sůl' }] },
+      { instruction: 'Nechte vychladnout.', ingredient_refs: [] },
+      { instruction: 'Vařte ve slané vodě.', ingredient_refs: [{ i: 2, n: 'Sůl' }, { i: -1, n: 'x' }, 'bad'] },
+      { instruction: 'Podávejte.' },
+    ],
+  };
+  const created = await as(PAVEL, `select public.api_save_recipe($1::jsonb) as r`, [JSON.stringify(draft)]);
+  const id = created.rows[0].r.id;
+  const rows = await as(PAVEL, `select ingredient_refs from public.recipe_steps where recipe_id = $1 order by position`, [id]);
+  assert.deepEqual(rows.rows.map((r) => r.ingredient_refs), [
+    [{ i: 0, n: 'Brambory' }, { i: 1, n: 'Sůl' }],
+    [],
+    [{ i: 2, n: 'Sůl' }],
+    null,
+  ]);
+  const snap = await as(PAVEL, `select snapshot from public.recipe_versions where recipe_id = $1`, [id]);
+  assert.deepEqual(snap.rows[0].snapshot.steps[0].ingredient_refs, [{ i: 0, n: 'Brambory' }, { i: 1, n: 'Sůl' }]);
+  // Starší aplikace (bez sloupce) krok uloží s null.
+  await as(PAVEL, `insert into public.recipe_steps (recipe_id, position, instruction) values ($1, 9, 'Starý klient')`, [id]);
+  const old = await as(PAVEL, `select ingredient_refs from public.recipe_steps where recipe_id = $1 and position = 9`, [id]);
+  assert.equal(old.rows[0].ingredient_refs, null);
+  await assert.rejects(
+    as(PAVEL, `update public.recipe_steps set ingredient_refs = '{"i":1}'::jsonb where recipe_id = $1`, [id]),
+    /recipe_steps_ingredient_refs_check/,
+  );
+  await as(PAVEL, `delete from public.recipes where id = $1`, [id]);
+});
+
 test('vysypaný koš: náhrobek vidí vlastník i domácnost, recept nejde oživit', async () => {
   const hh = await as(PAVEL, `insert into public.households (name) values ('Hinkovi 08') returning id`);
   const hid = hh.rows[0].id;

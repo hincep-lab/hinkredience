@@ -8,6 +8,7 @@ import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/formatters.dart';
 import '../../core/kitchen_math.dart';
+import '../../core/ratios.dart';
 import '../../core/material.dart';
 import '../../core/recipe_groups.dart'
     show inferPrepMethods, prepTags, sameTag, suggestedTags;
@@ -61,6 +62,7 @@ class _StepDraft {
     String temperature = '',
     this.kind = StepKind.auto,
     this.parallel = false,
+    this.ingredientIds,
   }) : instruction = TextEditingController(text: instruction),
        minutes = TextEditingController(text: minutes),
        temperature = TextEditingController(text: temperature);
@@ -75,6 +77,10 @@ class _StepDraft {
 
   /// Krok běží současně s předchozím.
   bool parallel;
+
+  /// Suroviny kroku (id návrhů surovin); null = nepřiřazeno, odhadne se
+  /// z textu.
+  Set<String>? ingredientIds;
 
   void dispose() {
     instruction.dispose();
@@ -191,6 +197,15 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
                   : formatQuantity(step.temperatureC!),
               kind: step.kind,
               parallel: step.parallel,
+              ingredientIds: step.ingredientRefs == null
+                  ? null
+                  : {
+                      for (final item in resolveIngredientRefs(
+                        step.ingredientRefs!,
+                        recipe.ingredients,
+                      ))
+                        item.id,
+                    },
             ),
           );
         }
@@ -341,6 +356,17 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
           ownerId: ref.read(sessionProvider).userId,
         );
     final source = _source.text.trim();
+    final ingredients = [
+      for (final draft in _ingredients)
+        if (draft.name.text.trim().isNotEmpty)
+          Ingredient(
+            id: draft.id,
+            name: draft.name.text.trim(),
+            quantity: parseQuantity(draft.quantity.text),
+            unit: draft.unit.text.trim(),
+            note: draft.note,
+          ),
+    ];
     return base.copyWith(
       title: _title.text.trim(),
       description: _description.text.trim(),
@@ -367,17 +393,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
       rating: _rating,
       photos: _photos,
       sourceUrl: source.isEmpty ? null : source,
-      ingredients: [
-        for (final draft in _ingredients)
-          if (draft.name.text.trim().isNotEmpty)
-            Ingredient(
-              id: draft.id,
-              name: draft.name.text.trim(),
-              quantity: parseQuantity(draft.quantity.text),
-              unit: draft.unit.text.trim(),
-              note: draft.note,
-            ),
-      ],
+      ingredients: ingredients,
       steps: [
         for (final draft in _steps)
           if (draft.instruction.text.trim().isNotEmpty)
@@ -388,6 +404,14 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
               temperatureC: parseQuantity(draft.temperature.text),
               kind: draft.kind,
               parallel: draft.parallel,
+              ingredientRefs: draft.ingredientIds == null
+                  ? null
+                  : ingredientRefsFor(
+                      ingredients.where(
+                        (i) => draft.ingredientIds!.contains(i.id),
+                      ),
+                      ingredients,
+                    ),
             ),
       ],
     );
@@ -1129,11 +1153,74 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
                               _dirty = true;
                             }),
                     ),
+                  _stepIngredientPicker(draft),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Které suroviny se v kroku použijí (zobrazí se u kroku v Postupu).
+  Widget _stepIngredientPicker(_StepDraft draft) {
+    final named = [
+      for (final item in _ingredients)
+        if (item.name.text.trim().isNotEmpty) item,
+    ];
+    if (named.isEmpty) return const SizedBox.shrink();
+    final selected =
+        draft.ingredientIds ??
+        {
+          for (final item in ingredientsInStep(
+            RecipeStep(id: draft.id, instruction: draft.instruction.text),
+            [
+              for (final d in named)
+                Ingredient(id: d.id, name: d.name.text.trim()),
+            ],
+          ))
+            item.id,
+        };
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            draft.ingredientIds == null
+                ? 'Suroviny v kroku (odhad z textu – klepnutím upravíte)'
+                : 'Suroviny v kroku',
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12.5,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final item in named)
+                FilterChip(
+                  label: Text(
+                    item.note.trim().isEmpty
+                        ? item.name.text.trim()
+                        : '${item.name.text.trim()} · ${item.note.trim()}',
+                  ),
+                  selected: selected.contains(item.id),
+                  showCheckmark: false,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (on) => setState(() {
+                    final next = {...selected};
+                    on ? next.add(item.id) : next.remove(item.id);
+                    draft.ingredientIds = next;
+                    _dirty = true;
+                  }),
+                ),
+            ],
+          ),
+        ],
       ),
     );
   }

@@ -60,6 +60,58 @@ Ingredient? mainIngredient(Recipe recipe) {
   return best;
 }
 
+/// Suroviny, které patří ke kroku: uložené přiřazení (pořadí + název),
+/// a když chybí, odhad z textu kroku ([ingredientsInStep]).
+List<Ingredient> stepIngredients(RecipeStep step, List<Ingredient> all) {
+  final refs = step.ingredientRefs;
+  if (refs == null) return ingredientsInStep(step, all);
+  return resolveIngredientRefs(refs, all);
+}
+
+/// Uložené odkazy → suroviny. Když se pořadí surovin změnilo, najde se
+/// surovina podle názvu; odkaz na smazanou surovinu se vynechá.
+List<Ingredient> resolveIngredientRefs(
+  List<StepIngredientRef> refs,
+  List<Ingredient> all,
+) {
+  final used = <int>{};
+  final out = <Ingredient>[];
+  for (final ref in refs) {
+    final name = foldText(ref.name.trim());
+    var index = -1;
+    if (ref.index >= 0 &&
+        ref.index < all.length &&
+        !used.contains(ref.index) &&
+        (name.isEmpty || foldText(all[ref.index].name.trim()) == name)) {
+      index = ref.index;
+    } else if (name.isNotEmpty) {
+      for (var i = 0; i < all.length; i++) {
+        if (!used.contains(i) && foldText(all[i].name.trim()) == name) {
+          index = i;
+          break;
+        }
+      }
+    }
+    if (index < 0) continue;
+    used.add(index);
+    out.add(all[index]);
+  }
+  return out;
+}
+
+/// Suroviny (v pořadí seznamu) → odkazy pro uložení.
+List<StepIngredientRef> ingredientRefsFor(
+  Iterable<Ingredient> chosen,
+  List<Ingredient> all,
+) {
+  final ids = {for (final item in chosen) item.id};
+  return [
+    for (var i = 0; i < all.length; i++)
+      if (ids.contains(all[i].id))
+        StepIngredientRef(index: i, name: all[i].name.trim()),
+  ];
+}
+
 /// Suroviny zmíněné v textu kroku (podle kmene slova, aby to fungovalo
 /// i se skloňováním: „cibuli“ ↔ „Cibule“, „smetanou“ ↔ „Smetana 31 %“).
 List<Ingredient> ingredientsInStep(RecipeStep step, List<Ingredient> all) {
