@@ -481,6 +481,63 @@ void main() {
     expect(find.text('Svíčková na smetaně'), findsNothing);
   });
 
+  testWidgets('Zpět vrací o krok: skupina → přehled → Domů', (tester) async {
+    final router = await pumpApp(
+      tester,
+      location: Routes.recipes,
+      recipes: [
+        sampleRecipe(),
+        sampleRecipe(
+          id: 'r2',
+          title: 'Svíčková na smetaně',
+          category: 'Omáčky',
+        ),
+      ],
+    );
+    await tester.tap(find.text('Vepřové maso'));
+    await tester.pumpAndSettle();
+    expect(find.text('Žebra BBQ'), findsOneWidget);
+
+    // 1. Zpět: zpátky na přehled skupin (aplikace se nezavře).
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Pečivo a těsta'), findsOneWidget);
+    expect(find.text('Žebra BBQ'), findsNothing);
+
+    // Hledání: Zpět ho nejdřív zruší.
+    await tester.enterText(find.byType(TextField), 'svickova');
+    await tester.pumpAndSettle();
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Pečivo a těsta'), findsOneWidget);
+
+    // 2. Zpět: z jiné záložky na Domů.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, Routes.home);
+
+    // 3. Zpět na Domů: teprve teď se aplikace může zavřít.
+    expect(await tester.binding.handlePopRoute(), isFalse);
+  });
+
+  testWidgets('Zpět vrací na předchozí záložku', (tester) async {
+    final router = await pumpApp(tester, location: Routes.home);
+    await tester.tap(find.text('Recepty').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oblíbené').last);
+    await tester.pumpAndSettle();
+    expect(
+      router.routerDelegate.currentConfiguration.uri.path,
+      Routes.favorites,
+    );
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, Routes.recipes);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, Routes.home);
+  });
+
   testWidgets('záložka Oblíbené ukazuje jen oblíbené', (tester) async {
     await pumpApp(
       tester,

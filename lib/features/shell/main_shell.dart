@@ -1,23 +1,70 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
+import '../../core/cook_timer.dart';
 import '../../core/material.dart';
 import '../../core/quick_timers.dart';
 
 /// Kostra hlavních záložek se spodní navigací (Domů, Recepty, Nákupní
 /// seznam, Plánování, Oblíbené, Štítky). Nad navigací se ukáže
 /// doběhnutá minutka, ať jste na kterékoli záložce.
-class MainShell extends ConsumerWidget {
+class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<MainShell> createState() => _MainShellState();
+}
+
+class _MainShellState extends ConsumerState<MainShell> {
+  /// Dříve otevřené záložky: Zpět vrací na předchozí záložku a z jiné
+  /// než Domů nejpozději na Domů; aplikaci zavře až Zpět na Domů.
+  final _tabs = <int>[];
+
+  StatefulNavigationShell get shell => widget.shell;
+
+  void _select(int index) {
+    final current = shell.currentIndex;
+    if (index != current) {
+      _tabs
+        ..remove(current)
+        ..add(current);
+    }
+    shell.goBranch(
+      index,
+      // Opětovné klepnutí na aktivní záložku vrátí na její začátek.
+      initialLocation: index == current,
+    );
+  }
+
+  void _back() {
+    final current = shell.currentIndex;
+    _tabs.remove(current);
+    final previous = _tabs.isNotEmpty ? _tabs.removeLast() : 0;
+    shell.goBranch(previous);
+    setState(() {});
+  }
+
+  @override
+  Widget build(BuildContext context) {
     ref.watch(quickTimersProvider);
     final ringing = ref.read(quickTimersProvider.notifier).ringing();
+    // Na webu řídí Zpět prohlížeč (záložky jsou v adrese).
+    final canClose = kIsWeb || shell.currentIndex == 0;
+    return PopScope(
+      canPop: canClose,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: _scaffold(context, ringing),
+    );
+  }
+
+  Widget _scaffold(BuildContext context, List<CookTimer> ringing) {
     return Scaffold(
       body: shell,
       bottomNavigationBar: Column(
@@ -58,14 +105,7 @@ class MainShell extends ConsumerWidget {
                 ),
               ),
             ),
-          HkBottomNav(
-            currentIndex: shell.currentIndex,
-            onSelected: (index) => shell.goBranch(
-              index,
-              // Opětovné klepnutí na aktivní záložku vrátí na její začátek.
-              initialLocation: index == shell.currentIndex,
-            ),
-          ),
+          HkBottomNav(currentIndex: shell.currentIndex, onSelected: _select),
         ],
       ),
     );

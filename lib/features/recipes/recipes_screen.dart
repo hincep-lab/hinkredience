@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -101,9 +102,72 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   late String? _group = widget.initialGroup;
   late String? _tag = widget.initialTag;
 
+  /// Předchozí výběry (skupina, kategorie, štítek, pohled) pro tlačítko
+  /// Zpět: vrací o krok, ne ven z aplikace.
+  final _history = <_FilterState>[];
+
+  _FilterState get _current =>
+      (filter: _filter, category: _category, group: _group, tag: _tag);
+
+  bool get _hasFilter => _group != null || _category != null || _tag != null;
+
+  /// Změna výběru uživatelem: uloží předchozí stav pro krok zpět. Na webu
+  /// se výběr propíše do adresy, takže funguje i Zpět v prohlížeči.
+  void _change(VoidCallback update) {
+    final before = _current;
+    setState(update);
+    if (_current == before) return;
+    if (kIsWeb && !widget.favoritesOnly) {
+      context.go(
+        Routes.recipesWith(category: _category, group: _group, tag: _tag),
+      );
+    } else {
+      _history.add(before);
+    }
+  }
+
+  /// Zpět: nejdřív zruší hledání, pak vrátí předchozí výběr.
+  void _stepBack() {
+    if (_query.isNotEmpty) {
+      setState(_search.clear);
+      FocusScope.of(context).unfocus();
+      return;
+    }
+    if (_history.isNotEmpty) {
+      final previous = _history.removeLast();
+      setState(() {
+        _filter = previous.filter;
+        _category = previous.category;
+        _group = previous.group;
+        _tag = previous.tag;
+      });
+      return;
+    }
+    if (_hasFilter) {
+      setState(() {
+        _category = null;
+        _group = null;
+        _tag = null;
+      });
+    }
+  }
+
+  bool get _canLeave => _query.isEmpty && _history.isEmpty && !_hasFilter;
+
   @override
   void didUpdateWidget(RecipesScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // Web: adresa je zdroj pravdy (Zpět v prohlížeči ji vrátí).
+    if (kIsWeb && !widget.favoritesOnly) {
+      if (widget.initialCategory != oldWidget.initialCategory ||
+          widget.initialGroup != oldWidget.initialGroup ||
+          widget.initialTag != oldWidget.initialTag) {
+        _category = widget.initialCategory;
+        _group = widget.initialGroup;
+        _tag = widget.initialTag;
+        if (_group != null) _filter = RecipeFilter.categories;
+      }
+    }
     // Hledání spuštěné z hlavní obrazovky.
     if (widget.initialQuery != oldWidget.initialQuery &&
         widget.initialQuery.isNotEmpty) {
@@ -141,7 +205,15 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       _query.isEmpty;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => PopScope(
+    canPop: _canLeave,
+    onPopInvokedWithResult: (didPop, _) {
+      if (!didPop) _stepBack();
+    },
+    child: _buildScreen(context),
+  );
+
+  Widget _buildScreen(BuildContext context) {
     final recipes = ref.watch(recipesProvider);
 
     return Scaffold(
@@ -197,7 +269,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         label: Text(label),
                         selected: _filter == filter,
                         showCheckmark: false,
-                        onSelected: (_) => setState(() {
+                        onSelected: (_) => _change(() {
                           _filter = filter;
                           if (filter == RecipeFilter.categories) {
                             _category = null;
@@ -225,7 +297,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                           color: AppColors.copperGold,
                         ),
                         label: Text(recipeGroupById(_group!).label),
-                        onDeleted: () => setState(() => _group = null),
+                        onDeleted: () => _change(() => _group = null),
                         deleteButtonTooltipMessage: 'Zrušit skupinu',
                       ),
                     if (_tag != null)
@@ -236,7 +308,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                           color: AppColors.copperGold,
                         ),
                         label: Text(_tag!),
-                        onDeleted: () => setState(() => _tag = null),
+                        onDeleted: () => _change(() => _tag = null),
                         deleteButtonTooltipMessage: 'Zrušit štítek',
                       ),
                   ],
@@ -255,7 +327,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     color: AppColors.copperGold,
                   ),
                   label: Text(_category!),
-                  onDeleted: () => setState(() => _category = null),
+                  onDeleted: () => _change(() => _category = null),
                   deleteButtonTooltipMessage: 'Zrušit kategorii',
                 ),
               ),
@@ -274,8 +346,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     children: [
                       GroupGrid(
                         recipes: all,
-                        onSelected: (group) =>
-                            setState(() => _group = group.id),
+                        onSelected: (group) => _change(() => _group = group.id),
                       ),
                     ],
                   );
@@ -419,3 +490,10 @@ class RecipeListTile extends ConsumerWidget {
     );
   }
 }
+
+typedef _FilterState = ({
+  RecipeFilter filter,
+  String? category,
+  String? group,
+  String? tag,
+});
