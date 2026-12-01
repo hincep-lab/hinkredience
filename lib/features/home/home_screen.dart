@@ -12,6 +12,7 @@ import '../../core/personalization.dart';
 import '../../core/recipe_groups.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe.dart';
+import '../hinkulin/hinkulin_widgets.dart';
 import '../sync/sync_status.dart';
 import 'home_widgets.dart';
 
@@ -189,6 +190,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _setFilters(_filters.copyWith(query: ''));
               },
             ),
+            HinkulinHomeCard(recipes: recipes),
             const SizedBox(height: 12),
             _PrepRow(selected: _filters.prep, onToggle: _togglePrep),
             const SizedBox(height: 10),
