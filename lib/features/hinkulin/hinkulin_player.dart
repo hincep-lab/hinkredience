@@ -2,9 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/services.dart';
-
 import '../../core/material.dart';
+import 'hinkulin_clip_store.dart';
 import 'hinkulin_clips.dart';
 
 /// Přehrávač animací Hinkulína z dodaných animovaných WebP.
@@ -37,6 +36,11 @@ class HinkulinPlayer extends StatefulWidget {
 }
 
 class _HinkulinPlayerState extends State<HinkulinPlayer> {
+  /// Odkud se animace načítají (přibalené / v budoucnu stažené).
+  static HinkulinClipStore store = HinkulinClips();
+
+  /// Několik naposledy použitých animací v paměti (komprimované WebP,
+  /// řádově stovky kB každá), aby se při střídání nemusely načítat znovu.
   static final _bytes = <String, Uint8List>{};
   static const _cacheLimit = 6;
 
@@ -91,8 +95,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
     try {
       var bytes = _bytes[clip.asset];
       if (bytes == null) {
-        final data = await rootBundle.load(clip.asset);
-        bytes = data.buffer.asUint8List();
+        bytes = await store.load(clip);
         if (_bytes.length >= _cacheLimit) _bytes.remove(_bytes.keys.first);
         _bytes[clip.asset] = bytes;
       }
@@ -160,7 +163,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
         width: size,
         height: size,
         fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
+        filterQuality: FilterQuality.high,
         excludeFromSemantics: true,
       );
     }
@@ -169,7 +172,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
       width: size,
       height: size,
       fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
+      filterQuality: FilterQuality.high,
     );
   }
 }

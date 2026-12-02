@@ -1,8 +1,17 @@
 // Katalog animací Hinkulína (z app/manifest.json dodaného balíčku).
-// Animace jsou průhledné animované WebP 300 × 300, 30 snímků/s,
-// kotva (150, 266) – konec rukojeti.
+// Animace jsou průhledné animované WebP 450 × 450, 24 snímků/s,
+// kotva (225, 399) – konec rukojeti.
+//
+// Export z vektorového zdroje balíčku (zdroj/export-webp.cjs) s nastavením
+// SIZE=450 FPS=24 Q=70 M=6 (libwebp, ztrátové s průhledností). Kompromis:
+// ostré i ve 164 dp v chatu, plynulé, a celkem jen asi o 4 MB víc než
+// původních 300 px / 30 fps. Jedno rozlišení pro všechny obrazovky.
 
 enum HinkulinClipCategory { basic, cooking, humor }
+
+/// Jak se animace do telefonu dostane. Zatím jsou všechny přibalené
+/// v aplikaci; [remote] je připravené pro budoucí stahování podle potřeby.
+enum HinkulinClipDelivery { bundled, remote }
 
 class HinkulinClip {
   const HinkulinClip(
@@ -11,8 +20,9 @@ class HinkulinClip {
     this.category,
     this.duration,
     this.loop,
-    this.use,
-  );
+    this.use, {
+    this.delivery = HinkulinClipDelivery.bundled,
+  });
   final String id;
   final String name;
   final HinkulinClipCategory category;
@@ -23,6 +33,9 @@ class HinkulinClip {
 
   /// K čemu je určená.
   final String use;
+
+  /// Přibalená, nebo stahovaná podle potřeby (zatím vše přibalené).
+  final HinkulinClipDelivery delivery;
 
   String get asset => 'assets/hinkulin/anim/$id.webp';
 }

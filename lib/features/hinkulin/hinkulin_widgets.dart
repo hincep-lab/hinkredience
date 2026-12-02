@@ -15,6 +15,25 @@ import 'hinkulin_player.dart';
 import 'hinkulin_settings.dart';
 import 'hinkulin_voice.dart';
 
+/// Velikost Hinkulína podle displeje: [base] je velikost na běžném
+/// telefonu (šířka kolem 400 dp), na menším displeji se zmenší podle
+/// [widthShare] šířky a [heightShare] výšky, nikdy pod [min].
+double hinkulinSize(
+  BuildContext context, {
+  required double base,
+  double widthShare = 0.4,
+  double heightShare = 0.25,
+  double min = 84,
+}) {
+  final screen = MediaQuery.sizeOf(context);
+  final fit = [
+    base,
+    screen.width * widthShare,
+    screen.height * heightShare,
+  ].reduce((a, b) => a < b ? a : b);
+  return fit < min ? min : fit;
+}
+
 /// Hinkulín řízený [HinkulinDirector]em: přehraje aktuální animaci
 /// a po dohrání jednorázové reakce se vrátí do trvalého stavu.
 class HinkulinStage extends ConsumerStatefulWidget {
@@ -394,7 +413,7 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
     final settings = ref.watch(hinkulinSettingsProvider);
     if (!settings.visible) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
@@ -409,7 +428,17 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
                 servings: widget.servings,
                 stepIndex: widget.stepIndex,
               ),
-              child: HinkulinStage(director: _director, size: 96),
+              // Při vaření o třetinu větší než dřív (96), ať jsou vidět
+              // gesta a mimika; na malém displeji se zmenší.
+              child: HinkulinStage(
+                director: _director,
+                size: hinkulinSize(
+                  context,
+                  base: 130,
+                  widthShare: 0.33,
+                  heightShare: 0.17,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 8),
