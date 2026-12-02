@@ -46,6 +46,16 @@ Future<void> _loadFonts() async {
     'Roboto-Black.ttf',
   ]);
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
+  // Ručně psané akcenty z aplikace.
+  final caveat = FontLoader('Caveat')
+    ..addFont(
+      Future.value(
+        ByteData.sublistView(
+          File('assets/fonts/Caveat-Bold.ttf').readAsBytesSync(),
+        ),
+      ),
+    );
+  await caveat.load();
 }
 
 List<Recipe> _recipes() {

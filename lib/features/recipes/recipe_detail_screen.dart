@@ -1021,11 +1021,17 @@ class _CookBar extends StatelessWidget {
             AppSpace.page,
             AppSpace.m,
           ),
-          child: CopperButton(
-            key: const Key('start-cooking'),
-            label: 'Začít vařit',
-            icon: Icons.soup_kitchen_outlined,
-            onPressed: onPressed,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CopperButton(
+                key: const Key('start-cooking'),
+                label: 'Začít vařit',
+                icon: Icons.soup_kitchen_outlined,
+                onPressed: onPressed,
+              ),
+            ],
           ),
         ),
       ),
