@@ -366,8 +366,10 @@ const _stopWords = {
   'dobreho',
 };
 
-/// Hledání v kuchařce bez AI: recepty seřazené podle toho, kolik slov
-/// z otázky obsahují (stačí začátek slova, takže „kuřecím“ najde „kuřecí“).
+/// Hledání v kuchařce bez AI. Recept musí obsahovat všechna slova z otázky
+/// (stačí začátek slova, takže „kuřecím“ najde „kuřecí“); když žádný
+/// nevyhoví, nabídnou se jen recepty, které mají aspoň jedno slovo v názvu.
+/// Shody v názvu mají přednost před shodami v surovinách.
 List<Recipe> hinkulinFindRecipes(
   List<Recipe> recipes,
   String text, {
@@ -379,26 +381,34 @@ List<Recipe> hinkulinFindRecipes(
         w.substring(0, min(w.length, 5)),
   };
   if (words.isEmpty) return const [];
-  final scored = <(Recipe, int)>[];
+  final full = <(Recipe, int)>[];
+  final partial = <(Recipe, int)>[];
   for (final r in recipes) {
     if (r.isDeleted) continue;
     final title = foldText(r.title);
     final rest = foldText(
       [r.category, ...r.tags, for (final i in r.ingredients) i.name].join(' '),
     );
-    var score = 0;
+    var inTitle = 0;
+    var anywhere = 0;
     for (final w in words) {
       if (title.contains(w)) {
-        score += 3;
+        inTitle++;
+        anywhere++;
       } else if (rest.contains(w)) {
-        score += 1;
+        anywhere++;
       }
     }
-    if (score > 0) scored.add((r, score));
+    if (anywhere == words.length) {
+      full.add((r, inTitle));
+    } else if (inTitle > 0) {
+      partial.add((r, inTitle));
+    }
   }
-  scored.sort((a, b) {
-    final byScore = b.$2.compareTo(a.$2);
-    return byScore != 0 ? byScore : a.$1.title.compareTo(b.$1.title);
+  final pick = full.isNotEmpty ? full : partial;
+  pick.sort((a, b) {
+    final byTitle = b.$2.compareTo(a.$2);
+    return byTitle != 0 ? byTitle : a.$1.title.compareTo(b.$1.title);
   });
-  return [for (final (r, _) in scored.take(limit)) r];
+  return [for (final (r, _) in pick.take(limit)) r];
 }

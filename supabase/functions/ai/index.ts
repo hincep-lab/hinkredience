@@ -28,7 +28,8 @@ export interface Env {
   geminiModel?: string;
 }
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+// Starší modely (2.5) Google novým účtům už nevydává.
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
 /** Který poskytovatel AI se použije. */
 export function aiProvider(env: Env): "gemini" | "openai" {
@@ -741,7 +742,6 @@ function stripFence(text: string): string {
  * OpenAI Responses API, aby zbytek funkce zůstal beze změny.
  */
 async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions): Promise<any> {
-  const model = env.geminiModel || DEFAULT_GEMINI_MODEL;
   // Vyhledávání Google se zapíná jen tam, kde je nutné (hledání receptů);
   // v chatu stačí znalosti modelu.
   const search = options.webSearch === "required";
@@ -749,7 +749,6 @@ async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions
   const request = (withSchema: boolean) => {
     const generationConfig: Record<string, unknown> = {
       maxOutputTokens: options.maxOutputTokens ?? 6000,
-      thinkingConfig: { thinkingBudget: 0 },
     };
     if (!search) {
       generationConfig.responseMimeType = "application/json";
@@ -765,6 +764,7 @@ async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions
     if (search) body.tools = [{ google_search: {} }];
     return body;
   };
+  let model = env.geminiModel || DEFAULT_GEMINI_MODEL;
   const send = async (body: unknown) => {
     try {
       return await fetchImpl(
@@ -780,6 +780,12 @@ async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions
     }
   };
   let response = await send(request(true));
+  // Nastavený model už Google nevydává: zkusí výchozí.
+  if (response.status === 404 && model !== DEFAULT_GEMINI_MODEL) {
+    console.error(`Gemini model ${model} není dostupný, zkouším ${DEFAULT_GEMINI_MODEL}.`);
+    model = DEFAULT_GEMINI_MODEL;
+    response = await send(request(true));
+  }
   // Některá schémata Gemini nepřijme; pak se schéma předá jen v pokynech.
   if (response.status === 400 && !search) response = await send(request(false));
   if (!response.ok) {
