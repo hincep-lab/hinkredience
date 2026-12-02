@@ -97,6 +97,7 @@ Future<void> _shot(
   required double dpr,
   double scrollBy = 0,
   List<Finder> taps = const [],
+  String location = Routes.home,
 }) async {
   tester.view.physicalSize = logical * dpr;
   tester.view.devicePixelRatio = dpr;
@@ -105,7 +106,7 @@ Future<void> _shot(
 
   SharedPreferences.setMockInitialValues({'greeting_name': 'Pájo'});
   final prefs = await SharedPreferences.getInstance();
-  final router = createRouter(initialLocation: Routes.home);
+  final router = createRouter(initialLocation: location);
   addTearDown(router.dispose);
   final key = GlobalKey();
   await tester.pumpWidget(
@@ -236,5 +237,40 @@ void main() {
       scrollBy: 300,
     );
     expect(find.text('Nalezeno: 0 receptů'), findsOneWidget);
+  });
+
+  testWidgets('snímek: přehled receptů (S24 Ultra)', (tester) async {
+    await _shot(
+      tester,
+      name: 'recipes_s24_ultra',
+      logical: const Size(412, 891),
+      dpr: 2,
+      location: Routes.recipes,
+      taps: [find.text('Hovězí maso').first],
+    );
+  });
+
+  testWidgets('snímek: detail receptu (S24 Ultra)', (tester) async {
+    await _shot(
+      tester,
+      name: 'detail_s24_ultra',
+      logical: const Size(412, 891),
+      dpr: 2,
+      location: Routes.recipe('id0'),
+    );
+    expect(find.text('Začít vařit'), findsOneWidget);
+  });
+
+  testWidgets('snímek: detail receptu – postup (iPhone 13 mini)', (
+    tester,
+  ) async {
+    await _shot(
+      tester,
+      name: 'detail_steps_iphone13mini',
+      logical: const Size(375, 812),
+      dpr: 2,
+      location: Routes.recipe('id0'),
+      taps: [find.text('Postup')],
+    );
   });
 }

@@ -3,23 +3,26 @@ import 'package:flutter/services.dart';
 import 'app_colors.dart';
 import 'material.dart';
 
-/// Tmavý prémiový motiv s měděnými akcenty.
+/// Tmavý prémiový motiv: teplé černohnědé plochy, oranžový akcent.
+///
+/// Všechny obrazovky berou barvy, tvary a písmo odsud (a z [AppColors],
+/// [AppSpace], [AppRadius]) – vzhled se mění na jednom místě.
 abstract final class AppTheme {
-  static const radius = 18.0;
+  static const radius = AppRadius.l;
 
   static ThemeData dark() {
     const scheme = ColorScheme(
       brightness: Brightness.dark,
       primary: AppColors.copperGold,
-      onPrimary: Color(0xFF1B1108),
+      onPrimary: AppColors.onAccent,
       primaryContainer: AppColors.copper,
-      onPrimaryContainer: Color(0xFF1B1108),
+      onPrimaryContainer: AppColors.onAccent,
       secondary: AppColors.copper,
-      onSecondary: Color(0xFF1B1108),
-      secondaryContainer: Color(0xFF3A281B),
+      onSecondary: AppColors.onAccent,
+      secondaryContainer: AppColors.accentTint,
       onSecondaryContainer: AppColors.copperGold,
       tertiary: AppColors.copperGold,
-      onTertiary: Color(0xFF1B1108),
+      onTertiary: AppColors.onAccent,
       error: AppColors.danger,
       onError: Color(0xFF1B0907),
       surface: AppColors.background,
@@ -29,9 +32,9 @@ abstract final class AppTheme {
       surfaceContainerLow: AppColors.backgroundSecondary,
       surfaceContainer: AppColors.backgroundSecondary,
       surfaceContainerHigh: AppColors.card,
-      surfaceContainerHighest: Color(0xFF262628),
+      surfaceContainerHighest: AppColors.cardRaised,
       outline: AppColors.outline,
-      outlineVariant: Color(0xFF2A2A2C),
+      outlineVariant: AppColors.outlineSoft,
       shadow: Colors.black,
       scrim: Colors.black,
       inverseSurface: AppColors.text,
@@ -43,27 +46,41 @@ abstract final class AppTheme {
     final textTheme = base.textTheme
         .apply(bodyColor: AppColors.text, displayColor: AppColors.text)
         .copyWith(
-          headlineMedium: base.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w700,
+          headlineLarge: base.textTheme.headlineLarge?.copyWith(
+            fontWeight: FontWeight.w800,
             color: AppColors.text,
-            letterSpacing: -0.4,
+            letterSpacing: -0.6,
+          ),
+          headlineMedium: base.textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+            color: AppColors.text,
+            letterSpacing: -0.5,
+            height: 1.15,
           ),
           headlineSmall: base.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w700,
             color: AppColors.text,
-            letterSpacing: -0.2,
+            letterSpacing: -0.3,
           ),
           titleLarge: base.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
             color: AppColors.text,
+            letterSpacing: -0.2,
           ),
           titleMedium: base.textTheme.titleMedium?.copyWith(
             fontWeight: FontWeight.w600,
             color: AppColors.text,
           ),
+          bodyLarge: base.textTheme.bodyLarge?.copyWith(
+            color: AppColors.text,
+            height: 1.45,
+          ),
           bodyMedium: base.textTheme.bodyMedium?.copyWith(
             color: AppColors.text,
             height: 1.4,
+          ),
+          labelLarge: base.textTheme.labelLarge?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
           bodySmall: base.textTheme.bodySmall?.copyWith(
             color: AppColors.textSecondary,
@@ -74,8 +91,13 @@ abstract final class AppTheme {
         );
 
     final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.m),
       borderSide: const BorderSide(color: AppColors.outline),
+    );
+    final selectedOrange = WidgetStateProperty.resolveWith<Color?>(
+      (states) => states.contains(WidgetState.selected)
+          ? AppColors.copper
+          : null,
     );
 
     return base.copyWith(
@@ -98,11 +120,11 @@ abstract final class AppTheme {
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
-          side: const BorderSide(color: AppColors.outline),
+          side: const BorderSide(color: AppColors.outlineSoft),
         ),
       ),
       dividerTheme: const DividerThemeData(
-        color: Color(0xFF2A2A2C),
+        color: AppColors.outlineSoft,
         thickness: 1,
         space: 1,
       ),
@@ -131,7 +153,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.copper,
-          foregroundColor: const Color(0xFF1B1108),
+          foregroundColor: const AppColors.onAccent,
           minimumSize: const Size(64, 52),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           shape: const StadiumBorder(),
@@ -150,26 +172,33 @@ abstract final class AppTheme {
         style: TextButton.styleFrom(foregroundColor: AppColors.copperGold),
       ),
       iconTheme: const IconThemeData(color: AppColors.text),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.copper,
-        foregroundColor: Color(0xFF1B1108),
+        foregroundColor: AppColors.onAccent,
+        elevation: 2,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.l),
+        ),
       ),
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.backgroundSecondary,
+        backgroundColor: AppColors.card,
         selectedColor: AppColors.copper,
         side: const BorderSide(color: AppColors.outline),
         labelStyle: textTheme.labelLarge?.copyWith(color: AppColors.text),
         secondaryLabelStyle: textTheme.labelLarge?.copyWith(
-          color: const Color(0xFF1B1108),
+          color: const AppColors.onAccent,
         ),
-        checkmarkColor: const Color(0xFF1B1108),
+        checkmarkColor: const AppColors.onAccent,
         shape: const StadiumBorder(),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: AppColors.background,
+        backgroundColor: AppColors.backgroundSecondary,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: const Color(0xFF3A281B),
-        height: 68,
+        indicatorColor: AppColors.accentTint,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.m),
+        ),
+        height: 70,
         labelTextStyle: WidgetStateProperty.resolveWith(
           (states) => TextStyle(
             fontSize: 12,
@@ -190,11 +219,12 @@ abstract final class AppTheme {
       tabBarTheme: const TabBarThemeData(
         labelColor: AppColors.copperGold,
         unselectedLabelColor: AppColors.textSecondary,
-        indicatorColor: AppColors.copperGold,
-        dividerColor: Color(0xFF2A2A2C),
+        indicatorColor: AppColors.copper,
+        dividerColor: AppColors.outlineSoft,
+        labelStyle: TextStyle(fontWeight: FontWeight.w700),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.card,
+        backgroundColor: AppColors.cardRaised,
         contentTextStyle: const TextStyle(color: AppColors.text),
         actionTextColor: AppColors.copperGold,
         behavior: SnackBarBehavior.floating,
@@ -207,14 +237,21 @@ abstract final class AppTheme {
         backgroundColor: AppColors.backgroundSecondary,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           side: const BorderSide(color: AppColors.outline),
         ),
+        titleTextStyle: textTheme.titleLarge,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.backgroundSecondary,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
+        dragHandleColor: AppColors.outline,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.xl),
+          ),
+        ),
       ),
       popupMenuTheme: PopupMenuThemeData(
         color: AppColors.backgroundSecondary,
@@ -232,7 +269,7 @@ abstract final class AppTheme {
               ? AppColors.copper
               : Colors.transparent,
         ),
-        checkColor: const WidgetStatePropertyAll(Color(0xFF1B1108)),
+        checkColor: const WidgetStatePropertyAll(AppColors.onAccent),
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.copperGold,
@@ -240,6 +277,7 @@ abstract final class AppTheme {
       listTileTheme: const ListTileThemeData(
         iconColor: AppColors.copperGold,
         textColor: AppColors.text,
+        subtitleTextStyle: TextStyle(color: AppColors.textSecondary),
       ),
     );
   }

@@ -147,7 +147,7 @@ class _Step extends StatelessWidget {
             child: Text(
               '$number',
               style: const TextStyle(
-                color: Color(0xFF1B1108),
+                color: AppColors.onAccent,
                 fontWeight: FontWeight.w700,
                 fontSize: 13,
               ),

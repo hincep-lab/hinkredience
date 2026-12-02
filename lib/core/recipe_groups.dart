@@ -21,7 +21,7 @@ class RecipeGroup {
   final String asset;
 
   /// Obrysová ikona podle předlohy (bílá, průhledné pozadí).
-  String get iconAsset => 'assets/images/icons/$id.png';
+  String get iconAsset => 'assets/images/icons/$id.webp';
 }
 
 const recipeGroups = <RecipeGroup>[
@@ -29,67 +29,67 @@ const recipeGroups = <RecipeGroup>[
     'hovezi',
     'Hovězí maso',
     Icons.lunch_dining_rounded,
-    'assets/images/categories/hovezi.jpg',
+    'assets/images/categories/hovezi.webp',
   ),
   RecipeGroup(
     'veprove',
     'Vepřové maso',
     Icons.kebab_dining_rounded,
-    'assets/images/categories/veprove.jpg',
+    'assets/images/categories/veprove.webp',
   ),
   RecipeGroup(
     'drubez',
     'Drůbež a králík',
     Icons.egg_alt_rounded,
-    'assets/images/categories/drubez.jpg',
+    'assets/images/categories/drubez.webp',
   ),
   RecipeGroup(
     'ryby',
     'Ryby',
     Icons.set_meal_rounded,
-    'assets/images/categories/ryby.jpg',
+    'assets/images/categories/ryby.webp',
   ),
   RecipeGroup(
     'polevky',
     'Polévky',
     Icons.soup_kitchen_rounded,
-    'assets/images/categories/polevky.jpg',
+    'assets/images/categories/polevky.webp',
   ),
   RecipeGroup(
     'omacky',
     'Omáčky',
     Icons.water_drop_rounded,
-    'assets/images/categories/omacky.jpg',
+    'assets/images/categories/omacky.webp',
   ),
   RecipeGroup(
     'testoviny',
     'Těstoviny a rýže',
     Icons.ramen_dining_rounded,
-    'assets/images/categories/testoviny.jpg',
+    'assets/images/categories/testoviny.webp',
   ),
   RecipeGroup(
     'bezmasa',
     'Bezmasá jídla',
     Icons.eco_rounded,
-    'assets/images/categories/bezmasa.jpg',
+    'assets/images/categories/bezmasa.webp',
   ),
   RecipeGroup(
     'prilohy',
     'Přílohy',
     Icons.room_service_rounded,
-    'assets/images/categories/prilohy.jpg',
+    'assets/images/categories/prilohy.webp',
   ),
   RecipeGroup(
     'sladka',
     'Sladká jídla a dezerty',
     Icons.cake_rounded,
-    'assets/images/categories/sladka.jpg',
+    'assets/images/categories/sladka.webp',
   ),
   RecipeGroup(
     'pecivo',
     'Pečivo a těsta',
     Icons.bakery_dining_rounded,
-    'assets/images/categories/pecivo.jpg',
+    'assets/images/categories/pecivo.webp',
   ),
 ];
 
@@ -304,7 +304,7 @@ enum PrepMethod {
 
   /// Obrysová ikona podle předlohy, nebo null (pak se použije [icon]).
   String? get iconAsset =>
-      _asset == null ? null : 'assets/images/icons/$_asset.png';
+      _asset == null ? null : 'assets/images/icons/$_asset.webp';
 
   /// Štítek, pod kterým se způsob přípravy ukládá u receptu.
   String get tag => label;

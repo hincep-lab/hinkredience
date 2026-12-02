@@ -640,13 +640,13 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
             backgroundColor: AppColors.copper,
             leading: const Icon(
               Icons.alarm_rounded,
-              color: Color(0xFF1B1108),
+              color: AppColors.onAccent,
               size: 32,
             ),
             content: Text(
               'Doběhlo: ${timer.label}',
               style: const TextStyle(
-                color: Color(0xFF1B1108),
+                color: AppColors.onAccent,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -656,7 +656,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                 onPressed: () => _timerAction(timer, 'ok'),
                 child: const Text(
                   'OK',
-                  style: TextStyle(color: Color(0xFF1B1108), fontSize: 18),
+                  style: TextStyle(color: AppColors.onAccent, fontSize: 18),
                 ),
               ),
             ],

@@ -455,7 +455,7 @@ class _Header extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(2, 4, 10, 4),
       decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: Color(0xFF232325))),
+        border: Border(bottom: BorderSide(color: AppColors.outlineSoft)),
       ),
       child: Row(
         children: [
@@ -465,7 +465,7 @@ class _Header extends StatelessWidget {
             icon: const Icon(Icons.menu_rounded, size: 28),
           ),
           const SizedBox(width: 2),
-          Image.asset('assets/images/chef_hat.png', width: 38, height: 38),
+          Image.asset('assets/images/chef_hat.webp', width: 38, height: 38),
           const SizedBox(width: 10),
           const Expanded(
             child: Column(
@@ -475,14 +475,23 @@ class _Header extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
-                  child: Text(
-                    'HINKredience°',
+                  child: Text.rich(
+                    TextSpan(
+                      text: 'HINKredience',
+                      children: [
+                        TextSpan(
+                          text: '°',
+                          style: TextStyle(color: AppColors.copper),
+                        ),
+                      ],
+                    ),
+                    semanticsLabel: 'HINKredience°',
                     maxLines: 1,
                     style: TextStyle(
-                      fontSize: 21,
+                      fontSize: 22,
                       fontWeight: FontWeight.w800,
                       color: AppColors.text,
-                      letterSpacing: -0.3,
+                      letterSpacing: -0.4,
                     ),
                   ),
                 ),
@@ -513,7 +522,7 @@ class _Header extends StatelessWidget {
           const SizedBox(width: 8),
           const DecoratedBox(
             decoration: BoxDecoration(
-              color: Color(0xFF2A2F3A),
+              color: AppColors.cardRaised,
               shape: BoxShape.circle,
             ),
             child: SyncStatusButton(),
@@ -542,7 +551,7 @@ class _RoundButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: const Color(0xFF26262A),
+        color: AppColors.cardRaised,
         shape: const CircleBorder(),
         child: InkWell(
           customBorder: const CircleBorder(),
@@ -574,6 +583,56 @@ class _RoundButton extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Ručně psaný podnadpis s oranžovým tahem pod textem.
+class _ScriptLine extends StatelessWidget {
+  const _ScriptLine(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      foregroundPainter: const _SwashPainter(),
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 5, right: 6),
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppText.script.copyWith(
+            fontSize: 25,
+            shadows: const [Shadow(blurRadius: 10, color: Colors.black)],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Tah štětcem pod ručně psaným textem.
+class _SwashPainter extends CustomPainter {
+  const _SwashPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height - 3;
+    final path = Path()
+      ..moveTo(size.width * 0.04, y)
+      ..quadraticBezierTo(size.width * 0.45, y - 6, size.width * 0.82, y - 1);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = AppColors.copper
+        ..strokeWidth = 3
+        ..strokeCap = StrokeCap.round
+        ..style = PaintingStyle.stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SwashPainter oldDelegate) => false;
 }
 
 class _Hero extends StatelessWidget {
@@ -615,9 +674,12 @@ class _Hero extends StatelessWidget {
               ).createShader(rect),
               blendMode: BlendMode.dstIn,
               child: Image.asset(
-                'assets/images/hero.jpg',
+                'assets/images/hero.webp',
                 fit: BoxFit.cover,
                 alignment: Alignment.centerRight,
+                // Teplý nádech, ať fotka ladí s hnědým pozadím.
+                color: const Color(0x33F47B20),
+                colorBlendMode: BlendMode.softLight,
               ),
             ),
           ),
@@ -645,15 +707,8 @@ class _Hero extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Co dobrého dnes uvaříme?',
-                  style: TextStyle(
-                    fontSize: 16.5,
-                    color: Colors.white,
-                    shadows: [Shadow(blurRadius: 10, color: Colors.black)],
-                  ),
-                ),
+                const SizedBox(height: 2),
+                const _ScriptLine('Co dobrého dnes uvaříme?'),
                 if (recipes case final list?)
                   Padding(
                     padding: const EdgeInsets.only(right: 96),
@@ -678,9 +733,11 @@ class _Hero extends StatelessWidget {
                 style: const TextStyle(fontSize: 15),
                 decoration: InputDecoration(
                   hintText: 'Hledat recept, surovinu nebo štítek…',
-                  hintStyle: const TextStyle(color: Color(0xFFB0B0B4)),
+                  hintStyle: const TextStyle(color: AppColors.textSecondary),
                   filled: true,
-                  fillColor: const Color(0xE61E1E21),
+                  fillColor: AppColors.backgroundSecondary.withValues(
+                    alpha: 0.9,
+                  ),
                   contentPadding: const EdgeInsets.symmetric(vertical: 11),
                   prefixIcon: const Padding(
                     padding: EdgeInsets.only(left: 14, right: 8),
@@ -697,7 +754,7 @@ class _Hero extends StatelessWidget {
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(30),
                     borderSide: const BorderSide(
-                      color: Color(0xFF6A6A6E),
+                      color: AppColors.outline,
                       width: 1.3,
                     ),
                   ),
@@ -1205,7 +1262,7 @@ class _FirstRecipeCard extends StatelessWidget {
             ),
             child: const Icon(
               Icons.add_rounded,
-              color: Color(0xFF1B1108),
+              color: AppColors.onAccent,
               size: 30,
             ),
           ),

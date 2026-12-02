@@ -171,7 +171,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Image.asset(
-                      'assets/images/logo_mark.png',
+                      'assets/images/logo_mark.webp',
                       height: 150,
                       excludeFromSemantics: true,
                     ),
