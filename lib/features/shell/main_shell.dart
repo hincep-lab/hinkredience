@@ -159,8 +159,8 @@ class HkBottomNav extends StatelessWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: Color(0xFF151516),
-        border: Border(top: BorderSide(color: Color(0xFF2A2A2C))),
+        color: AppColors.backgroundSecondary,
+        border: Border(top: BorderSide(color: AppColors.outlineSoft)),
       ),
       child: Padding(
         padding: EdgeInsets.only(bottom: bottom),
@@ -197,7 +197,7 @@ class _NavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.copper : const Color(0xFFE8E8EA);
+    final color = selected ? AppColors.copper : AppColors.textSecondary;
     return Semantics(
       button: true,
       selected: selected,
@@ -210,6 +210,17 @@ class _NavButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              // Oranžová značka nad aktivní položkou.
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                width: selected ? 26 : 0,
+                height: 3,
+                margin: const EdgeInsets.only(bottom: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.copper,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
               Icon(
                 selected ? item.activeIcon : item.icon,
                 color: color,
@@ -222,7 +233,7 @@ class _NavButton extends StatelessWidget {
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: selected ? AppColors.copper : const Color(0xFFD0D0D3),
+                  color: selected ? AppColors.copper : AppColors.textSecondary,
                   fontSize: 11.5,
                   height: 1.05,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

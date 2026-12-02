@@ -62,7 +62,7 @@ class RecipeDetailScreen extends ConsumerStatefulWidget {
   ConsumerState<RecipeDetailScreen> createState() => _RecipeDetailScreenState();
 }
 
-enum _Tab { recipe, steps, notes }
+enum _Tab { recipe, steps, notes, gallery }
 
 class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   _Tab _tab = _Tab.recipe;
@@ -338,6 +338,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final shown = _mild ? withoutChilli(recipe) : recipe;
 
     return Scaffold(
+      // Hlavní akce vždy po ruce dole, i když je recept dlouhý.
+      bottomNavigationBar: recipe.isDeleted
+          ? null
+          : _CookBar(
+              onPressed: () =>
+                  context.push(Routes.cook(recipe.id, servings: _servings)),
+            ),
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -355,7 +362,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                 icon: recipe.isFavorite
                     ? Icons.favorite_rounded
                     : Icons.favorite_outline_rounded,
-                color: recipe.isFavorite ? AppColors.copperGold : null,
+                color: recipe.isFavorite ? AppColors.favorite : null,
                 onPressed: recipe.isDeleted
                     ? null
                     : () => _toggleFavorite(recipe),
@@ -470,7 +477,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
             sliver: SliverList.list(
               children: [
-                Text(recipe.title, style: theme.textTheme.headlineMedium),
+                Text(
+                  recipe.title,
+                  style: theme.textTheme.headlineMedium?.copyWith(fontSize: 30),
+                ),
                 if (recipe.description.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
@@ -489,13 +499,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     if (recipe.rating != null)
                       _Meta(
                         icon: Icons.star_rounded,
+                        iconColor: AppColors.star,
                         text: formatQuantity(recipe.rating!),
+                        bold: true,
                       ),
                     if (recipe.effectiveTotalMinutes > 0)
                       _Meta(
                         icon: Icons.schedule_rounded,
                         text: formatMinutes(recipe.effectiveTotalMinutes),
                       ),
+                    _Meta(
+                      icon: Icons.people_outline_rounded,
+                      text: yieldLabel(recipe.servings, recipe.yieldUnit),
+                    ),
                     if (recipe.category.isNotEmpty)
                       _Meta(
                         icon: Icons.local_dining_rounded,
@@ -503,17 +519,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       ),
                   ],
                 ),
-                if (!recipe.isDeleted) ...[
-                  const SizedBox(height: 14),
-                  CopperButton(
-                    label: 'Vařit krok za krokem',
-                    icon: Icons.restaurant_rounded,
-                    onPressed: () => context.push(
-                      Routes.cook(recipe.id, servings: _servings),
-                    ),
-                  ),
-                  _CookedLine(recipe: recipe),
-                ],
+                if (!recipe.isDeleted) _CookedLine(recipe: recipe),
                 _ConflictBanner(recipe: recipe),
                 if (!recipe.isDeleted) ...[
                   DiaryReminderCard(recipeId: recipe.id),
@@ -540,23 +546,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                SegmentedButton<_Tab>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: _Tab.recipe, label: Text('Recept')),
-                    ButtonSegment(value: _Tab.steps, label: Text('Postup')),
-                    ButtonSegment(value: _Tab.notes, label: Text('Poznámky')),
-                  ],
-                  selected: {_tab},
-                  onSelectionChanged: (value) =>
-                      setState(() => _tab = value.first),
-                  style: SegmentedButton.styleFrom(
-                    backgroundColor: AppColors.backgroundSecondary,
-                    foregroundColor: AppColors.text,
-                    selectedBackgroundColor: AppColors.copper,
-                    selectedForegroundColor: const Color(0xFF1B1108),
-                    side: const BorderSide(color: AppColors.outline),
-                  ),
+                _TabStrip(
+                  selected: _tab,
+                  onSelected: (tab) => setState(() => _tab = tab),
                 ),
                 const SizedBox(height: 16),
                 AnimatedSwitcher(
@@ -599,6 +591,13 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       _Tab.notes => _NotesTab(
                         recipe: recipe,
                         servings: servings,
+                      ),
+                      _Tab.gallery => _GalleryTab(
+                        recipe: recipe,
+                        onManage: recipe.isDeleted
+                            ? null
+                            : () =>
+                                  context.push(Routes.recipePhotos(recipe.id)),
                       ),
                     },
                   ),
@@ -779,6 +778,15 @@ class _CircleBack extends StatelessWidget {
   }
 }
 
+/// Malé tmavé tlačítko přes fotku (nepřebíjí hlavní oranžovou akci).
+final _overPhoto = FilledButton.styleFrom(
+  backgroundColor: AppColors.background.withValues(alpha: 0.78),
+  foregroundColor: AppColors.text,
+  minimumSize: const Size(0, 40),
+  padding: const EdgeInsets.symmetric(horizontal: 14),
+  textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+);
+
 class _PhotoHeader extends StatelessWidget {
   const _PhotoHeader({
     required this.recipe,
@@ -844,6 +852,7 @@ class _PhotoHeader extends StatelessWidget {
             bottom: 24,
             child: FilledButton.tonalIcon(
               key: const Key('add-main-photo'),
+              style: _overPhoto,
               onPressed: onAddPhoto,
               icon: const Icon(Icons.add_a_photo_outlined, size: 18),
               label: const Text('Bez fotky – přidat'),
@@ -855,6 +864,7 @@ class _PhotoHeader extends StatelessWidget {
             bottom: 36,
             child: FilledButton.tonalIcon(
               key: const Key('make-main-photo'),
+              style: _overPhoto,
               onPressed: () => onMakeMain!(index),
               icon: const Icon(Icons.star_outline_rounded, size: 18),
               label: const Text('Nastavit jako hlavní'),
@@ -890,19 +900,203 @@ class _PhotoHeader extends StatelessWidget {
 }
 
 class _Meta extends StatelessWidget {
-  const _Meta({required this.icon, required this.text});
+  const _Meta({
+    required this.icon,
+    required this.text,
+    this.iconColor = AppColors.copperGold,
+    this.bold = false,
+  });
 
   final IconData icon;
   final String text;
+  final Color iconColor;
+  final bool bold;
 
   @override
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 19, color: AppColors.copperGold),
+        Icon(icon, size: 19, color: iconColor),
         const SizedBox(width: 6),
-        Text(text, style: const TextStyle(fontSize: 15)),
+        Text(
+          text,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Záložky receptu jako dlaždice s ikonou (Suroviny, Postup, Poznámky,
+/// Galerie); vybraná je oranžová.
+class _TabStrip extends StatelessWidget {
+  const _TabStrip({required this.selected, required this.onSelected});
+
+  final _Tab selected;
+  final ValueChanged<_Tab> onSelected;
+
+  static const _items = [
+    (_Tab.recipe, 'Suroviny', Icons.shopping_basket_outlined),
+    (_Tab.steps, 'Postup', Icons.format_list_numbered_rounded),
+    (_Tab.notes, 'Poznámky', Icons.sticky_note_2_outlined),
+    (_Tab.gallery, 'Galerie', Icons.photo_library_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpace.xs),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundSecondary,
+        borderRadius: BorderRadius.circular(AppRadius.l),
+        border: Border.all(color: AppColors.outlineSoft),
+      ),
+      child: Row(
+        children: [
+          for (final (tab, label, icon) in _items)
+            Expanded(
+              child: Semantics(
+                button: true,
+                selected: tab == selected,
+                child: Material(
+                  color: tab == selected
+                      ? AppColors.copper
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.m),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.m),
+                    onTap: () => onSelected(tab),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            icon,
+                            size: 22,
+                            color: tab == selected
+                                ? AppColors.onAccent
+                                : AppColors.textSecondary,
+                          ),
+                          const SizedBox(height: 3),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              label,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: tab == selected
+                                    ? AppColors.onAccent
+                                    : AppColors.text,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Spodní lišta s hlavním tlačítkem „Začít vařit“.
+class _CookBar extends StatelessWidget {
+  const _CookBar({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        color: AppColors.background,
+        border: Border(top: BorderSide(color: AppColors.outlineSoft)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            AppSpace.m,
+            AppSpace.page,
+            AppSpace.m,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CopperButton(
+                key: const Key('start-cooking'),
+                label: 'Začít vařit',
+                icon: Icons.soup_kitchen_outlined,
+                onPressed: onPressed,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fotografie receptu v mřížce; ťuknutím na celou obrazovku.
+class _GalleryTab extends StatelessWidget {
+  const _GalleryTab({required this.recipe, this.onManage});
+
+  final Recipe recipe;
+  final VoidCallback? onManage;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = recipe.photos;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (photos.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: AppSpace.l),
+            child: Text(
+              'Recept zatím nemá žádnou fotografii.',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          )
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 180,
+              mainAxisSpacing: AppSpace.s,
+              crossAxisSpacing: AppSpace.s,
+            ),
+            itemCount: photos.length,
+            itemBuilder: (context, i) => ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.m),
+              child: GestureDetector(
+                onTap: () => openPhotoViewer(context, photos, initialIndex: i),
+                child: RecipePhotoView(photo: photos[i]),
+              ),
+            ),
+          ),
+        if (onManage != null) ...[
+          const SizedBox(height: AppSpace.m),
+          OutlinedButton.icon(
+            onPressed: onManage,
+            icon: const Icon(Icons.add_a_photo_outlined),
+            label: const Text('Spravovat fotografie'),
+          ),
+        ],
       ],
     );
   }
@@ -976,7 +1170,7 @@ class _IngredientsTab extends StatelessWidget {
               onSelectionChanged: (selection) => onVariant(selection.first),
               style: SegmentedButton.styleFrom(
                 selectedBackgroundColor: AppColors.copper,
-                selectedForegroundColor: const Color(0xFF1B1108),
+                selectedForegroundColor: AppColors.onAccent,
                 side: const BorderSide(color: AppColors.outline),
               ),
             ),
@@ -1507,7 +1701,7 @@ class _StepsTab extends StatelessWidget {
                           : Text(
                               '${i + 1}',
                               style: const TextStyle(
-                                color: Color(0xFF1B1108),
+                                color: AppColors.onAccent,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),

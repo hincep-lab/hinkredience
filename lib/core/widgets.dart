@@ -24,7 +24,7 @@ class Wordmark extends StatelessWidget {
             TextSpan(
               text: 'HINK',
               style: TextStyle(
-                color: const Color(0xFFE9E4DF),
+                color: AppColors.text,
                 fontWeight: FontWeight.w800,
                 fontSize: fontSize,
                 letterSpacing: 0.5,
@@ -103,13 +103,13 @@ class CopperButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
-    const foreground = Color(0xFF1B1108);
+    const foreground = AppColors.onAccent;
     return Opacity(
       opacity: enabled || busy ? 1 : 0.5,
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: AppColors.copperGradient,
-          borderRadius: BorderRadius.circular(28),
+          borderRadius: BorderRadius.circular(AppRadius.xl),
           boxShadow: [
             BoxShadow(
               color: AppColors.copper.withValues(alpha: 0.35),
@@ -122,7 +122,7 @@ class CopperButton extends StatelessWidget {
           type: MaterialType.transparency,
           child: InkWell(
             onTap: enabled ? onPressed : null,
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(AppRadius.xl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 54),
               child: Center(

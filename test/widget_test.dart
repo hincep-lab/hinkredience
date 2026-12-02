@@ -620,8 +620,9 @@ void main() {
     expect(find.text('2,5 kg'), findsOneWidget);
     expect(find.text('250 ml'), findsOneWidget);
 
-    // Zpět na porce: stejné množství = 5 porcí.
-    await tester.tap(find.text('4 porce'));
+    // Zpět na porce: stejné množství = 5 porcí. (První „4 porce“ je
+    // v přehledu pod názvem, přepínač varianty je pod ním.)
+    await tester.tap(find.text('4 porce').last);
     await tester.pumpAndSettle();
     expect(find.text('Suroviny (5 porcí)'), findsOneWidget);
   });

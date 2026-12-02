@@ -60,7 +60,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 ).createShader(rect),
                 blendMode: BlendMode.dstIn,
                 child: Image.asset(
-                  'assets/images/logo_full.jpg',
+                  'assets/images/logo_full.webp',
                   fit: BoxFit.cover,
                   semanticLabel:
                       'HINKredience – Dvě hlavy. Jedna dokonalá chuť.',

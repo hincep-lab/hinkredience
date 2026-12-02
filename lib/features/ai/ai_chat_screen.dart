@@ -315,7 +315,7 @@ class _AiChatScreenState extends ConsumerState<AiChatScreen> {
             tooltip: 'Odeslat',
             style: IconButton.styleFrom(
               backgroundColor: AppColors.copper,
-              foregroundColor: const Color(0xFF1B1108),
+              foregroundColor: AppColors.onAccent,
             ),
             icon: const Icon(Icons.arrow_upward_rounded),
             onPressed: _sending ? null : () => _send(),
@@ -477,7 +477,7 @@ class _Bubble extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 5),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
           decoration: BoxDecoration(
-            color: mine ? const Color(0xFF3A2616) : AppColors.card,
+            color: mine ? AppColors.accentTint : AppColors.card,
             borderRadius: BorderRadius.only(
               topLeft: const Radius.circular(18),
               topRight: const Radius.circular(18),

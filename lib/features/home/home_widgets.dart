@@ -13,7 +13,7 @@ import '../../data/recipe.dart';
 /// Sdílené prvky nového vzhledu (domovská obrazovka, Recepty, Štítky).
 
 const _cardRadius = 16.0;
-const _cardBorder = Color(0xFF2E2E30);
+const _cardBorder = AppColors.outlineSoft;
 
 /// Nadpis sekce s ikonou a odkazem „Zobrazit všechny →“.
 class HomeSectionHeader extends StatelessWidget {
@@ -103,15 +103,15 @@ class FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? const Color(0xFF1A1006) : const Color(0xFFE6E6E8);
+    final fg = selected ? AppColors.onAccent : AppColors.text;
     return Semantics(
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.copper : const Color(0xFF1E1E20),
+        color: selected ? AppColors.copper : AppColors.card,
         shape: StadiumBorder(
           side: BorderSide(
-            color: selected ? AppColors.copper : const Color(0xFF3A3A3C),
+            color: selected ? AppColors.copper : AppColors.outline,
           ),
         ),
         child: InkWell(
@@ -209,7 +209,7 @@ class GroupCard extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     stops: [0.35, 1],
-                    colors: [Color(0x00000000), Color(0xE6000000)],
+                    colors: [Color(0x00000000), Color(0xF0120C08)],
                   ),
                 ),
               ),
@@ -222,7 +222,7 @@ class GroupCard extends StatelessWidget {
                   children: [
                     ImageIcon(
                       AssetImage(group.iconAsset),
-                      color: Colors.white,
+                      color: AppColors.copperGold,
                       size: 30,
                     ),
                     const SizedBox(width: 10),
@@ -249,7 +249,7 @@ class GroupCard extends StatelessWidget {
                           Text(
                             receptyCount(recipes.length),
                             style: const TextStyle(
-                              color: Color(0xFFDADADC),
+                              color: AppColors.textSecondary,
                               fontSize: 13,
                             ),
                           ),
@@ -423,24 +423,58 @@ class RecipePhotoCard extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                      fontSize: 15,
                       height: 1.2,
                     ),
                   ),
+                  // Hodnocení jen když ho recept opravdu má.
+                  if (showMeta && recipe.rating != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.star_rounded,
+                            size: 15,
+                            color: AppColors.star,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            formatQuantity(recipe.rating!),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   if (showMeta)
                     Padding(
                       padding: const EdgeInsets.only(top: 3),
-                      child: Text(
-                        [
-                          groupOf(recipe).label,
-                          timeLabelOf(recipe, mode: timeMode),
-                        ].join(' · '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.schedule_rounded,
+                            size: 14,
+                            color: AppColors.copperGold,
+                          ),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              [
+                                groupOf(recipe).label,
+                                timeLabelOf(recipe, mode: timeMode),
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                 ],
@@ -474,17 +508,16 @@ class _HeartButton extends ConsumerWidget {
         child: Padding(
           padding: const EdgeInsets.all(4),
           child: Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
+            width: 36,
+            height: 36,
+            decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: on ? const Color(0xFFE53935) : const Color(0x99000000),
-              border: Border.all(color: Colors.white, width: 2),
+              color: Color(0x99120C08),
             ),
             child: Icon(
               on ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
-              color: Colors.white,
-              size: 18,
+              color: on ? AppColors.favorite : Colors.white,
+              size: 21,
             ),
           ),
         ),

@@ -27,6 +27,12 @@ Future<void> main() async {
     ),
   );
 
+  // Licence písma Caveat (SIL OFL) do přehledu licencí aplikace.
+  LicenseRegistry.addLicense(() async* {
+    final text = await rootBundle.loadString('assets/fonts/OFL-Caveat.txt');
+    yield LicenseEntryWithLineBreaks(['Caveat'], text);
+  });
+
   final prefs = await SharedPreferences.getInstance();
   final config = AppConfig.load(prefs);
 

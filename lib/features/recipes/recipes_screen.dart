@@ -9,7 +9,7 @@ import '../../core/formatters.dart';
 import '../../core/material.dart';
 import '../../core/recipe_groups.dart';
 import '../../core/widgets.dart';
-import '../home/home_widgets.dart' show GroupGrid, NoPhotoBadge;
+import '../home/home_widgets.dart' show GroupGrid, RecipePhotoCard;
 import '../sync/sync_status.dart';
 import '../../data/recipe.dart';
 
@@ -360,13 +360,19 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   tag: _tag,
                 );
                 if (visible.isEmpty) return _empty(all.isEmpty);
-                return ListView.separated(
+                // Karty s dominantní fotkou, na telefonu dvě vedle sebe.
+                return GridView.builder(
+                  key: const PageStorageKey('recipes-grid'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 260,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 0.74,
+                  ),
                   itemCount: visible.length,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 10),
                   itemBuilder: (context, index) =>
-                      RecipeListTile(recipe: visible[index]),
+                      RecipePhotoCard(recipe: visible[index]),
                 );
               },
             ),
@@ -399,94 +405,6 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
           : 'V kategorii $_category zatím není žádný recept.',
       actionLabel: 'Nový recept',
       onAction: () => context.push(Routes.newRecipeIn(_category)),
-    );
-  }
-}
-
-/// Řádek receptu v seznamu.
-class RecipeListTile extends ConsumerWidget {
-  const RecipeListTile({super.key, required this.recipe});
-
-  final Recipe recipe;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return HkCard(
-      padding: EdgeInsets.zero,
-      onTap: () => context.push(Routes.recipe(recipe.id)),
-      child: SizedBox(
-        height: 92,
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: const BorderRadius.horizontal(
-                left: Radius.circular(17),
-              ),
-              child: SizedBox(
-                width: 92,
-                height: 92,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    RecipeCover(recipe: recipe),
-                    if (recipe.photos.isEmpty)
-                      const Positioned(
-                        left: 4,
-                        bottom: 4,
-                        child: NoPhotoBadge(),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      recipe.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (recipe.description.isNotEmpty)
-                      Text(
-                        recipe.description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: AppColors.textSecondary),
-                      ),
-                    const SizedBox(height: 4),
-                    RecipeMetaLine(recipe: recipe),
-                  ],
-                ),
-              ),
-            ),
-            IconButton(
-              tooltip: recipe.isFavorite
-                  ? 'Odebrat z oblíbených'
-                  : 'Přidat mezi oblíbené',
-              icon: Icon(
-                recipe.isFavorite
-                    ? Icons.favorite_rounded
-                    : Icons.favorite_outline_rounded,
-                color: recipe.isFavorite
-                    ? AppColors.copperGold
-                    : AppColors.textSecondary,
-              ),
-              onPressed: () async {
-                final repository = await ref.read(
-                  recipeRepositoryProvider.future,
-                );
-                await repository.setFavorite(recipe.id, !recipe.isFavorite);
-              },
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
