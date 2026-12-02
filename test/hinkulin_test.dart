@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:hinkredience/core/material.dart';
@@ -9,6 +10,7 @@ import 'package:hinkredience/data/recipe.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_lines.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_logic.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_motion.dart';
+import 'package:hinkredience/features/hinkulin/hinkulin_rig.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings_screen.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_widgets.dart';
@@ -150,6 +152,34 @@ void main() {
         }
         expect(loopPause(pose), greaterThan(Duration.zero));
       }
+    });
+
+    test('vrstvy rukou existují a hýbou se jen mírně', () {
+      for (final entry in hinkulinRigs.entries) {
+        expect(
+          File(entry.value.base).existsSync(),
+          isTrue,
+          reason: '${entry.key}',
+        );
+        for (final part in entry.value.parts) {
+          expect(File(part.asset).existsSync(), isTrue, reason: part.asset);
+          final b = part.box;
+          expect(b[0] < b[2] && b[1] < b[3], isTrue);
+          expect(b.every((v) => v >= 0 && v <= 512), isTrue);
+          for (var i = 0; i <= 20; i++) {
+            final m = rigPoseAt(part, i / 20);
+            expect(m.angle.abs(), lessThan(20 * pi / 180), reason: part.asset);
+            expect(m.dy.abs(), lessThan(8), reason: part.asset);
+            expect(m.opacity, inInclusiveRange(0, 1));
+          }
+          if (part.phase == 0 && part.motion != RigMotion.marks) {
+            expect(rigPoseAt(part, 0).angle, closeTo(0, 1e-9));
+          }
+        }
+      }
+      // Přemýšlení a leknutí mají ruce na obličeji – ty se nehýbou.
+      expect(hinkulinRigs.containsKey(HinkulinPose.thinking), isFalse);
+      expect(hinkulinRigs.containsKey(HinkulinPose.surprised), isFalse);
     });
 
     test('reakce na ťuknutí začíná a končí v klidu', () {

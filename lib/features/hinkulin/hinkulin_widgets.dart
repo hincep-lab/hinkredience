@@ -11,6 +11,7 @@ import '../../data/recipe.dart';
 import 'hinkulin_chat.dart';
 import 'hinkulin_logic.dart';
 import 'hinkulin_motion.dart';
+import 'hinkulin_rig.dart';
 import 'hinkulin_settings.dart';
 
 /// Animovaný Hinkulín. Každá póza má vlastní pohyb celého obrázku
@@ -48,7 +49,14 @@ class _HinkulinFigureState extends State<HinkulinFigure>
     duration: const Duration(milliseconds: 650),
   );
 
+  // Ruce: dvě kola, krátká pauza v klidové poloze, znovu.
+  late final AnimationController _hands = AnimationController(
+    vsync: this,
+    duration: rigCycle * 2,
+  )..addStatusListener(_onHandsStatus);
+
   Timer? _pause;
+  Timer? _handsPause;
 
   bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
   bool get _looping => widget.animate && !_reduced;
@@ -67,6 +75,9 @@ class _HinkulinFigureState extends State<HinkulinFigure>
       _loop.stop();
       _loop.value = 0;
       _pause?.cancel();
+      _hands.stop();
+      _hands.value = 0;
+      _handsPause?.cancel();
       _bounce();
     }
     _syncLoop();
@@ -75,13 +86,29 @@ class _HinkulinFigureState extends State<HinkulinFigure>
   void _syncLoop() {
     if (!_looping) {
       _pause?.cancel();
+      _handsPause?.cancel();
       _loop.stop();
+      _hands.stop();
       if (_loop.value != 0) _loop.value = 0;
+      if (_hands.value != 0) _hands.value = 0;
       return;
     }
     if (!_loop.isAnimating && !(_pause?.isActive ?? false)) {
       _loop.forward(from: 0);
     }
+    final rigged = hinkulinRigs.containsKey(widget.pose);
+    if (rigged && !_hands.isAnimating && !(_handsPause?.isActive ?? false)) {
+      _hands.forward(from: 0);
+    }
+  }
+
+  void _onHandsStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !mounted) return;
+    _hands.value = 0;
+    _handsPause?.cancel();
+    _handsPause = Timer(const Duration(milliseconds: 400), () {
+      if (mounted) _syncLoop();
+    });
   }
 
   void _onLoopStatus(AnimationStatus status) {
@@ -106,26 +133,105 @@ class _HinkulinFigureState extends State<HinkulinFigure>
   @override
   void dispose() {
     _pause?.cancel();
+    _handsPause?.cancel();
     _loop.dispose();
     _react.dispose();
+    _hands.dispose();
     super.dispose();
+  }
+
+  /// Póza složená z vrstev (tělo + ruce), které se hýbou samostatně.
+  Widget _rigged(PoseRig rig, double size) {
+    final k = size / 512;
+    Widget layer(String asset, List<double> box) => Positioned(
+      left: box[0] * k,
+      top: box[1] * k,
+      width: (box[2] - box[0]) * k,
+      height: (box[3] - box[1]) * k,
+      child: Image.asset(
+        asset,
+        fit: BoxFit.fill,
+        filterQuality: FilterQuality.medium,
+        gaplessPlayback: true,
+        excludeFromSemantics: true,
+      ),
+    );
+    return AnimatedBuilder(
+      animation: _hands,
+      builder: (context, _) {
+        final t = (_hands.value * 2) % 1;
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                rig.base,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
+                gaplessPlayback: true,
+                excludeFromSemantics: true,
+              ),
+            ),
+            for (final part in rig.parts)
+              Builder(
+                builder: (context) {
+                  final b = part.box;
+                  final w = b[2] - b[0];
+                  final h = b[3] - b[1];
+                  final m = rigPoseAt(part, t);
+                  final pivot = FractionalOffset(
+                    (part.pivot[0] - b[0]) / w,
+                    (part.pivot[1] - b[1]) / h,
+                  );
+                  final placed = layer(part.asset, b);
+                  return Positioned(
+                    left: placed.left,
+                    top: placed.top! + m.dy * k,
+                    width: placed.width,
+                    height: placed.height,
+                    child: Opacity(
+                      opacity: m.opacity.clamp(0, 1),
+                      child: Transform.rotate(
+                        angle: m.angle,
+                        alignment: pivot,
+                        child: Transform.scale(
+                          scale: m.scale,
+                          child: placed.child,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+          ],
+        );
+      },
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
+    final rig = _looping ? hinkulinRigs[widget.pose] : null;
     final image = AnimatedSwitcher(
       duration: const Duration(milliseconds: 180),
-      child: Image.asset(
-        widget.pose.asset,
-        key: ValueKey(widget.pose),
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-      ),
+      child: rig == null
+          ? Image.asset(
+              widget.pose.asset,
+              key: ValueKey(widget.pose),
+              width: size,
+              height: size,
+              fit: BoxFit.contain,
+              filterQuality: FilterQuality.medium,
+              gaplessPlayback: true,
+              excludeFromSemantics: true,
+            )
+          : SizedBox(
+              key: ValueKey('rig-${widget.pose.name}'),
+              width: size,
+              height: size,
+              child: _rigged(rig, size),
+            ),
     );
     return Listener(
       // Ťuknutí = pružné poskočení (samotnou akci řeší rodič).
