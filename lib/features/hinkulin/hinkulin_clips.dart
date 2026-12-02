@@ -1,6 +1,11 @@
 // Katalog animací Hinkulína (z app/manifest.json dodaného balíčku).
-// Animace jsou průhledné animované WebP 300 × 300, 30 snímků/s,
-// kotva (150, 266) – konec rukojeti.
+// Animace jsou průhledné animované WebP 450 × 450, 24 snímků/s,
+// kotva (225, 399) – konec rukojeti.
+//
+// Export z vektorového zdroje balíčku (zdroj/export-webp.cjs) s nastavením
+// SIZE=450 FPS=24 Q=70 M=6 (libwebp, ztrátové s průhledností). Kompromis:
+// ostré i ve 164 dp v chatu, plynulé, a celkem jen asi o 4 MB víc než
+// původních 300 px / 30 fps. Jedno rozlišení pro všechny obrazovky.
 
 enum HinkulinClipCategory { basic, cooking, humor }
 
