@@ -59,6 +59,8 @@ function world(options: {
   usage?: Record<string, number>;
   page?: string;
   tables?: Record<string, unknown[]>;
+  gemini?: (body: any) => unknown;
+  geminiStatus?: (body: any) => number;
 } = {}) {
   const calls: Call[] = [];
   const usage = { request: 0, search: 0, ...(options.usage ?? {}) };
@@ -87,6 +89,11 @@ function world(options: {
       }
       if (init.method === "PATCH") return ok([]);
       return ok(options.tables?.[table] ?? []);
+    }
+    if (input.startsWith("https://generativelanguage.googleapis.com/")) {
+      const status = options.geminiStatus?.(body) ?? 200;
+      if (status !== 200) return ok({ error: { message: "chyba" } }, status);
+      return ok(options.gemini ? options.gemini(body) : {});
     }
     if (input === "https://api.openai.com/v1/responses") {
       if (options.openaiStatus) return ok({ error: { message: "chyba" } }, options.openaiStatus);
@@ -453,4 +460,85 @@ Deno.test("pomocné funkce", () => {
   assertEquals(sources.map((s) => s.url), ["https://a.cz/x", "https://b.cz/y"]);
 
   assert(extractPageText("<p>a</p>".repeat(50_000)).length <= 30_000);
+});
+
+const geminiEnv: Env = { ...env, openaiKey: "", geminiKey: "gm-test" };
+
+function geminiReply(payload: unknown, domains: string[] = []) {
+  return {
+    candidates: [
+      {
+        finishReason: "STOP",
+        content: { role: "model", parts: [{ text: "```json\n" + JSON.stringify(payload) + "\n```" }] },
+        groundingMetadata: {
+          groundingChunks: domains.map((d) => ({ web: { uri: "https://vertexaisearch.cloud.google.com/x", title: d } })),
+        },
+      },
+    ],
+  };
+}
+
+Deno.test("Gemini: chat odpoví bez OpenAI a převede historii i obrázek", async () => {
+  let sent: any;
+  const w = world({
+    gemini: (body) => {
+      sent = body;
+      return geminiReply({ reply: "Uvař špagety.", recipe: null, change_summary: "" });
+    },
+  });
+  const response = await handle(
+    request({ action: "chat", message: "spagety", image_base64: "QUJD" }),
+    geminiEnv,
+    w.fetchImpl,
+  );
+  assertEquals(response.status, 200);
+  const data = await response.json();
+  assertEquals(data.reply, "Uvař špagety.");
+  assert(!w.calls.some((c) => c.url.includes("openai")), "OpenAI se nesmí volat");
+  const gemini = w.calls.find((c) => c.url.includes("generativelanguage"))!;
+  assertEquals(gemini.headers["x-goog-api-key"], "gm-test");
+  assert(!sent.tools, "chat nesmí zapínat placené vyhledávání");
+  assertEquals(sent.generationConfig.responseMimeType, "application/json");
+  const parts = sent.contents[sent.contents.length - 1].parts;
+  assertEquals(parts[1], { inlineData: { mimeType: "image/jpeg", data: "QUJD" } });
+});
+
+Deno.test("Gemini: odmítnuté schéma zkusí znovu se schématem v pokynech", async () => {
+  const w = world({
+    geminiStatus: (body) => (body.generationConfig.responseJsonSchema ? 400 : 200),
+    gemini: () => geminiReply({ reply: "Ahoj.", recipe: null, change_summary: "" }),
+  });
+  const response = await handle(request({ action: "chat", message: "ahoj" }), geminiEnv, w.fetchImpl);
+  assertEquals(response.status, 200);
+  assertEquals(w.calls.filter((c) => c.url.includes("generativelanguage")).length, 2);
+});
+
+Deno.test("Gemini: hledání ověří výsledky podle domén z vyhledávání Google", async () => {
+  const w = world({
+    gemini: (body) => {
+      assert(body.tools?.[0]?.google_search, "hledání má zapnout vyhledávání Google");
+      return geminiReply(
+        {
+          results: [
+            { title: "Špagety carbonara", url: "https://www.toprecepty.cz/recept/1", site: "", summary: "", ingredients: [], method: "", temperatures: [], total_minutes: 20, rating: null, rating_count: null },
+            { title: "Vymyšlený", url: "https://neexistuje.cz/a", site: "", summary: "", ingredients: [], method: "", temperatures: [], total_minutes: null, rating: null, rating_count: null },
+          ],
+          comparison: { ingredients: "", method: "", temperatures_times: "", ratings: "" },
+        },
+        ["toprecepty.cz"],
+      );
+    },
+  });
+  const response = await handle(request({ action: "search", query: "carbonara" }), geminiEnv, w.fetchImpl);
+  assertEquals(response.status, 200);
+  const data = await response.json();
+  assertEquals(data.results.map((r: any) => r.title), ["Špagety carbonara"]);
+  assertEquals(data.dropped_unverified, 1);
+});
+
+Deno.test("Gemini: hledání bez bezplatné kvóty vrátí srozumitelnou chybu", async () => {
+  const w = world({ geminiStatus: () => 429 });
+  const response = await handle(request({ action: "search", query: "carbonara" }), geminiEnv, w.fetchImpl);
+  assertEquals(response.status, 503);
+  assertEquals((await response.json()).error.code, "search_unavailable");
 });

@@ -22,6 +22,18 @@ export interface Env {
   searchModel: string;
   dailyLimit: number;
   searchDailyLimit: number;
+  /** "gemini" (zdarma) nebo "openai". Bez nastavení: Gemini, je-li klíč. */
+  provider?: "gemini" | "openai";
+  geminiKey?: string;
+  geminiModel?: string;
+}
+
+export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+
+/** Který poskytovatel AI se použije. */
+export function aiProvider(env: Env): "gemini" | "openai" {
+  if (env.provider) return env.provider;
+  return env.geminiKey ? "gemini" : "openai";
 }
 
 export type FetchLike = (
@@ -622,6 +634,7 @@ interface OpenAiOptions {
 }
 
 async function callOpenAi(env: Env, fetchImpl: FetchLike, options: OpenAiOptions): Promise<any> {
+  if (aiProvider(env) === "gemini") return await callGemini(env, fetchImpl, options);
   const body: Record<string, unknown> = {
     model: options.model,
     store: false,
@@ -681,6 +694,148 @@ async function callOpenAi(env: Env, fetchImpl: FetchLike, options: OpenAiOptions
     throw new ApiError(502, "ai_error", `OpenAI vrátilo chybu ${response.status}. ${detail}`.trim());
   }
   return await response.json();
+}
+
+// ------------------------------------------------------------------ Gemini
+
+/** Převede vstup ve tvaru OpenAI na obsah pro Gemini. */
+export function geminiContents(input: unknown[]): unknown[] {
+  const contents: { role: string; parts: unknown[] }[] = [];
+  for (const raw of input) {
+    const item = raw as { role?: string; content?: unknown };
+    const role = item?.role === "assistant" ? "model" : "user";
+    const parts: unknown[] = [];
+    if (typeof item?.content === "string") {
+      parts.push({ text: item.content });
+    } else if (Array.isArray(item?.content)) {
+      for (const part of item.content as any[]) {
+        if (part?.type === "input_text" && typeof part.text === "string") {
+          parts.push({ text: part.text });
+        } else if (part?.type === "input_image" && typeof part.image_url === "string") {
+          const match = /^data:([^;]+);base64,(.*)$/s.exec(part.image_url);
+          if (match) parts.push({ inlineData: { mimeType: match[1], data: match[2] } });
+        }
+      }
+    }
+    if (!parts.length) continue;
+    // Gemini chce střídání rolí: po sobě jdoucí zprávy stejné role spojí.
+    const last = contents[contents.length - 1];
+    if (last && last.role === role) last.parts.push(...parts);
+    else contents.push({ role, parts });
+  }
+  return contents;
+}
+
+/** Text z odpovědi Gemini bez případného obalu ```json. */
+function stripFence(text: string): string {
+  const trimmed = text.trim();
+  const match = /^```(?:json)?\s*([\s\S]*?)\s*```$/.exec(trimmed);
+  if (match) return match[1];
+  const start = trimmed.indexOf("{");
+  const end = trimmed.lastIndexOf("}");
+  return start >= 0 && end > start ? trimmed.slice(start, end + 1) : trimmed;
+}
+
+/**
+ * Zavolá Gemini (bezplatný tarif) a vrátí odpověď ve stejném tvaru jako
+ * OpenAI Responses API, aby zbytek funkce zůstal beze změny.
+ */
+async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions): Promise<any> {
+  const model = env.geminiModel || DEFAULT_GEMINI_MODEL;
+  // Vyhledávání Google se zapíná jen tam, kde je nutné (hledání receptů);
+  // v chatu stačí znalosti modelu.
+  const search = options.webSearch === "required";
+  const schemaText = `\n\nOdpověz POUZE jedním platným JSON objektem podle tohoto JSON schématu, bez dalšího textu:\n${JSON.stringify(options.schema)}`;
+  const request = (withSchema: boolean) => {
+    const generationConfig: Record<string, unknown> = {
+      maxOutputTokens: options.maxOutputTokens ?? 6000,
+      thinkingConfig: { thinkingBudget: 0 },
+    };
+    if (!search) {
+      generationConfig.responseMimeType = "application/json";
+      if (withSchema) generationConfig.responseJsonSchema = options.schema;
+    }
+    const body: Record<string, unknown> = {
+      systemInstruction: {
+        parts: [{ text: options.system + (search || !withSchema ? schemaText : "") }],
+      },
+      contents: geminiContents(options.input),
+      generationConfig,
+    };
+    if (search) body.tools = [{ google_search: {} }];
+    return body;
+  };
+  const send = async (body: unknown) => {
+    try {
+      return await fetchImpl(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: "POST",
+          headers: { "x-goog-api-key": env.geminiKey ?? "", "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        },
+      );
+    } catch {
+      throw new ApiError(502, "ai_unreachable", "Službu Gemini se nepodařilo kontaktovat.");
+    }
+  };
+  let response = await send(request(true));
+  // Některá schémata Gemini nepřijme; pak se schéma předá jen v pokynech.
+  if (response.status === 400 && !search) response = await send(request(false));
+  if (!response.ok) {
+    let detail = "";
+    try {
+      detail = (await response.json())?.error?.message ?? "";
+    } catch {
+      // tělo chyby není JSON
+    }
+    console.error(`Gemini ${response.status}: ${detail}`);
+    if (response.status === 401 || response.status === 403) {
+      if (search) {
+        throw new ApiError(503, "search_unavailable", "Hledání na internetu není v bezplatném Gemini dostupné.");
+      }
+      throw new ApiError(503, "ai_key_invalid", "Klíč GEMINI_API_KEY na serveru není platný.");
+    }
+    if (response.status === 429) {
+      throw new ApiError(
+        503,
+        search ? "search_unavailable" : "ai_quota",
+        search
+          ? "Hledání na internetu teď bezplatné Gemini neumožňuje nebo je dnešní limit vyčerpaný."
+          : "Bezplatný limit Gemini je teď vyčerpaný. Zkuste to za chvíli nebo zítra.",
+      );
+    }
+    throw new ApiError(502, "ai_error", `Gemini vrátilo chybu ${response.status}.`);
+  }
+  const data = await response.json();
+  const candidate = data?.candidates?.[0];
+  if (!candidate) {
+    throw new ApiError(422, "ai_refused", "AI na tento požadavek odmítla odpovědět.");
+  }
+  const reason = candidate.finishReason;
+  if (reason === "SAFETY" || reason === "PROHIBITED_CONTENT" || reason === "BLOCKLIST") {
+    throw new ApiError(422, "ai_refused", "AI na tento požadavek odmítla odpovědět.");
+  }
+  let text = "";
+  for (const part of candidate.content?.parts ?? []) {
+    if (typeof part?.text === "string" && !part.thought) text += part.text;
+  }
+  // Zdroje z vyhledávání Google. Odkazy vedou přes přesměrování Googlu,
+  // název je doména webu – proto se zdroj uvádí jako adresa webu.
+  const sources: { url: string; title: string }[] = [];
+  for (const chunk of candidate.groundingMetadata?.groundingChunks ?? []) {
+    const domain = typeof chunk?.web?.title === "string" ? chunk.web.title.trim() : "";
+    if (/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) {
+      sources.push({ url: `https://${domain.toLowerCase()}/`, title: domain });
+    }
+  }
+  return {
+    status: reason === "MAX_TOKENS" ? "incomplete" : "completed",
+    output: [
+      ...(sources.length ? [{ type: "web_search_call", action: { sources } }] : []),
+      { type: "message", content: [{ type: "output_text", text: stripFence(text), annotations: [] }] },
+    ],
+  };
 }
 
 const baseRules = `Jsi AI kuchař aplikace HINKredience° („Dvě hlavy. Jedna dokonalá chuť.“).
@@ -1093,11 +1248,13 @@ export async function handle(req: Request, env: Env, fetchImpl: FetchLike = fetc
     const db = new Supabase(scopedEnv, token, fetchImpl);
     await db.user();
 
-    if (!env.openaiKey) {
+    if (aiProvider(env) === "gemini" ? !env.geminiKey : !env.openaiKey) {
       throw new ApiError(
         503,
         "ai_not_configured",
-        "AI ještě není na serveru nastavená: chybí tajemství OPENAI_API_KEY u funkce „ai“.",
+        aiProvider(env) === "gemini"
+          ? "AI ještě není na serveru nastavená: chybí tajemství GEMINI_API_KEY."
+          : "AI ještě není na serveru nastavená: chybí tajemství OPENAI_API_KEY u funkce „ai“.",
       );
     }
 
@@ -1138,6 +1295,9 @@ export function envFromDeno(get: (name: string) => string | undefined): Env {
     searchModel: get("OPENAI_SEARCH_MODEL") || model,
     dailyLimit: positiveInt(get("AI_DAILY_LIMIT"), DEFAULT_DAILY_LIMIT),
     searchDailyLimit: positiveInt(get("AI_SEARCH_DAILY_LIMIT"), DEFAULT_SEARCH_DAILY_LIMIT),
+    provider: get("AI_PROVIDER") === "openai" ? "openai" : get("AI_PROVIDER") === "gemini" ? "gemini" : undefined,
+    geminiKey: get("GEMINI_API_KEY") ?? "",
+    geminiModel: get("AI_GEMINI_MODEL") || DEFAULT_GEMINI_MODEL,
   };
 }
 
