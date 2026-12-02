@@ -7,10 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hinkredience/app/providers.dart';
 import 'package:hinkredience/core/app_theme.dart';
 import 'package:hinkredience/data/recipe.dart';
+import 'package:hinkredience/features/hinkulin/hinkulin_clips.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_lines.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_logic.dart';
-import 'package:hinkredience/features/hinkulin/hinkulin_motion.dart';
-import 'package:hinkredience/features/hinkulin/hinkulin_rig.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings_screen.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_widgets.dart';
@@ -87,113 +86,81 @@ void main() {
     });
   });
 
-  group('stavový automat', () {
-    final t0 = DateTime(2026, 12, 2, 12);
-
-    test('bez událostí stojí ve výchozí póze', () {
-      expect(HinkulinMachine().pose(t0), HinkulinPose.idle);
-    });
-
-    test('dozvonění minutky má přednost před ťuknutím', () {
-      final m = HinkulinMachine()..timerRinging = true;
-      m.push(HinkulinEvent.tap, t0);
-      expect(m.pose(t0), HinkulinPose.surprised);
-    });
-
-    test('ruční akce přebije běžící minutku a pak vyprší', () {
-      final m = HinkulinMachine()..timerRunning = true;
-      m.push(HinkulinEvent.tap, t0);
-      expect(m.pose(t0), HinkulinPose.wave);
-      expect(m.pose(t0.add(const Duration(seconds: 5))), HinkulinPose.timer);
-    });
-
-    test('nižší priorita nepřebije vyšší, dokud ta platí', () {
-      final m = HinkulinMachine();
-      m.push(HinkulinEvent.error, t0);
-      m.push(HinkulinEvent.stepDone, t0.add(const Duration(seconds: 1)));
-      expect(
-        m.pose(t0.add(const Duration(seconds: 2))),
-        HinkulinPose.surprised,
-      );
-    });
-
-    test('čekání na AI = přemýšlí', () {
-      final m = HinkulinMachine()..thinking = true;
-      expect(m.pose(t0), HinkulinPose.thinking);
-    });
-
-    test('každá póza má svůj obrázek', () {
-      final assets = {for (final p in HinkulinPose.values) p.asset};
-      expect(assets.length, HinkulinPose.values.length);
-      expect(HinkulinPose.thumbsUp.asset, 'assets/hinkulin/thumbs_up.webp');
-    });
-  });
-
   group('animace', () {
-    test('každá póza se hýbe jen mírně a smyčka začíná i končí v klidu', () {
-      for (final pose in HinkulinPose.values) {
-        for (var i = 0; i <= 40; i++) {
-          final m = loopMotion(pose, i / 40);
-          expect(m.dx.abs(), lessThan(0.05), reason: '$pose');
-          expect(m.dy.abs(), lessThan(0.12), reason: '$pose');
-          expect(m.angle.abs(), lessThan(0.15), reason: '$pose');
-          expect((m.scaleX - 1).abs(), lessThan(0.08), reason: '$pose');
-          expect((m.scaleY - 1).abs(), lessThan(0.08), reason: '$pose');
-        }
-        for (final t in [0.0, 1.0]) {
-          final m = loopMotion(pose, t);
-          final off =
-              m.dx.abs() +
-              m.dy.abs() +
-              m.angle.abs() +
-              (m.scaleX - 1).abs() +
-              (m.scaleY - 1).abs();
-          expect(off, lessThan(0.01), reason: '$pose');
-        }
-        expect(loopPause(pose), greaterThan(Duration.zero));
+    test('katalog má všech 44 animací a každá má soubor', () {
+      expect(hinkulinClips.length, 44);
+      expect(hinkulinClipById.length, 44);
+      for (final c in hinkulinClips) {
+        expect(File(c.asset).existsSync(), isTrue, reason: c.asset);
+        expect(c.duration, greaterThan(0));
+      }
+      expect(File(hinkulinStill).existsSync(), isTrue);
+      for (final id in hinkulinEventClips.values) {
+        expect(hinkulinClipById[id], isNotNull, reason: id);
       }
     });
 
-    test('vrstvy rukou existují a hýbou se jen mírně', () {
-      for (final entry in hinkulinRigs.entries) {
-        expect(
-          File(entry.value.base).existsSync(),
-          isTrue,
-          reason: '${entry.key}',
-        );
-        for (final part in entry.value.parts) {
-          expect(File(part.asset).existsSync(), isTrue, reason: part.asset);
-          final b = part.box;
-          expect(b[0] < b[2] && b[1] < b[3], isTrue);
-          expect(b.every((v) => v >= 0 && v <= 512), isTrue);
-          for (var i = 0; i <= 20; i++) {
-            final m = rigPoseAt(part, i / 20);
-            expect(m.angle.abs(), lessThan(20 * pi / 180), reason: part.asset);
-            expect(m.dy.abs(), lessThan(8), reason: part.asset);
-            expect(m.opacity, inInclusiveRange(0, 1));
-          }
-          if (part.phase == 0 && part.motion != RigMotion.marks) {
-            expect(rigPoseAt(part, 0).angle, closeTo(0, 1e-9));
-          }
-        }
+    test('každá událost i gag má existující animaci', () {
+      final d = HinkulinDirector(random: Random(1));
+      for (final e in HinkulinEvent.values) {
+        expect(hinkulinClipById[d.clipFor(e)], isNotNull, reason: '$e');
       }
-      for (var v = 0; v < waveVariants; v++) {
-        for (var f = 0; f < waveFrames; f++) {
-          expect(File(waveFrame(v, f)).existsSync(), isTrue);
-        }
+      for (final g in hinkulinGags) {
+        expect(hinkulinClipById[g]?.category, HinkulinClipCategory.humor);
       }
-      // Přemýšlení a leknutí mají ruce na obličeji – ty se nehýbou.
-      expect(hinkulinRigs.containsKey(HinkulinPose.thinking), isFalse);
-      expect(hinkulinRigs.containsKey(HinkulinPose.surprised), isFalse);
+      final r = Random(2);
+      for (final step in ['Nakrájej rajčata', 'Vypracuj těsto z mouky', 'x']) {
+        expect(hinkulinClipById[gagForStep(step, r)], isNotNull);
+      }
     });
 
-    test('reakce na ťuknutí začíná a končí v klidu', () {
-      for (final r in [0.0, 1.0]) {
-        final m = reactMotion(r);
-        expect([m.dx, m.dy, m.angle], [0, 0, 0]);
-        expect([m.scaleX, m.scaleY], [1, 1]);
-      }
-      expect(reactMotion(0.2).scaleX, greaterThan(1));
+    test('v klidu smyčka, reakce se po dohrání vrátí do stavu', () {
+      final d = HinkulinDirector();
+      expect(d.clip, 'idle');
+      expect(hinkulinClipById[d.clip]!.loop, isTrue);
+      d.push(HinkulinEvent.greet);
+      expect(d.clip, 'greeting');
+      d.finished();
+      expect(d.clip, 'idle');
+      d.timerRunning = true;
+      expect(d.clip, 'timer');
+      d
+        ..timerRunning = false
+        ..waiting = true;
+      expect(d.clip, 'waiting');
+    });
+
+    test('dozvonění minutky nepřebije ťuknutí, naopak ano', () {
+      final d = HinkulinDirector();
+      d.push(HinkulinEvent.timerRinging);
+      expect(d.push(HinkulinEvent.tap), isFalse);
+      expect(d.clip, 'timer_done');
+      d.finished();
+      d.push(HinkulinEvent.tap);
+      expect(d.push(HinkulinEvent.timerRinging), isTrue);
+      expect(d.clip, 'timer_done');
+    });
+
+    test('stejná reakce znovu spustí animaci od začátku', () {
+      final d = HinkulinDirector();
+      d.push(HinkulinEvent.stepNext);
+      final take = d.take;
+      d.push(HinkulinEvent.stepNext);
+      expect(d.take, greaterThan(take));
+    });
+
+    test('krok podle textu: krájí, solí, míchá, peče', () {
+      expect(clipForStep('Cibuli nakrájej nadrobno.'), 'chop');
+      expect(clipForStep('Osol a opepři.'), 'pepper');
+      expect(clipForStep('Podle chuti osol.'), 'salt');
+      expect(clipForStep('Vypracuj hladké těsto.'), 'dough');
+      expect(clipForStep('Dej do trouby na 180 °C.'), 'oven');
+      expect(clipForStep('Za stálého míchání promíchej.'), 'stir');
+      expect(clipForStep('Ochutnej a dochuť.'), 'taste');
+      expect(clipForStep('Maso opeč na pánvi.'), isNull);
+      final d = HinkulinDirector();
+      expect(d.clipFor(HinkulinEvent.stepNext, step: 'Nakrájej'), 'chop');
+      expect(d.clipFor(HinkulinEvent.stepNext, step: 'Opeč'), 'point_right');
     });
   });
 

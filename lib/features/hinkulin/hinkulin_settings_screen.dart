@@ -5,9 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../core/app_colors.dart';
 import '../../core/widgets.dart';
+import 'hinkulin_clips.dart';
 import 'hinkulin_logic.dart';
+import 'hinkulin_player.dart';
 import 'hinkulin_settings.dart';
-import 'hinkulin_widgets.dart';
 
 /// Nastavení maskota Hinkulína.
 class HinkulinSettingsScreen extends ConsumerWidget {
@@ -26,13 +27,6 @@ class HinkulinSettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Center(
-            child: HinkulinFigure(
-              pose: s.visible ? HinkulinPose.wave : HinkulinPose.idle,
-              size: 150,
-              animate: s.moves,
-            ),
-          ),
           const SizedBox(height: 12),
           HkCard(
             padding: const EdgeInsets.all(12),
@@ -97,7 +91,7 @@ class HinkulinSettingsScreen extends ConsumerWidget {
                 SwitchListTile(
                   title: const Text('Animace'),
                   subtitle: const Text(
-                    'Dýchá, mává, poskakuje a přemýšlí. Vypni pro úsporu baterie.',
+                    'Mává, krájí, míchá, ochutnává a dělá vtípky. Vypni pro úsporu baterie.',
                   ),
                   value: s.motion,
                   onChanged: s.visible
@@ -121,12 +115,93 @@ class HinkulinSettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (s.visible) ...[
+            const SizedBox(height: 12),
+            const HinkulinGallery(),
+          ],
           const SizedBox(height: 12),
           const Text(
             'Hinkulín nikdy sám nemění recepty, časy ani teploty. Návrh úpravy '
             'od AI se uloží jen po tvém potvrzení.',
             style: TextStyle(color: AppColors.textSecondary),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Náhled všech animací z balíčku – ťuknutím se přehraje.
+class HinkulinGallery extends ConsumerStatefulWidget {
+  const HinkulinGallery({super.key});
+
+  @override
+  ConsumerState<HinkulinGallery> createState() => _HinkulinGalleryState();
+}
+
+class _HinkulinGalleryState extends ConsumerState<HinkulinGallery> {
+  String _clip = 'greeting';
+  int _take = 0;
+
+  static const _groups = {
+    HinkulinClipCategory.basic: 'Základní',
+    HinkulinClipCategory.cooking: 'Při vaření',
+    HinkulinClipCategory.humor: 'Vtípky',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(hinkulinSettingsProvider);
+    final clip = hinkulinClipById[_clip]!;
+    return HkCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          HinkulinPlayer(
+            clip: _clip,
+            take: _take,
+            size: 200,
+            animate: s.moves,
+            onFinish: () {},
+          ),
+          Text(
+            clip.name,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          ),
+          Text(
+            clip.use,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 8),
+          for (final group in _groups.entries) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 4),
+                child: Text(
+                  group.value,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final c in hinkulinClips)
+                  if (c.category == group.key)
+                    ChoiceChip(
+                      label: Text(c.name),
+                      selected: c.id == _clip,
+                      onSelected: (_) => setState(() {
+                        _clip = c.id;
+                        _take++;
+                      }),
+                    ),
+              ],
+            ),
+          ],
         ],
       ),
     );

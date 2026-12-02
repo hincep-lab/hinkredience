@@ -4,26 +4,6 @@ import '../../core/kitchen_math.dart';
 import '../../data/recipe.dart';
 import 'hinkulin_lines.dart';
 
-/// Pózy Hinkulína (každá je samostatný obrázek, ne snímek animace).
-enum HinkulinPose {
-  idle,
-  wave,
-  thumbsUp,
-  thinking,
-  pointLeft,
-  surprised,
-  ok,
-  timer,
-  celebrate;
-
-  String get asset =>
-      'assets/hinkulin/${switch (this) {
-        HinkulinPose.thumbsUp => 'thumbs_up',
-        HinkulinPose.pointLeft => 'point_left',
-        _ => name,
-      }}.webp';
-}
-
 /// Režim maskota v nastavení.
 enum HinkulinMode {
   /// Ukazuje se, sám od sebe mluví a jemně se pohupuje.
@@ -76,118 +56,159 @@ String? seasonOf(DateTime time) {
   return null;
 }
 
-/// Ručně vyvolaná nebo situační akce maskota.
+/// Situace, na které Hinkulín reaguje animací.
 enum HinkulinEvent {
-  /// Uživatel ťukl na maskota.
-  tap,
-
-  /// Pozdrav při otevření.
   greet,
-
-  /// Doporučení receptu.
+  tap,
   recommend,
-
-  /// Uživatel přešel na další krok.
-  stepDone,
-
-  /// Poslední krok postupu.
+  stepNext,
+  stepPrevious,
   lastStep,
-
-  /// Vaření je dokončené (uživatel sám zvolil Dokončit).
+  cookingStarted,
   finished,
-
-  /// Běží minutka.
-  timerRunning,
-
-  /// Minutka dozvonila – upozornění má nejvyšší prioritu.
+  timerStarted,
   timerRinging,
-
-  /// Čekáme na odpověď AI.
   thinking,
-
-  /// AI nebo síť selhala.
+  answered,
+  proposal,
   error,
+  tip,
+  joke,
 }
 
-/// Póza pro událost.
-HinkulinPose poseFor(HinkulinEvent event) => switch (event) {
-  HinkulinEvent.tap => HinkulinPose.wave,
-  HinkulinEvent.greet => HinkulinPose.wave,
-  HinkulinEvent.recommend => HinkulinPose.pointLeft,
-  HinkulinEvent.stepDone => HinkulinPose.thumbsUp,
-  HinkulinEvent.lastStep => HinkulinPose.ok,
-  HinkulinEvent.finished => HinkulinPose.celebrate,
-  HinkulinEvent.timerRunning => HinkulinPose.timer,
-  HinkulinEvent.timerRinging => HinkulinPose.surprised,
-  HinkulinEvent.thinking => HinkulinPose.thinking,
-  HinkulinEvent.error => HinkulinPose.surprised,
-};
-
-/// Priorita: upozornění > ruční akce > čekání na AI > trvalé stavy.
+/// Priorita jednorázových animací: upozornění > chyba > ruční akce > ostatní.
 int priorityOf(HinkulinEvent event) => switch (event) {
   HinkulinEvent.timerRinging => 100,
   HinkulinEvent.error => 90,
-  HinkulinEvent.tap => 80,
+  HinkulinEvent.tap || HinkulinEvent.joke || HinkulinEvent.tip => 80,
   HinkulinEvent.thinking => 70,
+  HinkulinEvent.answered || HinkulinEvent.proposal => 65,
   HinkulinEvent.finished => 60,
   HinkulinEvent.lastStep => 50,
-  HinkulinEvent.stepDone => 40,
+  HinkulinEvent.stepNext || HinkulinEvent.stepPrevious => 40,
+  HinkulinEvent.cookingStarted || HinkulinEvent.timerStarted => 35,
   HinkulinEvent.recommend => 30,
   HinkulinEvent.greet => 20,
-  HinkulinEvent.timerRunning => 10,
 };
 
-/// Stavový automat: drží krátkodobé události s prioritou a vrací pózu.
-///
-/// Trvalé stavy (běžící / zvonící minutka, čekání na AI) se zadávají
-/// přímo, krátké reakce ([push]) po [hold] vyprší.
-class HinkulinMachine {
-  HinkulinMachine({this.hold = const Duration(seconds: 4)});
+/// Gagy z balíčku – spouštějí se jen občas a jen se zapnutými vtípky.
+const hinkulinGags = [
+  'hat_over_eyes',
+  'dropped_tool',
+  'act_normal',
+  'sneak_taste',
+  'doze_startle',
+];
 
-  final Duration hold;
-  HinkulinEvent? _event;
-  DateTime? _since;
+/// Animace pro konkrétní krok podle jeho textu (krájení, míchání, sůl…).
+/// Když krok nic nepozná, vrátí `null`.
+String? clipForStep(String instruction) {
+  final t = instruction.toLowerCase();
+  bool has(List<String> words) => words.any(t.contains);
+  if (has(['palačin', 'lívan'])) return 'stir';
+  if (has(['nakrájej', 'krájej', 'nakrájí', 'nasekej', 'pokrájej'])) {
+    return 'chop';
+  }
+  if (has(['opepř', 'pepř'])) return 'pepper';
+  if (has(['osol', 'osolí', 'sůl', 'solí'])) return 'salt';
+  if (has(['těsto', 'hněť', 'zadělej', 'vypracuj'])) return 'dough';
+  if (has(['gril'])) return 'grill';
+  if (has(['troub', 'upeč', 'zapéc', 'zapeč', 'péct', 'vypeč'])) return 'oven';
+  if (has(['ochutnej', 'dochuť', 'ochuť'])) return 'taste';
+  if (has(['míchej', 'zamíchej', 'promíchej', 'vmíchej', 'rozmíchej'])) {
+    return 'stir';
+  }
+  return null;
+}
+
+/// Gag, který k danému kroku sedí (jen se zapnutými vtípky a vzácně).
+String gagForStep(String instruction, Random random) {
+  final t = instruction.toLowerCase();
+  bool has(List<String> words) => words.any(t.contains);
+  final pool = <String>[
+    if (has(['krájej', 'nakrájej', 'rajč'])) 'runaway_tomato',
+    if (has(['těsto', 'mouk'])) 'flour_cloud',
+    if (has(['másl'])) 'butter_escape',
+    if (has(['pepř'])) 'pepper_sneeze',
+    if (has(['ochutnej', 'omáčk'])) 'hot_sauce',
+    if (has(['topink', 'troub', 'upeč'])) 'burnt_toast',
+    if (has(['palačin'])) 'pancake_hat',
+  ];
+  final options = pool.isEmpty ? hinkulinGags : pool;
+  return options[random.nextInt(options.length)];
+}
+
+/// Vybírá animaci: jednorázové reakce s prioritou nad trvalým stavem
+/// (minutka, čekání na AI, klid). Po dohrání reakce se vrátí do stavu.
+class HinkulinDirector {
+  HinkulinDirector({Random? random}) : _random = random ?? Random();
+
+  final Random _random;
+  String? _oneShot;
+  int _oneShotPriority = 0;
+
+  /// Počítadlo spuštění – přehrávač podle něj pozná, že má začít znovu,
+  /// i když jde o stejnou animaci.
+  int take = 0;
 
   bool timerRunning = false;
-  bool timerRinging = false;
-  bool thinking = false;
+  bool waiting = false;
+  bool sleeping = false;
 
-  /// Krátká reakce. Nižší priorita nepřebije vyšší, dokud ta nevyprší.
-  void push(HinkulinEvent event, DateTime now) {
-    final current = activeEvent(now);
-    if (current != null && priorityOf(current) > priorityOf(event)) return;
-    _event = event;
-    _since = now;
+  /// Trvalý stav (smyčka).
+  String get base {
+    if (timerRunning) return 'timer';
+    if (waiting) return 'waiting';
+    if (sleeping) return 'sleep';
+    return 'idle';
   }
 
-  HinkulinEvent? activeEvent(DateTime now) {
-    final since = _since;
-    if (_event == null || since == null) return null;
-    if (now.difference(since) >= hold) {
-      _event = null;
-      _since = null;
-      return null;
-    }
-    return _event;
+  /// Animace, která se má právě přehrávat.
+  String get clip => _oneShot ?? base;
+
+  bool get playingOneShot => _oneShot != null;
+
+  /// Přehraje konkrétní animaci jako reakci.
+  bool playClip(String id, int priority) {
+    if (_oneShot != null && _oneShotPriority > priority) return false;
+    _oneShot = id;
+    _oneShotPriority = priority;
+    sleeping = false;
+    take++;
+    return true;
   }
 
-  /// Událost, která právě určuje pózu (nebo `null` = výchozí).
-  HinkulinEvent? winner(DateTime now) {
-    final candidates = <HinkulinEvent>[
-      ?activeEvent(now),
-      if (timerRinging) HinkulinEvent.timerRinging,
-      if (thinking) HinkulinEvent.thinking,
-      if (timerRunning) HinkulinEvent.timerRunning,
-    ];
-    if (candidates.isEmpty) return null;
-    candidates.sort((a, b) => priorityOf(b).compareTo(priorityOf(a)));
-    return candidates.first;
+  /// Reakce na událost. Vrací `false`, když ji přebila důležitější.
+  bool push(HinkulinEvent event, {String? step}) =>
+      playClip(clipFor(event, step: step), priorityOf(event));
+
+  /// Jednorázová animace doběhla.
+  void finished() {
+    if (_oneShot == null) return;
+    _oneShot = null;
+    _oneShotPriority = 0;
+    take++;
   }
 
-  HinkulinPose pose(DateTime now) {
-    final event = winner(now);
-    return event == null ? HinkulinPose.idle : poseFor(event);
-  }
+  String clipFor(HinkulinEvent event, {String? step}) => switch (event) {
+    HinkulinEvent.greet => 'greeting',
+    HinkulinEvent.tap => _random.nextBool() ? 'wink' : 'laugh',
+    HinkulinEvent.recommend => 'point_left',
+    HinkulinEvent.stepNext =>
+      (step == null ? null : clipForStep(step)) ?? 'point_right',
+    HinkulinEvent.stepPrevious => 'point_left',
+    HinkulinEvent.lastStep => 'serve',
+    HinkulinEvent.cookingStarted => 'excited',
+    HinkulinEvent.finished => 'celebrate',
+    HinkulinEvent.timerStarted => 'thumb_up',
+    HinkulinEvent.timerRinging => 'timer_done',
+    HinkulinEvent.thinking => 'thinking',
+    HinkulinEvent.answered => 'thumb_up',
+    HinkulinEvent.proposal => 'idea',
+    HinkulinEvent.error => 'sorry',
+    HinkulinEvent.tip => 'idea',
+    HinkulinEvent.joke => 'laugh',
+  };
 }
 
 /// Vybírá hlášky tak, aby se neopakovaly hned po sobě.

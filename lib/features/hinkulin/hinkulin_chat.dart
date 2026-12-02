@@ -64,7 +64,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   final _input = TextEditingController();
   final _scroll = ScrollController();
   final _lines = HinkulinLinePicker();
-  final _machine = HinkulinMachine();
+  final _director = HinkulinDirector();
   final _messages = <_Message>[];
   String? _conversationId;
   bool _sending = false;
@@ -73,7 +73,11 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   void initState() {
     super.initState();
     final now = DateTime.now();
-    _machine.push(HinkulinEvent.greet, now);
+    if (widget.recipe == null) {
+      _director.push(HinkulinEvent.greet);
+    } else {
+      _director.playClip('cookbook', 20);
+    }
     _messages.add(
       _Message(
         widget.recipe == null
@@ -100,7 +104,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
 
   void _say(String text, {HinkulinEvent? event}) {
     setState(() {
-      if (event != null) _machine.push(event, DateTime.now());
+      if (event != null) _director.push(event);
       _messages.add(_Message(text, mine: false));
     });
     _scrollDown();
@@ -126,7 +130,9 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     setState(() {
       _messages.add(_Message(text, mine: true));
       _sending = true;
-      _machine.thinking = true;
+      _director
+        ..push(HinkulinEvent.thinking)
+        ..waiting = true;
     });
     _scrollDown();
     final about = hinkulinContext(
@@ -149,13 +155,13 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       if (!mounted) return;
       _conversationId = reply.conversationId;
       setState(() {
-        _machine.thinking = false;
-        _machine.push(
-          reply.recipe == null
-              ? HinkulinEvent.stepDone
-              : HinkulinEvent.recommend,
-          DateTime.now(),
-        );
+        _director
+          ..waiting = false
+          ..push(
+            reply.recipe == null
+                ? HinkulinEvent.answered
+                : HinkulinEvent.proposal,
+          );
         _messages.add(
           _Message(
             reply.reply,
@@ -167,7 +173,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       });
     } on Object catch (error) {
       if (!mounted) return;
-      setState(() => _machine.thinking = false);
+      setState(() => _director.waiting = false);
       _say(
         '${_lines.pick('neumi')} (${aiErrorText(error)})',
         event: HinkulinEvent.error,
@@ -202,10 +208,8 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       _say('Zatím tu nemáš žádné recepty. Přidej první a já poradím!');
       return;
     }
-    _say(
-      '${recommendIntro(now)} ${recipe.title}. Ťukni dole a otevřu ho.',
-      event: HinkulinEvent.recommend,
-    );
+    _say('${recommendIntro(now)} ${recipe.title}. Ťukni dole a otevřu ho.');
+    setState(() => _director.playClip('point_down', 30));
     setState(() => _recommended = recipe);
   }
 
@@ -215,7 +219,6 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   Widget build(BuildContext context) {
     final settings = ref.watch(hinkulinSettingsProvider);
     final ai = _aiReady;
-    final pose = _machine.pose(DateTime.now());
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -227,7 +230,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  HinkulinFigure(pose: pose, size: 92, animate: settings.moves),
+                  HinkulinStage(director: _director, size: 96),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -287,12 +290,15 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
-                  _quick('Dej mi tip', () => _say(_lines.pick('tip')!)),
+                  _quick(
+                    'Dej mi tip',
+                    () => _say(_lines.pick('tip')!, event: HinkulinEvent.tip),
+                  ),
                   if (settings.jokes)
                     _quick(
                       'Řekni vtip',
                       () =>
-                          _say(_lines.pick('vtip')!, event: HinkulinEvent.tap),
+                          _say(_lines.pick('vtip')!, event: HinkulinEvent.joke),
                     ),
                   if (widget.recipe == null) _quick('Co uvařit?', _recommend),
                   if (_recommended case final r?)

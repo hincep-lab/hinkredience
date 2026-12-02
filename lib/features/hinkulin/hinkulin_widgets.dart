@@ -1,304 +1,45 @@
 import 'dart:async';
 import 'dart:math';
 
-import '../../core/material.dart';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
+import '../../core/material.dart';
 import '../../data/recipe.dart';
 import 'hinkulin_chat.dart';
+import 'hinkulin_clips.dart';
 import 'hinkulin_logic.dart';
-import 'hinkulin_motion.dart';
-import 'hinkulin_rig.dart';
+import 'hinkulin_player.dart';
 import 'hinkulin_settings.dart';
 
-/// Animovaný Hinkulín. Každá póza má vlastní pohyb celého obrázku
-/// (dýchání, mávání, poskoky, přemýšlení, tik-tak, leknutí, oslava),
-/// při změně pózy nebo ťuknutí pružně poskočí. Obrázky se nepřekreslují
-/// a pózy se nepřehrávají jako video – jen se prolnou.
-///
-/// Smyčka běží po kolech s krátkými pauzami (šetří baterii). Při zapnutém
-/// omezení pohybu v systému nebo [animate] = false stojí, jen reaguje.
-class HinkulinFigure extends StatefulWidget {
-  const HinkulinFigure({
-    super.key,
-    required this.pose,
-    required this.size,
-    this.animate = false,
-  });
+/// Hinkulín řízený [HinkulinDirector]em: přehraje aktuální animaci
+/// a po dohrání jednorázové reakce se vrátí do trvalého stavu.
+class HinkulinStage extends ConsumerStatefulWidget {
+  const HinkulinStage({super.key, required this.director, required this.size});
 
-  final HinkulinPose pose;
+  final HinkulinDirector director;
   final double size;
-  final bool animate;
 
   @override
-  State<HinkulinFigure> createState() => _HinkulinFigureState();
+  ConsumerState<HinkulinStage> createState() => _HinkulinStageState();
 }
 
-class _HinkulinFigureState extends State<HinkulinFigure>
-    with TickerProviderStateMixin {
-  late final AnimationController _loop = AnimationController(
-    vsync: this,
-    duration: loopDuration(widget.pose),
-  )..addStatusListener(_onLoopStatus);
-
-  late final AnimationController _react = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 650),
-  );
-
-  // Ruce: dvě kola, krátká pauza v klidové poloze, znovu.
-  late final AnimationController _hands = AnimationController(
-    vsync: this,
-    duration: rigCycle * 2,
-  )..addStatusListener(_onHandsStatus);
-
-  Timer? _pause;
-  Timer? _handsPause;
-  int _waveVariant = 0;
-  final _random = Random();
-
-  /// Mávání hraje snímky dvakrát dokola, ostatní pózy dvě kola rukou.
-  void _setHandsDuration() {
-    if (widget.pose == HinkulinPose.wave) {
-      _waveVariant = _random.nextInt(waveVariants);
-      _hands.duration = waveFrameTime * (waveFrames * 2);
-      for (var i = 0; i < waveFrames; i++) {
-        precacheImage(AssetImage(waveFrame(_waveVariant, i)), context);
-      }
-    } else {
-      _hands.duration = rigCycle * 2;
-    }
-  }
-
-  bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-  bool get _looping => widget.animate && !_reduced;
-
-  bool _handsReady = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (!_handsReady) {
-      _handsReady = true;
-      _setHandsDuration();
-    }
-    _syncLoop();
-  }
-
-  @override
-  void didUpdateWidget(HinkulinFigure oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.pose != widget.pose) {
-      _loop.duration = loopDuration(widget.pose);
-      _loop.stop();
-      _loop.value = 0;
-      _pause?.cancel();
-      _hands.stop();
-      _hands.value = 0;
-      _handsPause?.cancel();
-      _setHandsDuration();
-      _bounce();
-    }
-    _syncLoop();
-  }
-
-  void _syncLoop() {
-    if (!_looping) {
-      _pause?.cancel();
-      _handsPause?.cancel();
-      _loop.stop();
-      _hands.stop();
-      if (_loop.value != 0) _loop.value = 0;
-      if (_hands.value != 0) _hands.value = 0;
-      return;
-    }
-    if (!_loop.isAnimating && !(_pause?.isActive ?? false)) {
-      _loop.forward(from: 0);
-    }
-    final rigged =
-        hinkulinRigs.containsKey(widget.pose) ||
-        widget.pose == HinkulinPose.wave;
-    if (rigged && !_hands.isAnimating && !(_handsPause?.isActive ?? false)) {
-      _hands.forward(from: 0);
-    }
-  }
-
-  void _onHandsStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed || !mounted) return;
-    _hands.value = 0;
-    _handsPause?.cancel();
-    _handsPause = Timer(const Duration(milliseconds: 400), () {
-      if (mounted) _syncLoop();
-    });
-  }
-
-  void _onLoopStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed || !mounted) return;
-    _loop.value = 0;
-    _pause?.cancel();
-    final pause = loopPause(widget.pose);
-    if (pause == Duration.zero) {
-      _syncLoop();
-    } else {
-      _pause = Timer(pause, () {
-        if (mounted) _syncLoop();
-      });
-    }
-  }
-
-  void _bounce() {
-    if (_reduced) return;
-    _react.forward(from: 0);
-  }
-
-  @override
-  void dispose() {
-    _pause?.cancel();
-    _handsPause?.cancel();
-    _loop.dispose();
-    _react.dispose();
-    _hands.dispose();
-    super.dispose();
-  }
-
-  /// Póza složená z vrstev (tělo + ruce), které se hýbou samostatně.
-  Widget _rigged(PoseRig rig, double size) {
-    final k = size / 512;
-    Widget picture(String asset) => Image.asset(
-      asset,
-      fit: BoxFit.fill,
-      filterQuality: FilterQuality.medium,
-      gaplessPlayback: true,
-      excludeFromSemantics: true,
-    );
-    Widget placePart(RigPart part, double t) {
-      final b = part.box;
-      final w = b[2] - b[0];
-      final h = b[3] - b[1];
-      final m = rigPoseAt(part, t);
-      return Positioned(
-        left: b[0] * k,
-        top: (b[1] + m.dy) * k,
-        width: w * k,
-        height: h * k,
-        child: Opacity(
-          opacity: m.opacity.clamp(0, 1),
-          child: Transform.rotate(
-            angle: m.angle,
-            alignment: FractionalOffset(
-              (part.pivot[0] - b[0]) / w,
-              (part.pivot[1] - b[1]) / h,
-            ),
-            child: Transform.scale(scale: m.scale, child: picture(part.asset)),
-          ),
-        ),
-      );
-    }
-
-    return AnimatedBuilder(
-      animation: _hands,
-      builder: (context, _) {
-        final t = (_hands.value * 2) % 1;
-        return Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Positioned.fill(
-              child: Image.asset(
-                rig.base,
-                fit: BoxFit.contain,
-                filterQuality: FilterQuality.medium,
-                gaplessPlayback: true,
-                excludeFromSemantics: true,
-              ),
-            ),
-            for (final part in rig.parts) placePart(part, t),
-          ],
-        );
-      },
-    );
-  }
-
+class _HinkulinStageState extends ConsumerState<HinkulinStage> {
   @override
   Widget build(BuildContext context) {
-    final size = widget.size;
-    final rig = _looping ? hinkulinRigs[widget.pose] : null;
-    final waving = _looping && widget.pose == HinkulinPose.wave;
-    final image = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 180),
-      child: waving
-          ? SizedBox(
-              key: const ValueKey('wave-frames'),
-              width: size,
-              height: size,
-              child: AnimatedBuilder(
-                animation: _hands,
-                builder: (context, _) => Image.asset(
-                  waveFrame(
-                    _waveVariant,
-                    (_hands.value * waveFrames * 2).floor() % waveFrames,
-                  ),
-                  width: size,
-                  height: size,
-                  fit: BoxFit.contain,
-                  filterQuality: FilterQuality.medium,
-                  gaplessPlayback: true,
-                  excludeFromSemantics: true,
-                ),
-              ),
-            )
-          : rig == null
-          ? Image.asset(
-              widget.pose.asset,
-              key: ValueKey(widget.pose),
-              width: size,
-              height: size,
-              fit: BoxFit.contain,
-              filterQuality: FilterQuality.medium,
-              gaplessPlayback: true,
-              excludeFromSemantics: true,
-            )
-          : SizedBox(
-              key: ValueKey('rig-${widget.pose.name}'),
-              width: size,
-              height: size,
-              child: _rigged(rig, size),
-            ),
-    );
-    return Listener(
-      // Ťuknutí = pružné poskočení (samotnou akci řeší rodič).
-      onPointerDown: (_) => _bounce(),
-      child: SizedBox(
-        width: size,
-        height: size,
-        child: AnimatedBuilder(
-          animation: Listenable.merge([_loop, _react]),
-          builder: (context, child) {
-            if (_loop.value == 0 && _react.value == 0) return child!;
-            final m =
-                loopMotion(widget.pose, _loop.value) +
-                reactMotion(_react.value);
-            // Kotva je u konce rukojeti (README: 256 × 472 na plátně 512).
-            const anchor = Alignment(0, 0.84);
-            return Transform.translate(
-              offset: Offset(m.dx * size, m.dy * size),
-              child: Transform.rotate(
-                angle: m.angle,
-                alignment: anchor,
-                child: Transform(
-                  alignment: anchor,
-                  transform: Matrix4.diagonal3Values(m.scaleX, m.scaleY, 1),
-                  child: child,
-                ),
-              ),
-            );
-          },
-          child: image,
-        ),
-      ),
+    final settings = ref.watch(hinkulinSettingsProvider);
+    final d = widget.director;
+    return HinkulinPlayer(
+      clip: d.clip,
+      take: d.take,
+      size: widget.size,
+      animate: settings.moves,
+      onFinish: () {
+        if (!mounted) return;
+        setState(d.finished);
+      },
     );
   }
 }
@@ -351,7 +92,7 @@ class HinkulinBubble extends StatelessWidget {
 /// Hinkulín vedle pozdravu na domovské obrazovce. Nemění výšku hlavičky,
 /// takže nic neodsouvá. Ťuknutí otevře chat, podržení ho schová na dnešek.
 class HinkulinHeroFigure extends ConsumerStatefulWidget {
-  const HinkulinHeroFigure({super.key, this.size = 104});
+  const HinkulinHeroFigure({super.key, this.size = 108});
 
   final double size;
 
@@ -360,34 +101,45 @@ class HinkulinHeroFigure extends ConsumerStatefulWidget {
 }
 
 class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
-  final _machine = HinkulinMachine();
-  Timer? _expire;
-  Timer? _point;
+  final _random = Random();
+  late final _director = HinkulinDirector(random: _random);
+  Timer? _ticker;
+  DateTime _lastTouch = DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    _push(HinkulinEvent.greet);
-    // V aktivním režimu občas ukáže na doporučený recept pod pozdravem.
-    _point = Timer.periodic(const Duration(seconds: 12), (_) {
-      if (mounted && ref.read(hinkulinSettingsProvider).talks) {
-        _push(HinkulinEvent.recommend);
-      }
-    });
+    _director.push(HinkulinEvent.greet);
+    _ticker = Timer.periodic(const Duration(seconds: 20), (_) => _tick());
   }
 
-  void _push(HinkulinEvent event) {
-    setState(() => _machine.push(event, DateTime.now()));
-    _expire?.cancel();
-    _expire = Timer(_machine.hold, () {
-      if (mounted) setState(() {});
+  void _tick() {
+    if (!mounted) return;
+    final settings = ref.read(hinkulinSettingsProvider);
+    if (!settings.talks || _director.playingOneShot) return;
+    final idle = DateTime.now().difference(_lastTouch);
+    setState(() {
+      if (idle > const Duration(minutes: 3)) {
+        _director.sleeping = true;
+        return;
+      }
+      final roll = _random.nextInt(10);
+      if (settings.jokes && roll == 0) {
+        _director.playClip(
+          hinkulinGags[_random.nextInt(hinkulinGags.length)],
+          10,
+        );
+      } else if (roll < 6) {
+        _director.push(HinkulinEvent.recommend);
+      } else {
+        _director.playClip(roll < 8 ? 'wink' : 'idea', 10);
+      }
     });
   }
 
   @override
   void dispose() {
-    _expire?.cancel();
-    _point?.cancel();
+    _ticker?.cancel();
     super.dispose();
   }
 
@@ -407,22 +159,25 @@ class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
     if (!settings.visible || settings.hiddenToday(DateTime.now())) {
       return const SizedBox.shrink();
     }
-    final pose = _machine.pose(DateTime.now());
     return Semantics(
       button: true,
       label: 'Hinkulín – zeptat se nebo poradit',
       child: GestureDetector(
         key: const Key('hinkulin-home'),
         onTap: () {
-          _push(HinkulinEvent.tap);
+          _lastTouch = DateTime.now();
+          setState(() {
+            if (_director.sleeping) {
+              _director.sleeping = false;
+              _director.playClip('doze_startle', 80);
+            } else {
+              _director.push(HinkulinEvent.tap);
+            }
+          });
           showHinkulinChat(context);
         },
         onLongPress: _hide,
-        child: HinkulinFigure(
-          pose: pose,
-          size: widget.size,
-          animate: settings.moves,
-        ),
+        child: HinkulinStage(director: _director, size: widget.size),
       ),
     );
   }
@@ -511,13 +266,13 @@ class HinkulinRecipeButton extends ConsumerWidget {
             ),
             child: ClipOval(
               child: OverflowBox(
-                maxWidth: 64,
-                maxHeight: 64,
-                alignment: const Alignment(0, -0.55),
+                maxWidth: 76,
+                maxHeight: 76,
+                alignment: const Alignment(0, 0.62),
                 child: Image.asset(
-                  HinkulinPose.idle.asset,
-                  width: 64,
-                  height: 64,
+                  hinkulinStill,
+                  width: 76,
+                  height: 76,
                   excludeFromSemantics: true,
                 ),
               ),
@@ -531,9 +286,9 @@ class HinkulinRecipeButton extends ConsumerWidget {
 
 // ------------------------------------------------------------ vaření
 
-/// Hinkulín při vaření: reaguje na krok a minutku. Je v toku obsahu
-/// (pod ovládáním kroku), takže nic nezakrývá. Časy, teploty ani kroky
-/// sám nemění.
+/// Hinkulín při vaření: reaguje na krok (krájí, míchá, solí…), na minutku
+/// a na poslední krok. Je v toku obsahu pod ovládáním, takže nic nezakrývá.
+/// Časy, teploty ani kroky sám nemění.
 class HinkulinCookingStrip extends ConsumerStatefulWidget {
   const HinkulinCookingStrip({
     super.key,
@@ -556,64 +311,61 @@ class HinkulinCookingStrip extends ConsumerStatefulWidget {
 }
 
 class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
+  final _random = Random();
   final _lines = HinkulinLinePicker();
-  final _machine = HinkulinMachine();
+  late final _director = HinkulinDirector(random: _random);
   late String _line;
-  Timer? _expire;
 
   bool get _last => widget.stepIndex >= widget.recipe.steps.length - 1;
+
+  String get _step {
+    final steps = widget.recipe.steps;
+    if (steps.isEmpty) return '';
+    return steps[widget.stepIndex.clamp(0, steps.length - 1)].instruction;
+  }
 
   @override
   void initState() {
     super.initState();
     _line = _lines.pick(_last ? 'posledni_krok' : 'vareni_start')!;
-    _syncMachine();
+    _director
+      ..timerRunning = widget.timerRunning
+      ..push(HinkulinEvent.cookingStarted);
   }
 
   @override
   void didUpdateWidget(HinkulinCookingStrip oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final now = DateTime.now();
-    if (widget.stepIndex > oldWidget.stepIndex) {
-      final event = _last ? HinkulinEvent.lastStep : HinkulinEvent.stepDone;
-      _machine.push(event, now);
-      _line = _lines.pick(_last ? 'posledni_krok' : 'krok')!;
-      _scheduleExpire();
+    final settings = ref.read(hinkulinSettingsProvider);
+    if (widget.stepIndex != oldWidget.stepIndex) {
+      if (widget.stepIndex < oldWidget.stepIndex) {
+        _director.push(HinkulinEvent.stepPrevious);
+        _line = _lines.pick('krok')!;
+      } else if (_last) {
+        _director.push(HinkulinEvent.lastStep);
+        _line = _lines.pick('posledni_krok')!;
+      } else if (settings.jokes && _random.nextInt(8) == 0) {
+        _director.playClip(gagForStep(_step, _random), 40);
+        _line = _lines.pick('vtip')!;
+      } else {
+        _director.push(HinkulinEvent.stepNext, step: _step);
+        _line = _lines.pick('krok')!;
+      }
     }
+    _director.timerRunning = widget.timerRunning;
     if (widget.timerRinging && !oldWidget.timerRinging) {
+      _director.push(HinkulinEvent.timerRinging);
       _line = _lines.pick('minutka_konec')!;
-    } else if (widget.timerRunning &&
-        !oldWidget.timerRunning &&
-        !widget.timerRinging) {
+    } else if (widget.timerRunning && !oldWidget.timerRunning) {
+      _director.push(HinkulinEvent.timerStarted);
       _line = _lines.pick('minutka')!;
     }
-    _syncMachine();
-  }
-
-  void _syncMachine() {
-    _machine
-      ..timerRunning = widget.timerRunning
-      ..timerRinging = widget.timerRinging;
-  }
-
-  void _scheduleExpire() {
-    _expire?.cancel();
-    _expire = Timer(_machine.hold, () {
-      if (mounted) setState(() {});
-    });
-  }
-
-  @override
-  void dispose() {
-    _expire?.cancel();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(hinkulinSettingsProvider);
     if (!settings.visible) return const SizedBox.shrink();
-    final pose = _machine.pose(DateTime.now());
     return Padding(
       padding: const EdgeInsets.only(top: 20),
       child: Row(
@@ -630,11 +382,7 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
                 servings: widget.servings,
                 stepIndex: widget.stepIndex,
               ),
-              child: HinkulinFigure(
-                pose: pose,
-                size: 84,
-                animate: settings.moves,
-              ),
+              child: HinkulinStage(director: _director, size: 96),
             ),
           ),
           const SizedBox(width: 8),
