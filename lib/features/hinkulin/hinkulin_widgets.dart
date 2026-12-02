@@ -13,6 +13,7 @@ import 'hinkulin_clips.dart';
 import 'hinkulin_logic.dart';
 import 'hinkulin_player.dart';
 import 'hinkulin_settings.dart';
+import 'hinkulin_voice.dart';
 
 /// Hinkulín řízený [HinkulinDirector]em: přehraje aktuální animaci
 /// a po dohrání jednorázové reakce se vrátí do trvalého stavu.
@@ -297,6 +298,7 @@ class HinkulinCookingStrip extends ConsumerStatefulWidget {
     required this.servings,
     required this.timerRunning,
     required this.timerRinging,
+    this.muted = false,
   });
 
   final Recipe recipe;
@@ -304,6 +306,9 @@ class HinkulinCookingStrip extends ConsumerStatefulWidget {
   final double servings;
   final bool timerRunning;
   final bool timerRinging;
+
+  /// Ztlumí hlas, když aplikace sama předčítá postup.
+  final bool muted;
 
   @override
   ConsumerState<HinkulinCookingStrip> createState() =>
@@ -330,6 +335,14 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
     _director
       ..timerRunning = widget.timerRunning
       ..push(HinkulinEvent.cookingStarted);
+    _voice = ref.read(hinkulinVoiceProvider);
+    _speak();
+  }
+
+  @override
+  void dispose() {
+    _voice?.stop();
+    super.dispose();
   }
 
   @override
@@ -351,6 +364,7 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
         _line = _lines.pick('krok')!;
       }
     }
+    final before = _line;
     _director.timerRunning = widget.timerRunning;
     if (widget.timerRinging && !oldWidget.timerRinging) {
       _director.push(HinkulinEvent.timerRinging);
@@ -358,6 +372,10 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
     } else if (widget.timerRunning && !oldWidget.timerRunning) {
       _director.push(HinkulinEvent.timerStarted);
       _line = _lines.pick('minutka')!;
+    }
+    if (widget.muted && !oldWidget.muted) _voice?.stop();
+    if (!identical(before, _line) || widget.stepIndex != oldWidget.stepIndex) {
+      _speak();
     }
   }
 
