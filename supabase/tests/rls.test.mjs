@@ -89,6 +89,7 @@ before(async () => {
 test('všechny tabulky ze zadání existují a mají zapnuté RLS', async () => {
   const expected = [
     'ai_conversations', 'ai_messages', 'ai_usage', 'cooking_notes', 'cooking_sessions',
+    'hinkulin_voice_usage',
     'household_members', 'households', 'kitchen_equipment', 'meal_plans', 'meal_wishes', 'price_ai_usage', 'price_cron_key', 'price_offers', 'price_receipts', 'price_runs', 'price_scans',
     'profiles', 'push_server_keys', 'push_subscriptions', 'recipe_cover_jobs', 'recipe_cover_settings', 'recipe_ingredients', 'recipe_steps', 'recipe_tombstones', 'recipe_versions',
     'recipes', 'shopping_items', 'shopping_lists', 'user_preferences',
@@ -1057,4 +1058,28 @@ test('automatické fotky: vypnuté, jen recepty bez fotky, limity a nic se nepř
   const sql = readFileSync(join(migrationsDir, '20261118000023_recipe_covers.sql'), 'utf8');
   await db.exec(sql);
   assert.equal((await db.query(`select daily_limit from public.recipe_cover_settings`)).rows[0].daily_limit, 3);
+});
+
+test('hlas Hinkulína: limit drží server, uživatel ho neobejde', async () => {
+  // Uživatel ani anon tabulku limitu ani rezervaci nevidí a nespustí.
+  await denied(as(PAVEL, `select * from public.hinkulin_voice_usage`));
+  await denied(as(PAVEL, `select public.hinkulin_voice_reserve($1)`, [PAVEL]));
+  await denied(as(PAVEL, `insert into public.hinkulin_voice_usage (day, user_id, renders) values (current_date, $1, 0)`, [PAVEL]));
+  await db.query(`set role anon`);
+  await assert.rejects(db.query(`select public.hinkulin_voice_reserve($1)`, [PAVEL]));
+  await db.query(`reset role`);
+
+  // Server: limit 2 na uživatele a 3 celkem.
+  const take = async (uid) =>
+    (await db.query(`select public.hinkulin_voice_reserve($1, 2, 3) ok`, [uid])).rows[0].ok;
+  assert.equal(await take(PAVEL), true);
+  assert.equal(await take(PAVEL), true);
+  assert.equal(await take(PAVEL), false, 'limit na uživatele');
+  assert.equal(await take(CIZI), true);
+  assert.equal(await take(CIZI), false, 'celkový limit');
+  assert.equal(await take(null), false);
+
+  // Soukromé úložiště pro zvuk existuje.
+  const bucket = (await db.query(`select public from storage.buckets where id = 'hinkulin-voice'`)).rows[0];
+  assert.equal(bucket.public, false);
 });

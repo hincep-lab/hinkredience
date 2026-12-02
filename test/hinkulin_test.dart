@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math';
 
@@ -12,6 +13,7 @@ import 'package:hinkredience/features/hinkulin/hinkulin_lines.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_logic.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings_screen.dart';
+import 'package:hinkredience/features/hinkulin/hinkulin_voice.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -208,6 +210,70 @@ void main() {
     expect(hinkulinContext(), isEmpty);
   });
 
+  group('hlas', () {
+    test('stejnou větu si nechá namluvit jen jednou', () async {
+      final backend = _FakeVoice();
+      final played = <String>[];
+      final voice = HinkulinVoice(
+        backend,
+        play: (url) async => played.add(url),
+      );
+      await voice.say('Ahoj!');
+      await voice.say('Ahoj!');
+      await voice.say('  ');
+      expect(backend.asked, ['Ahoj!']);
+      expect(played, ['url:Ahoj!', 'url:Ahoj!']);
+    });
+
+    test('chyba serveru nic nerozbije', () async {
+      final voice = HinkulinVoice(_FakeVoice(fail: true), play: (_) async {});
+      await voice.say('Ahoj');
+    });
+
+    test('novější věta přebije starší, která ještě čeká', () async {
+      final backend = _FakeVoice(delay: true);
+      final played = <String>[];
+      final voice = HinkulinVoice(
+        backend,
+        play: (url) async => played.add(url),
+      );
+      final first = voice.say('První');
+      final second = voice.say('Druhá');
+      backend.release();
+      await Future.wait([first, second]);
+      expect(played, ['url:Druhá']);
+    });
+
+    test('doporučení řekne úvod a pak název receptu', () async {
+      final backend = _FakeVoice();
+      final played = <String>[];
+      final voice = HinkulinVoice(
+        backend,
+        play: (url) async => played.add(url),
+      );
+      await voice.sayRecipe('K obědu bych dal:', 'r1');
+      expect(played, ['url:K obědu bych dal:', 'url:recept:r1']);
+    });
+
+    test('server zná všechny hlášky a úvody (nic dalšího nenamluví)', () {
+      final ts = File('supabase/functions/hinkulin-voice/lines.ts')
+          .readAsStringSync();
+      final all = [
+        for (final l in hinkulinLines.values) ...l,
+        for (final h in [6, 10, 12, 15, 19, 23])
+          recommendIntro(DateTime(2026, 12, 2, h)),
+        'Zatím tu nemáš žádné recepty. Přidej první a já poradím!',
+      ];
+      for (final line in all) {
+        expect(ts.contains('"$line"'), isTrue, reason: line);
+      }
+    });
+
+    test('hlas je ve výchozím nastavení zapnutý', () {
+      expect(const HinkulinSettings().voice, isTrue);
+    });
+  });
+
   testWidgets('vypnutý Hinkulín se na domovské obrazovce neukáže', (
     tester,
   ) async {
@@ -257,4 +323,30 @@ void main() {
     expect(captured.read(hinkulinSettingsProvider).mode, HinkulinMode.quiet);
     expect(prefs.getString('hinkulin.mode'), 'quiet');
   });
+}
+
+class _FakeVoice implements HinkulinVoiceBackend {
+  _FakeVoice({this.fail = false, this.delay = false});
+
+  final bool fail;
+  final bool delay;
+  final asked = <String>[];
+  final _gate = Completer<void>();
+
+  void release() => _gate.complete();
+
+  @override
+  Future<String> urlForLine(String line) async {
+    asked.add(line);
+    if (delay) await _gate.future;
+    if (fail) throw StateError('down');
+    return 'url:$line';
+  }
+
+  @override
+  Future<String> urlForRecipe(String recipeId) async {
+    asked.add('recept:$recipeId');
+    if (fail) throw StateError('down');
+    return 'url:recept:$recipeId';
+  }
 }
