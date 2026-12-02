@@ -14,6 +14,7 @@ import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/formatters.dart';
 import '../../core/kitchen_math.dart';
+import '../../core/ratios.dart';
 import '../../core/material.dart';
 import '../../core/personalization.dart';
 import '../../core/equipment_fit.dart';
@@ -586,6 +587,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       ),
                       _Tab.steps => _StepsTab(
                         recipe: recipe,
+                        servings: servings,
                         done: _doneSteps,
                         onToggle: (id) => setState(() {
                           if (!_doneSteps.remove(id)) _doneSteps.add(id);
@@ -1435,11 +1437,15 @@ class _Chips extends StatelessWidget {
 class _StepsTab extends StatelessWidget {
   const _StepsTab({
     required this.recipe,
+    required this.servings,
     required this.done,
     required this.onToggle,
   });
 
   final Recipe recipe;
+
+  /// Zvolený počet porcí/kusů – množství u kroků se přepočítají.
+  final double servings;
   final Set<String> done;
   final ValueChanged<String> onToggle;
 
@@ -1544,6 +1550,14 @@ class _StepsTab extends StatelessWidget {
                             ],
                           ),
                         ],
+                        if (stepIngredients(recipe.steps[i], recipe.ingredients)
+                            case final used when used.isNotEmpty)
+                          _StepIngredients(
+                            items: used,
+                            recipe: recipe,
+                            servings: servings,
+                            done: done.contains(recipe.steps[i].id),
+                          ),
                       ],
                     ),
                   ),
@@ -1552,6 +1566,84 @@ class _StepsTab extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Suroviny jednoho kroku s množstvím pro zvolený počet porcí.
+class _StepIngredients extends StatelessWidget {
+  const _StepIngredients({
+    required this.items,
+    required this.recipe,
+    required this.servings,
+    required this.done,
+  });
+
+  final List<Ingredient> items;
+  final Recipe recipe;
+  final double servings;
+  final bool done;
+
+  @override
+  Widget build(BuildContext context) {
+    // Stejný název víckrát (sůl do těsta / do vody) → rozliší poznámka.
+    final names = <String, int>{};
+    for (final item in recipe.ingredients) {
+      final key = foldText(item.name.trim());
+      names[key] = (names[key] ?? 0) + 1;
+    }
+    final color = done ? AppColors.textSecondary : null;
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      decoration: BoxDecoration(
+        color: AppColors.backgroundSecondary,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final item in items)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: item.name),
+                          if ((names[foldText(item.name.trim())] ?? 0) > 1 &&
+                              item.note.trim().isNotEmpty)
+                            TextSpan(
+                              text: ' · ${item.note.trim()}',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                        ],
+                      ),
+                      style: TextStyle(fontSize: 14.5, color: color),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    item.amountLabel(
+                      fromServings: recipe.servings,
+                      toServings: servings,
+                    ),
+                    style: TextStyle(
+                      fontSize: 14.5,
+                      fontWeight: FontWeight.w700,
+                      color: color ?? AppColors.copperGold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

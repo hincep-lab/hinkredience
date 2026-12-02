@@ -73,6 +73,83 @@ export function fold(value: string): string {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
+/**
+ * Suroviny kroku: od ChatGPT jako „ingredients“ = pořadí surovin (od 0),
+ * z databáze jako „ingredient_refs“ = [{i, n}]. Výsledek {i, n} se v aplikaci
+ * ověřuje názvem. null = nepřiřazeno (aplikace odhadne z textu).
+ */
+export function stepRefs(
+  step: any,
+  kept: number[],
+  ingredients: { name: string }[],
+): { i: number; n: string }[] | null {
+  if (Array.isArray(step?.ingredients)) {
+    const out: { i: number; n: string }[] = [];
+    for (const value of step.ingredients) {
+      if (typeof value !== "number" || !Number.isInteger(value)) continue;
+      const i = kept.indexOf(value);
+      if (i < 0 || i >= ingredients.length || out.some((r) => r.i === i)) continue;
+      out.push({ i, n: ingredients[i].name });
+    }
+    return out.sort((a, b) => a.i - b.i).slice(0, 60);
+  }
+  if (Array.isArray(step?.ingredient_refs)) {
+    return resolveRefs(step.ingredient_refs, ingredients).map((i) => ({ i, n: ingredients[i].name }));
+  }
+  return null;
+}
+
+/**
+ * Krok bez uvedených surovin, který má stejný text jako krok původního
+ * receptu: převezme jeho suroviny (podle názvu), ať se úpravou neztratí.
+ */
+function keptRefs(
+  step: any,
+  base: any,
+  ingredients: { name: string }[],
+): { i: number; n: string }[] | null {
+  if (step?.ingredients !== undefined || step?.ingredient_refs !== undefined) return null;
+  const instruction = text(step?.instruction, 3000);
+  const old = (Array.isArray(base?.steps) ? base.steps : [])
+    .find((s: any) => text(s?.instruction, 3000) === instruction);
+  if (!old) return null;
+  const baseIngredients: { name: string }[] = Array.isArray(base?.ingredients) ? base.ingredients : [];
+  const names = Array.isArray(old.ingredients)
+    ? old.ingredients
+      .filter((i: unknown) => typeof i === "number" && baseIngredients[i as number])
+      .map((i: number) => baseIngredients[i].name)
+    : Array.isArray(old.ingredient_refs)
+    ? old.ingredient_refs.map((r: any) => r?.n).filter((n: unknown) => typeof n === "string")
+    : null;
+  if (!names) return null;
+  return resolveRefs(names.map((n: string) => ({ n })), ingredients)
+    .sort((a, b) => a - b)
+    .map((i) => ({ i, n: ingredients[i].name }));
+}
+
+/** Uložené odkazy {i, n} → pořadí surovin (podle pořadí, nebo názvu). */
+export function resolveRefs(refs: any[], ingredients: { name: string }[]): number[] {
+  const used = new Set<number>();
+  const out: number[] = [];
+  const same = (a: string, b: string) => fold(a.trim()) === fold(b.trim());
+  for (const ref of refs) {
+    const name = typeof ref?.n === "string" ? ref.n : "";
+    let index = -1;
+    if (
+      typeof ref?.i === "number" && ref.i >= 0 && ref.i < ingredients.length && !used.has(ref.i) &&
+      (!name || same(ingredients[ref.i].name, name))
+    ) {
+      index = ref.i;
+    } else if (name) {
+      index = ingredients.findIndex((item, i) => !used.has(i) && same(item.name, name));
+    }
+    if (index < 0) continue;
+    used.add(index);
+    out.push(index);
+  }
+  return out;
+}
+
 /** Očistí obsah receptu od klienta. Chybějící pole doplní z [base]. */
 export function cleanRecipe(raw: any, base: any = {}): Record<string, unknown> {
   const pick = (key: string, max: number) =>
@@ -89,7 +166,13 @@ export function cleanRecipe(raw: any, base: any = {}): Record<string, unknown> {
   };
   const ingredientsSource = raw?.ingredients === undefined ? base?.ingredients : raw.ingredients;
   const stepsSource = raw?.steps === undefined ? base?.steps : raw.steps;
-  const ingredients = (Array.isArray(ingredientsSource) ? ingredientsSource : [])
+  const rawIngredients = Array.isArray(ingredientsSource) ? ingredientsSource : [];
+  // Pořadí suroviny v seznamu od klienta → pořadí po odfiltrování prázdných.
+  const kept: number[] = [];
+  rawIngredients.forEach((item: any, i: number) => {
+    if (text(item?.name, 200)) kept.push(i);
+  });
+  const ingredients = rawIngredients
     .map((item: any) => ({
       name: text(item?.name, 200),
       quantity:
@@ -102,7 +185,9 @@ export function cleanRecipe(raw: any, base: any = {}): Record<string, unknown> {
     .filter((item: { name: string }) => item.name)
     .slice(0, 100);
   const steps = (Array.isArray(stepsSource) ? stepsSource : [])
-    .map((step: any) => ({
+    .map((step: any) => {
+      const refs = stepRefs(step, kept, ingredients) ?? keptRefs(step, base, ingredients);
+      return {
       instruction: text(step?.instruction, 3000),
       duration_minutes:
         typeof step?.duration_minutes === "number" && step.duration_minutes > 0
@@ -114,7 +199,9 @@ export function cleanRecipe(raw: any, base: any = {}): Record<string, unknown> {
           : null,
       kind: STEP_KINDS.includes(step?.kind) ? step.kind : "",
       parallel: step?.parallel === true,
-    }))
+      ...(refs ? { ingredient_refs: refs } : {}),
+    };
+    })
     .filter((step: { instruction: string }) => step.instruction)
     .slice(0, 80);
   const servings = num("servings", 4);
@@ -299,6 +386,9 @@ export function presentRecipe(row: any, full: boolean): Record<string, unknown> 
       temperature_c: s.temperature_c ?? null,
       kind: STEP_KINDS.includes(s.kind) ? s.kind : "",
       parallel: s.parallel === true,
+      ...(Array.isArray(s.ingredient_refs)
+        ? { ingredients: resolveRefs(s.ingredient_refs, sorted(row.recipe_ingredients)) }
+        : {}),
     })),
   };
 }
@@ -1452,6 +1542,14 @@ const stepSchema = {
     parallel: {
       type: "boolean",
       description: "True, když krok probíhá současně s předchozím (celkový čas neprodlužuje).",
+    },
+    ingredients: {
+      type: "array",
+      items: { type: "integer", minimum: 0 },
+      description:
+        "Které suroviny se v kroku použijí: pořadí v poli ingredients tohoto receptu (od 0). " +
+        "Aplikace je ukáže u kroku i s množstvím. Uveď u každého kroku, kde se suroviny přidávají " +
+        "(i „sůl do těsta“ vs. „sůl do vody“ zvlášť); [] = krok bez surovin.",
     },
   },
 };

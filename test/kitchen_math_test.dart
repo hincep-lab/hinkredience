@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hinkredience/core/kitchen_math.dart';
+import 'package:hinkredience/data/recipe.dart';
+import 'package:hinkredience/core/ratios.dart';
 
 void main() {
   group('nepřepočítané množství', () {
@@ -223,4 +225,62 @@ void main() {
     // Hlavní výnos zůstává jen porce/kusy (starší verze aplikace).
     expect(YieldUnit.normalize('l'), 'porce');
   });
+
+  test(
+    'suroviny u kroku: uložené přiřazení, posun pořadí, smazaná surovina',
+    () {
+      const all = [
+        Ingredient(id: 'a', name: 'Brambory'),
+        Ingredient(id: 'b', name: 'Sůl', note: 'do náplně'),
+        Ingredient(id: 'c', name: 'Sůl', note: 'do vody'),
+      ];
+      const step = RecipeStep(
+        id: 's',
+        instruction: 'Vařte ve slané vodě.',
+        ingredientRefs: [StepIngredientRef(index: 2, name: 'Sůl')],
+      );
+      expect(stepIngredients(step, all).map((i) => i.id), ['c']);
+      // Pořadí se změnilo (smazané brambory): najde se podle názvu.
+      expect(
+        resolveIngredientRefs(const [
+          StepIngredientRef(index: 0, name: 'Brambory'),
+          StepIngredientRef(index: 5, name: 'Mrkev'),
+        ], all.sublist(1)).map((i) => i.id),
+        isEmpty,
+      );
+      expect(
+        resolveIngredientRefs(const [
+          StepIngredientRef(index: 3, name: 'Brambory'),
+        ], all).map((i) => i.id),
+        ['a'],
+      );
+      // Prázdné přiřazení = krok bez surovin; null = odhad z textu.
+      expect(
+        stepIngredients(
+          step.copyWith(ingredientRefs: const <StepIngredientRef>[]),
+          all,
+        ),
+        isEmpty,
+      );
+      expect(
+        stepIngredients(
+          const RecipeStep(id: 'x', instruction: 'Uvařte brambory.'),
+          all,
+        ).map((i) => i.id),
+        ['a'],
+      );
+      expect(ingredientRefsFor([all[2], all[0]], all), const [
+        StepIngredientRef(index: 0, name: 'Brambory'),
+        StepIngredientRef(index: 2, name: 'Sůl'),
+      ]);
+      // Uložení a načtení receptu.
+      final json = step.toJson();
+      expect(RecipeStep.fromJson(json).ingredientRefs, step.ingredientRefs);
+      expect(
+        RecipeStep.fromJson(const {'id': 'y', 'instruction': 'x'})
+            .ingredientRefs,
+        isNull,
+      );
+    },
+  );
 }
