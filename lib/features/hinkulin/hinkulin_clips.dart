@@ -20,8 +20,9 @@ class HinkulinClip {
     this.category,
     this.duration,
     this.loop,
-    this.use,
-  );
+    this.use, {
+    this.delivery = HinkulinClipDelivery.bundled,
+  });
   final String id;
   final String name;
   final HinkulinClipCategory category;

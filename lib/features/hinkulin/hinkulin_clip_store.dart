@@ -7,8 +7,6 @@
 // [HinkulinClipDelivery.remote]). Když stažení selže (offline), přehrávač
 // ukáže statický portrét, takže se nic nerozbije.
 
-import 'dart:typed_data';
-
 import 'package:flutter/services.dart';
 
 import 'hinkulin_cache.dart';
@@ -72,21 +70,20 @@ class RemoteCachedClipStore implements HinkulinClipStore {
 /// Vybere zdroj podle způsobu doručení animace.
 class HinkulinClips implements HinkulinClipStore {
   HinkulinClips({
-    HinkulinClipStore bundled = const BundledClipStore(),
-    HinkulinClipStore? remote,
+    this.bundled = const BundledClipStore(),
+    this.remote,
     this.remoteEnabled = hinkulinRemoteClipsEnabled,
-  }) : _bundled = bundled,
-       _remote = remote;
+  });
 
-  final HinkulinClipStore _bundled;
-  HinkulinClipStore? _remote;
+  final HinkulinClipStore bundled;
+  HinkulinClipStore? remote;
   final bool remoteEnabled;
 
   @override
   Future<Uint8List> load(HinkulinClip clip) {
     if (clip.delivery == HinkulinClipDelivery.remote && remoteEnabled) {
-      return (_remote ??= RemoteCachedClipStore()).load(clip);
+      return (remote ??= RemoteCachedClipStore()).load(clip);
     }
-    return _bundled.load(clip);
+    return bundled.load(clip);
   }
 }

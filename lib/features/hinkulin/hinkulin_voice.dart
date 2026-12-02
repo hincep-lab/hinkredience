@@ -51,6 +51,7 @@ class SupabaseVoiceBackend implements HinkulinVoiceBackend {
 /// nic dalšího se nerozbije.
 class HinkulinVoice {
   HinkulinVoice(this._backend, {Future<void> Function(String url)? play})
+    // ignore: prefer_initializing_formals
     : _play = play;
 
   final HinkulinVoiceBackend _backend;
