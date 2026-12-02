@@ -19,6 +19,7 @@ import '../../core/voice_commands.dart';
 import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
+import '../hinkulin/hinkulin_widgets.dart';
 import '../recipes/personal_cards.dart';
 import 'actual_amount.dart';
 
@@ -836,6 +837,16 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                     'Slyšel jsem: „$_heard“',
                     style: const TextStyle(color: AppColors.textSecondary),
                   ),
+                ),
+              if (steps.isNotEmpty)
+                HinkulinCookingStrip(
+                  recipe: recipe,
+                  stepIndex: index,
+                  servings: session.servings ?? recipe.servings,
+                  timerRunning: session.timers.any(
+                    (t) => t.isRunning && !t.isDone(now),
+                  ),
+                  timerRinging: ringing.isNotEmpty,
                 ),
             ],
           ),

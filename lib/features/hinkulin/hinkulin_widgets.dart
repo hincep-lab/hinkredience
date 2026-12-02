@@ -1,0 +1,401 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../app/router.dart';
+import '../../core/app_colors.dart';
+import '../../core/material.dart';
+import '../../data/recipe.dart';
+import 'hinkulin_chat.dart';
+import 'hinkulin_clips.dart';
+import 'hinkulin_logic.dart';
+import 'hinkulin_player.dart';
+import 'hinkulin_settings.dart';
+
+/// Hinkulín řízený [HinkulinDirector]em: přehraje aktuální animaci
+/// a po dohrání jednorázové reakce se vrátí do trvalého stavu.
+class HinkulinStage extends ConsumerStatefulWidget {
+  const HinkulinStage({super.key, required this.director, required this.size});
+
+  final HinkulinDirector director;
+  final double size;
+
+  @override
+  ConsumerState<HinkulinStage> createState() => _HinkulinStageState();
+}
+
+class _HinkulinStageState extends ConsumerState<HinkulinStage> {
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(hinkulinSettingsProvider);
+    final d = widget.director;
+    return HinkulinPlayer(
+      clip: d.clip,
+      take: d.take,
+      size: widget.size,
+      animate: settings.moves,
+      onFinish: () {
+        if (!mounted) return;
+        setState(d.finished);
+      },
+    );
+  }
+}
+
+/// Bublina s textem.
+class HinkulinBubble extends StatelessWidget {
+  const HinkulinBubble({super.key, required this.child, this.onClose});
+
+  final Widget child;
+  final VoidCallback? onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(14, 10, onClose == null ? 14 : 4, 10),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.outline),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: AnimatedSize(
+              duration: const Duration(milliseconds: 200),
+              alignment: Alignment.topLeft,
+              child: child,
+            ),
+          ),
+          if (onClose != null)
+            IconButton(
+              tooltip: 'Schovat Hinkulína na dnešek',
+              visualDensity: VisualDensity.compact,
+              iconSize: 18,
+              icon: const Icon(
+                Icons.close_rounded,
+                color: AppColors.textSecondary,
+              ),
+              onPressed: onClose,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ domovská
+
+/// Hinkulín vedle pozdravu na domovské obrazovce. Nemění výšku hlavičky,
+/// takže nic neodsouvá. Ťuknutí otevře chat, podržení ho schová na dnešek.
+class HinkulinHeroFigure extends ConsumerStatefulWidget {
+  const HinkulinHeroFigure({super.key, this.size = 108});
+
+  final double size;
+
+  @override
+  ConsumerState<HinkulinHeroFigure> createState() => _HinkulinHeroFigureState();
+}
+
+class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
+  final _random = Random();
+  late final _director = HinkulinDirector(random: _random);
+  Timer? _ticker;
+  DateTime _lastTouch = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _director.push(HinkulinEvent.greet);
+    _ticker = Timer.periodic(const Duration(seconds: 20), (_) => _tick());
+  }
+
+  void _tick() {
+    if (!mounted) return;
+    final settings = ref.read(hinkulinSettingsProvider);
+    if (!settings.talks || _director.playingOneShot) return;
+    final idle = DateTime.now().difference(_lastTouch);
+    setState(() {
+      if (idle > const Duration(minutes: 3)) {
+        _director.sleeping = true;
+        return;
+      }
+      final roll = _random.nextInt(10);
+      if (settings.jokes && roll == 0) {
+        _director.playClip(
+          hinkulinGags[_random.nextInt(hinkulinGags.length)],
+          10,
+        );
+      } else if (roll < 6) {
+        _director.push(HinkulinEvent.recommend);
+      } else {
+        _director.playClip(roll < 8 ? 'wink' : 'idea', 10);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _hide() async {
+    await ref.read(hinkulinSettingsProvider.notifier).hideForToday();
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(
+        content: Text('Hinkulín se dnes schoval. Zítra je zpátky.'),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(hinkulinSettingsProvider);
+    if (!settings.visible || settings.hiddenToday(DateTime.now())) {
+      return const SizedBox.shrink();
+    }
+    return Semantics(
+      button: true,
+      label: 'Hinkulín – zeptat se nebo poradit',
+      child: GestureDetector(
+        key: const Key('hinkulin-home'),
+        onTap: () {
+          _lastTouch = DateTime.now();
+          setState(() {
+            if (_director.sleeping) {
+              _director.sleeping = false;
+              _director.playClip('doze_startle', 80);
+            } else {
+              _director.push(HinkulinEvent.tap);
+            }
+          });
+          showHinkulinChat(context);
+        },
+        onLongPress: _hide,
+        child: HinkulinStage(director: _director, size: widget.size),
+      ),
+    );
+  }
+}
+
+/// Doporučení jednoho skutečného receptu podle části dne pod pozdravem.
+/// Nevolá AI. V tichém a vypnutém režimu se neukazuje.
+class HinkulinHeroTip extends ConsumerWidget {
+  const HinkulinHeroTip({super.key, required this.recipes});
+
+  final List<Recipe> recipes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(hinkulinSettingsProvider);
+    final now = DateTime.now();
+    if (!settings.talks || settings.hiddenToday(now)) {
+      return const SizedBox.shrink();
+    }
+    final recipe = recommendFor(recipes, now);
+    if (recipe == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: InkWell(
+        key: const Key('hinkulin-recommend'),
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push(Routes.recipe(recipe.id)),
+        child: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: '${recommendIntro(now)} '),
+              TextSpan(
+                text: '${recipe.title} ›',
+                style: const TextStyle(
+                  color: AppColors.copperGold,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            color: Colors.white,
+            shadows: [Shadow(blurRadius: 10, color: Colors.black)],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ recept
+
+/// Malé tlačítko s Hinkulínem do lišty receptu. Otevře chat nad receptem.
+class HinkulinRecipeButton extends ConsumerWidget {
+  const HinkulinRecipeButton({
+    super.key,
+    required this.recipe,
+    required this.servings,
+  });
+
+  final Recipe recipe;
+  final double servings;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(hinkulinSettingsProvider);
+    if (!settings.visible) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 2),
+      child: Tooltip(
+        message: 'Zeptat se Hinkulína',
+        child: InkResponse(
+          key: const Key('hinkulin-recipe'),
+          radius: 24,
+          onTap: () =>
+              showHinkulinChat(context, recipe: recipe, servings: servings),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: const BoxDecoration(
+              color: Color(0x99000000),
+              shape: BoxShape.circle,
+            ),
+            child: ClipOval(
+              child: OverflowBox(
+                maxWidth: 76,
+                maxHeight: 76,
+                alignment: const Alignment(0, 0.62),
+                child: Image.asset(
+                  hinkulinStill,
+                  width: 76,
+                  height: 76,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ vaření
+
+/// Hinkulín při vaření: reaguje na krok (krájí, míchá, solí…), na minutku
+/// a na poslední krok. Je v toku obsahu pod ovládáním, takže nic nezakrývá.
+/// Časy, teploty ani kroky sám nemění.
+class HinkulinCookingStrip extends ConsumerStatefulWidget {
+  const HinkulinCookingStrip({
+    super.key,
+    required this.recipe,
+    required this.stepIndex,
+    required this.servings,
+    required this.timerRunning,
+    required this.timerRinging,
+  });
+
+  final Recipe recipe;
+  final int stepIndex;
+  final double servings;
+  final bool timerRunning;
+  final bool timerRinging;
+
+  @override
+  ConsumerState<HinkulinCookingStrip> createState() =>
+      _HinkulinCookingStripState();
+}
+
+class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
+  final _random = Random();
+  final _lines = HinkulinLinePicker();
+  late final _director = HinkulinDirector(random: _random);
+  late String _line;
+
+  bool get _last => widget.stepIndex >= widget.recipe.steps.length - 1;
+
+  String get _step {
+    final steps = widget.recipe.steps;
+    if (steps.isEmpty) return '';
+    return steps[widget.stepIndex.clamp(0, steps.length - 1)].instruction;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _line = _lines.pick(_last ? 'posledni_krok' : 'vareni_start')!;
+    _director
+      ..timerRunning = widget.timerRunning
+      ..push(HinkulinEvent.cookingStarted);
+  }
+
+  @override
+  void didUpdateWidget(HinkulinCookingStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final settings = ref.read(hinkulinSettingsProvider);
+    if (widget.stepIndex != oldWidget.stepIndex) {
+      if (widget.stepIndex < oldWidget.stepIndex) {
+        _director.push(HinkulinEvent.stepPrevious);
+        _line = _lines.pick('krok')!;
+      } else if (_last) {
+        _director.push(HinkulinEvent.lastStep);
+        _line = _lines.pick('posledni_krok')!;
+      } else if (settings.jokes && _random.nextInt(8) == 0) {
+        _director.playClip(gagForStep(_step, _random), 40);
+        _line = _lines.pick('vtip')!;
+      } else {
+        _director.push(HinkulinEvent.stepNext, step: _step);
+        _line = _lines.pick('krok')!;
+      }
+    }
+    _director.timerRunning = widget.timerRunning;
+    if (widget.timerRinging && !oldWidget.timerRinging) {
+      _director.push(HinkulinEvent.timerRinging);
+      _line = _lines.pick('minutka_konec')!;
+    } else if (widget.timerRunning && !oldWidget.timerRunning) {
+      _director.push(HinkulinEvent.timerStarted);
+      _line = _lines.pick('minutka')!;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = ref.watch(hinkulinSettingsProvider);
+    if (!settings.visible) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Semantics(
+            button: true,
+            label: 'Zeptat se Hinkulína',
+            child: GestureDetector(
+              key: const Key('hinkulin-cooking'),
+              onTap: () => showHinkulinChat(
+                context,
+                recipe: widget.recipe,
+                servings: widget.servings,
+                stepIndex: widget.stepIndex,
+              ),
+              child: HinkulinStage(director: _director, size: 96),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: HinkulinBubble(
+              child: Text(
+                settings.talks ? _line : 'Ťukni na mě, když budeš chtít radu.',
+                style: const TextStyle(fontSize: 16, height: 1.3),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

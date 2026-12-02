@@ -281,6 +281,16 @@ class MoreScreen extends ConsumerWidget {
                   onTap: () => context.push(Routes.kitchen),
                 ),
                 divider,
+                ListTile(
+                  leading: const Icon(Icons.emoji_emotions_outlined),
+                  title: const Text('Hinkulín'),
+                  subtitle: const Text(
+                    'Maskot s radami – aktivní, tichý nebo vypnutý',
+                  ),
+                  trailing: arrow(),
+                  onTap: () => context.push(Routes.hinkulin),
+                ),
+                divider,
                 SwitchListTile(
                   secondary: const Icon(Icons.light_mode_outlined),
                   title: const Text('Nevypínat obrazovku při vaření'),

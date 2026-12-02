@@ -25,6 +25,7 @@ import '../../core/recipe_time.dart';
 import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
+import '../hinkulin/hinkulin_widgets.dart';
 import '../kitchen/diary_screen.dart' show diaryDate;
 import '../kitchen/add_to_shopping_sheet.dart';
 import 'personal_cards.dart';
@@ -345,6 +346,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             backgroundColor: AppColors.background,
             leading: const _CircleBack(),
             actions: [
+              if (!recipe.isDeleted)
+                HinkulinRecipeButton(recipe: recipe, servings: servings),
               _CircleAction(
                 tooltip: recipe.isFavorite
                     ? 'Odebrat z oblíbených'

@@ -7,6 +7,7 @@ import '../features/ai/draft_review_screen.dart';
 import '../features/ai/import_screen.dart';
 import '../features/ai/web_search_screen.dart';
 import '../features/auth/auth_screen.dart';
+import '../features/hinkulin/hinkulin_settings_screen.dart';
 import '../features/home/home_screen.dart';
 import '../features/more/temperatures_screen.dart';
 import '../features/more/timer_screen.dart';
@@ -48,6 +49,7 @@ abstract final class Routes {
   static const trash = '/more/trash';
   static const connection = '/more/connection';
   static const kitchen = '/more/kitchen';
+  static const hinkulin = '/more/hinkulin';
   static const temperatures = '/more/temperatures';
   static const chatGpt = '/more/chatgpt';
   static const newRecipe = '/recipe/new';
@@ -282,6 +284,12 @@ GoRouter createRouter({String initialLocation = Routes.splash}) {
             path: 'kitchen',
             parentNavigatorKey: rootKey,
             pageBuilder: (context, state) => page(state, const KitchenScreen()),
+          ),
+          GoRoute(
+            path: 'hinkulin',
+            parentNavigatorKey: rootKey,
+            pageBuilder: (context, state) =>
+                page(state, const HinkulinSettingsScreen()),
           ),
           GoRoute(
             path: 'temperatures',

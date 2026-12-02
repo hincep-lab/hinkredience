@@ -1,0 +1,209 @@
+import '../../core/material.dart';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../app/providers.dart';
+import '../../core/app_colors.dart';
+import '../../core/widgets.dart';
+import 'hinkulin_clips.dart';
+import 'hinkulin_logic.dart';
+import 'hinkulin_player.dart';
+import 'hinkulin_settings.dart';
+
+/// Nastavení maskota Hinkulína.
+class HinkulinSettingsScreen extends ConsumerWidget {
+  const HinkulinSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final s = ref.watch(hinkulinSettingsProvider);
+    final aiOn = ref.watch(aiEnabledProvider);
+    final notifier = ref.read(hinkulinSettingsProvider.notifier);
+    void set(HinkulinSettings next) => notifier.update(next);
+    const divider = Divider(height: 1, indent: 16, endIndent: 16);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Hinkulín')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const SizedBox(height: 12),
+          HkCard(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Režim',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                ),
+                const SizedBox(height: 8),
+                SegmentedButton<HinkulinMode>(
+                  segments: [
+                    for (final m in HinkulinMode.values)
+                      ButtonSegment(value: m, label: Text(m.label)),
+                  ],
+                  selected: {s.mode},
+                  onSelectionChanged: (v) =>
+                      set(s.copyWith(mode: v.first, clearHidden: true)),
+                ),
+                const SizedBox(height: 8),
+                Text(switch (s.mode) {
+                  HinkulinMode.active => 'Sám od sebe radí a vtipkuje.',
+                  HinkulinMode.quiet =>
+                    'Je vidět a hýbe se, ale mluví jen, když na něj ťukneš.',
+                  HinkulinMode.off => 'Nikde se neukazuje.',
+                }, style: const TextStyle(color: AppColors.textSecondary)),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          HkCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                ListTile(
+                  enabled: s.talks,
+                  title: const Text('Jak často mluví'),
+                  subtitle: Text(s.chatter.label),
+                  trailing: DropdownButton<HinkulinChatter>(
+                    value: s.chatter,
+                    underline: const SizedBox.shrink(),
+                    onChanged: s.talks
+                        ? (v) => v == null ? null : set(s.copyWith(chatter: v))
+                        : null,
+                    items: [
+                      for (final c in HinkulinChatter.values)
+                        DropdownMenuItem(value: c, child: Text(c.label)),
+                    ],
+                  ),
+                ),
+                divider,
+                SwitchListTile(
+                  title: const Text('Vtípky'),
+                  subtitle: const Text('Občas přidá vtip mezi rady.'),
+                  value: s.jokes,
+                  onChanged: s.visible
+                      ? (v) => set(s.copyWith(jokes: v))
+                      : null,
+                ),
+                divider,
+                SwitchListTile(
+                  title: const Text('Animace'),
+                  subtitle: const Text(
+                    'Mává, krájí, míchá, ochutnává a dělá vtípky. Vypni pro úsporu baterie.',
+                  ),
+                  value: s.motion,
+                  onChanged: s.visible
+                      ? (v) => set(s.copyWith(motion: v))
+                      : null,
+                ),
+                divider,
+                SwitchListTile(
+                  title: const Text('Odpovídat přes AI'),
+                  subtitle: Text(
+                    aiOn
+                        ? 'Ťuknutím se Hinkulína můžeš na cokoli zeptat.'
+                        : 'AI funkce v aplikaci jsou vypnuté – Hinkulín '
+                              'umí jen základní rady.',
+                  ),
+                  value: s.useAi,
+                  onChanged: s.visible
+                      ? (v) => set(s.copyWith(useAi: v))
+                      : null,
+                ),
+              ],
+            ),
+          ),
+          if (s.visible) ...[
+            const SizedBox(height: 12),
+            const HinkulinGallery(),
+          ],
+          const SizedBox(height: 12),
+          const Text(
+            'Hinkulín nikdy sám nemění recepty, časy ani teploty. Návrh úpravy '
+            'od AI se uloží jen po tvém potvrzení.',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Náhled všech animací z balíčku – ťuknutím se přehraje.
+class HinkulinGallery extends ConsumerStatefulWidget {
+  const HinkulinGallery({super.key});
+
+  @override
+  ConsumerState<HinkulinGallery> createState() => _HinkulinGalleryState();
+}
+
+class _HinkulinGalleryState extends ConsumerState<HinkulinGallery> {
+  String _clip = 'greeting';
+  int _take = 0;
+
+  static const _groups = {
+    HinkulinClipCategory.basic: 'Základní',
+    HinkulinClipCategory.cooking: 'Při vaření',
+    HinkulinClipCategory.humor: 'Vtípky',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = ref.watch(hinkulinSettingsProvider);
+    final clip = hinkulinClipById[_clip]!;
+    return HkCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        children: [
+          HinkulinPlayer(
+            clip: _clip,
+            take: _take,
+            size: 200,
+            animate: s.moves,
+            onFinish: () {},
+          ),
+          Text(
+            clip.name,
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+          ),
+          Text(
+            clip.use,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 8),
+          for (final group in _groups.entries) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8, bottom: 4),
+                child: Text(
+                  group.value,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final c in hinkulinClips)
+                  if (c.category == group.key)
+                    ChoiceChip(
+                      label: Text(c.name),
+                      selected: c.id == _clip,
+                      onSelected: (_) => setState(() {
+                        _clip = c.id;
+                        _take++;
+                      }),
+                    ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

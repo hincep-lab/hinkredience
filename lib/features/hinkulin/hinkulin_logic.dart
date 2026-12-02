@@ -1,0 +1,323 @@
+import 'dart:math';
+
+import '../../core/kitchen_math.dart';
+import '../../data/recipe.dart';
+import 'hinkulin_lines.dart';
+
+/// Režim maskota v nastavení.
+enum HinkulinMode {
+  /// Ukazuje se, sám od sebe mluví a jemně se pohupuje.
+  active('Aktivní'),
+
+  /// Ukazuje se, ale mluví jen po ťuknutí a nehýbe se.
+  quiet('Tichý'),
+
+  /// Nikde se neukazuje.
+  off('Vypnutý');
+
+  const HinkulinMode(this.label);
+  final String label;
+}
+
+/// Jak často Hinkulín sám od sebe něco řekne.
+enum HinkulinChatter {
+  often('Často', Duration(minutes: 1)),
+  sometimes('Občas', Duration(minutes: 5)),
+  rarely('Zřídka', Duration(minutes: 20));
+
+  const HinkulinChatter(this.label, this.pause);
+  final String label;
+
+  /// Nejkratší pauza mezi dvěma hláškami, které řekne sám.
+  final Duration pause;
+}
+
+/// Část dne pro pozdravy a doporučení.
+enum DaySlot { rano, dopoledne, poledne, odpoledne, vecer, noc }
+
+DaySlot daySlotOf(DateTime time) {
+  final h = time.hour;
+  if (h >= 5 && h < 9) return DaySlot.rano;
+  if (h >= 9 && h < 11) return DaySlot.dopoledne;
+  if (h >= 11 && h < 14) return DaySlot.poledne;
+  if (h >= 14 && h < 17) return DaySlot.odpoledne;
+  if (h >= 17 && h < 22) return DaySlot.vecer;
+  return DaySlot.noc;
+}
+
+/// Roční období podle data (jen pro texty, ne pro grafiku).
+String? seasonOf(DateTime time) {
+  final m = time.month;
+  final d = time.day;
+  if (m == 12 && d >= 1 && d <= 26) return 'vanoce';
+  if (m == 12 || m <= 2) return 'zima';
+  if (m >= 6 && m <= 8) return 'leto';
+  if (m >= 9 && m <= 11) return 'podzim';
+  return null;
+}
+
+/// Situace, na které Hinkulín reaguje animací.
+enum HinkulinEvent {
+  greet,
+  tap,
+  recommend,
+  stepNext,
+  stepPrevious,
+  lastStep,
+  cookingStarted,
+  finished,
+  timerStarted,
+  timerRinging,
+  thinking,
+  answered,
+  proposal,
+  error,
+  tip,
+  joke,
+}
+
+/// Priorita jednorázových animací: upozornění > chyba > ruční akce > ostatní.
+int priorityOf(HinkulinEvent event) => switch (event) {
+  HinkulinEvent.timerRinging => 100,
+  HinkulinEvent.error => 90,
+  HinkulinEvent.tap || HinkulinEvent.joke || HinkulinEvent.tip => 80,
+  HinkulinEvent.thinking => 70,
+  HinkulinEvent.answered || HinkulinEvent.proposal => 65,
+  HinkulinEvent.finished => 60,
+  HinkulinEvent.lastStep => 50,
+  HinkulinEvent.stepNext || HinkulinEvent.stepPrevious => 40,
+  HinkulinEvent.cookingStarted || HinkulinEvent.timerStarted => 35,
+  HinkulinEvent.recommend => 30,
+  HinkulinEvent.greet => 20,
+};
+
+/// Gagy z balíčku – spouštějí se jen občas a jen se zapnutými vtípky.
+const hinkulinGags = [
+  'hat_over_eyes',
+  'dropped_tool',
+  'act_normal',
+  'sneak_taste',
+  'doze_startle',
+];
+
+/// Animace pro konkrétní krok podle jeho textu (krájení, míchání, sůl…).
+/// Když krok nic nepozná, vrátí `null`.
+String? clipForStep(String instruction) {
+  final t = instruction.toLowerCase();
+  bool has(List<String> words) => words.any(t.contains);
+  if (has(['palačin', 'lívan'])) return 'stir';
+  if (has(['nakrájej', 'krájej', 'nakrájí', 'nasekej', 'pokrájej'])) {
+    return 'chop';
+  }
+  if (has(['opepř', 'pepř'])) return 'pepper';
+  if (has(['osol', 'osolí', 'sůl', 'solí'])) return 'salt';
+  if (has(['těsto', 'hněť', 'zadělej', 'vypracuj'])) return 'dough';
+  if (has(['gril'])) return 'grill';
+  if (has(['troub', 'upeč', 'zapéc', 'zapeč', 'péct', 'vypeč'])) return 'oven';
+  if (has(['ochutnej', 'dochuť', 'ochuť'])) return 'taste';
+  if (has(['míchej', 'zamíchej', 'promíchej', 'vmíchej', 'rozmíchej'])) {
+    return 'stir';
+  }
+  return null;
+}
+
+/// Gag, který k danému kroku sedí (jen se zapnutými vtípky a vzácně).
+String gagForStep(String instruction, Random random) {
+  final t = instruction.toLowerCase();
+  bool has(List<String> words) => words.any(t.contains);
+  final pool = <String>[
+    if (has(['krájej', 'nakrájej', 'rajč'])) 'runaway_tomato',
+    if (has(['těsto', 'mouk'])) 'flour_cloud',
+    if (has(['másl'])) 'butter_escape',
+    if (has(['pepř'])) 'pepper_sneeze',
+    if (has(['ochutnej', 'omáčk'])) 'hot_sauce',
+    if (has(['topink', 'troub', 'upeč'])) 'burnt_toast',
+    if (has(['palačin'])) 'pancake_hat',
+  ];
+  final options = pool.isEmpty ? hinkulinGags : pool;
+  return options[random.nextInt(options.length)];
+}
+
+/// Vybírá animaci: jednorázové reakce s prioritou nad trvalým stavem
+/// (minutka, čekání na AI, klid). Po dohrání reakce se vrátí do stavu.
+class HinkulinDirector {
+  HinkulinDirector({Random? random}) : _random = random ?? Random();
+
+  final Random _random;
+  String? _oneShot;
+  int _oneShotPriority = 0;
+
+  /// Počítadlo spuštění – přehrávač podle něj pozná, že má začít znovu,
+  /// i když jde o stejnou animaci.
+  int take = 0;
+
+  bool timerRunning = false;
+  bool waiting = false;
+  bool sleeping = false;
+
+  /// Trvalý stav (smyčka).
+  String get base {
+    if (timerRunning) return 'timer';
+    if (waiting) return 'waiting';
+    if (sleeping) return 'sleep';
+    return 'idle';
+  }
+
+  /// Animace, která se má právě přehrávat.
+  String get clip => _oneShot ?? base;
+
+  bool get playingOneShot => _oneShot != null;
+
+  /// Přehraje konkrétní animaci jako reakci.
+  bool playClip(String id, int priority) {
+    if (_oneShot != null && _oneShotPriority > priority) return false;
+    _oneShot = id;
+    _oneShotPriority = priority;
+    sleeping = false;
+    take++;
+    return true;
+  }
+
+  /// Reakce na událost. Vrací `false`, když ji přebila důležitější.
+  bool push(HinkulinEvent event, {String? step}) =>
+      playClip(clipFor(event, step: step), priorityOf(event));
+
+  /// Jednorázová animace doběhla.
+  void finished() {
+    if (_oneShot == null) return;
+    _oneShot = null;
+    _oneShotPriority = 0;
+    take++;
+  }
+
+  String clipFor(HinkulinEvent event, {String? step}) => switch (event) {
+    HinkulinEvent.greet => 'greeting',
+    HinkulinEvent.tap => _random.nextBool() ? 'wink' : 'laugh',
+    HinkulinEvent.recommend => 'point_left',
+    HinkulinEvent.stepNext =>
+      (step == null ? null : clipForStep(step)) ?? 'point_right',
+    HinkulinEvent.stepPrevious => 'point_left',
+    HinkulinEvent.lastStep => 'serve',
+    HinkulinEvent.cookingStarted => 'excited',
+    HinkulinEvent.finished => 'celebrate',
+    HinkulinEvent.timerStarted => 'thumb_up',
+    HinkulinEvent.timerRinging => 'timer_done',
+    HinkulinEvent.thinking => 'thinking',
+    HinkulinEvent.answered => 'thumb_up',
+    HinkulinEvent.proposal => 'idea',
+    HinkulinEvent.error => 'sorry',
+    HinkulinEvent.tip => 'idea',
+    HinkulinEvent.joke => 'laugh',
+  };
+}
+
+/// Vybírá hlášky tak, aby se neopakovaly hned po sobě.
+class HinkulinLinePicker {
+  HinkulinLinePicker({Random? random, this.memory = 12})
+    : _random = random ?? Random();
+
+  final Random _random;
+  final int memory;
+  final _recent = <String>[];
+
+  /// Hláška ze situace [key]; když situace neexistuje, vrátí `null`.
+  String? pick(String key) {
+    final lines = hinkulinLines[key];
+    if (lines == null || lines.isEmpty) return null;
+    final fresh = [
+      for (final l in lines)
+        if (!_recent.contains(l)) l,
+    ];
+    final pool = fresh.isEmpty ? lines : fresh;
+    final line = pool[_random.nextInt(pool.length)];
+    _recent.add(line);
+    if (_recent.length > memory) _recent.removeAt(0);
+    return line;
+  }
+
+  /// Volná hláška podle času: pozdrav, tip, vtip nebo sezónní.
+  String idleLine(DateTime now, {bool jokes = true}) {
+    final roll = _random.nextInt(10);
+    final season = seasonOf(now);
+    if (roll < 4) return pick(daySlotOf(now).name)!;
+    if (roll < 6) return pick('tip')!;
+    if (roll < 8 && jokes) return pick('vtip')!;
+    if (season != null) return pick(season)!;
+    return pick('recept')!;
+  }
+}
+
+bool _hasAny(String text, List<String> words) {
+  final t = text.toLowerCase();
+  return words.any(t.contains);
+}
+
+bool _sweet(Recipe r) =>
+    _hasAny(r.category, ['sladk', 'dezert', 'pečivo', 'těst']) ||
+    r.tags.any((t) => _hasAny(t, ['sladk', 'dezert', 'snídan']));
+
+bool _main(Recipe r) =>
+    !_sweet(r) && !_hasAny(r.category, ['přílohy', 'omáčky', 'zavař']);
+
+/// Doporučí jeden recept podle části dne. Výběr je stálý po celou část
+/// dne (stejný seed), takže doporučení „neposkakuje“ při každém překreslení.
+Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
+  final usable = [
+    for (final r in recipes)
+      if (!r.isDeleted) r,
+  ];
+  if (usable.isEmpty) return null;
+  final slot = daySlotOf(now);
+  bool quick(Recipe r, int limit) =>
+      r.totalMinutes > 0 && r.totalMinutes <= limit;
+  final preferred = [
+    for (final r in usable)
+      if (switch (slot) {
+        DaySlot.rano => _sweet(r) || quick(r, 25),
+        DaySlot.dopoledne || DaySlot.poledne => _main(r),
+        DaySlot.odpoledne => _sweet(r),
+        DaySlot.vecer =>
+          _main(r) && (r.totalMinutes == 0 || r.totalMinutes <= 60),
+        DaySlot.noc => quick(r, 20) || _sweet(r),
+      })
+        r,
+  ];
+  final pool = preferred.isEmpty ? usable : preferred;
+  pool.sort((a, b) => a.id.compareTo(b.id));
+  final seed = now.year * 10000 + now.month * 100 + now.day;
+  return pool[Random(seed * 10 + slot.index).nextInt(pool.length)];
+}
+
+/// Úvod doporučení podle části dne.
+String recommendIntro(DateTime now) => switch (daySlotOf(now)) {
+  DaySlot.rano => 'Na ráno bych dal:',
+  DaySlot.dopoledne || DaySlot.poledne => 'K obědu bych dal:',
+  DaySlot.odpoledne => 'Ke kávě by se hodilo:',
+  DaySlot.vecer => 'K večeři bych dal:',
+  DaySlot.noc => 'Na noční mlsání:',
+};
+
+/// Kontext pro AI: jen otevřený recept, porce a krok (README Hinkulína).
+String hinkulinContext({Recipe? recipe, double? servings, int? stepIndex}) {
+  if (recipe == null) return '';
+  final parts = <String>['Otevřený recept: ${recipe.title}.'];
+  if (servings != null) {
+    parts.add('Množství: ${yieldLabel(servings, recipe.yieldUnit)}.');
+  }
+  final steps = recipe.steps;
+  if (stepIndex != null && steps.isNotEmpty) {
+    final i = stepIndex.clamp(0, steps.length - 1);
+    parts.add(
+      'Uživatel je u kroku ${i + 1} z ${steps.length}: ${steps[i].instruction}',
+    );
+  }
+  return parts.join(' ');
+}
+
+/// Pravidla pro AI, která se přidávají ke každé otázce na Hinkulína.
+const hinkulinRules =
+    'Odpovídej jako Hinkulín, veselá česká vařečka s kuchařskou čepicí: '
+    'tykej, buď stručný (nejvýš 4 věty), vtipný, ale věcně přesný. '
+    'Neměň nastavené časy ani teploty, nepotvrzuj, že je jídlo hotové nebo '
+    'propečené, a recept nepřepisuj – když navrhuješ úpravu, vrať ji jako '
+    'návrh, který si uživatel sám potvrdí.';
