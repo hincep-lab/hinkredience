@@ -143,19 +143,37 @@ class _HinkulinFigureState extends State<HinkulinFigure>
   /// Póza složená z vrstev (tělo + ruce), které se hýbou samostatně.
   Widget _rigged(PoseRig rig, double size) {
     final k = size / 512;
-    Widget layer(String asset, List<double> box) => Positioned(
-      left: box[0] * k,
-      top: box[1] * k,
-      width: (box[2] - box[0]) * k,
-      height: (box[3] - box[1]) * k,
-      child: Image.asset(
-        asset,
-        fit: BoxFit.fill,
-        filterQuality: FilterQuality.medium,
-        gaplessPlayback: true,
-        excludeFromSemantics: true,
-      ),
+    Widget picture(String asset) => Image.asset(
+      asset,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.medium,
+      gaplessPlayback: true,
+      excludeFromSemantics: true,
     );
+    Widget placePart(RigPart part, double t) {
+      final b = part.box;
+      final w = b[2] - b[0];
+      final h = b[3] - b[1];
+      final m = rigPoseAt(part, t);
+      return Positioned(
+        left: b[0] * k,
+        top: (b[1] + m.dy) * k,
+        width: w * k,
+        height: h * k,
+        child: Opacity(
+          opacity: m.opacity.clamp(0, 1),
+          child: Transform.rotate(
+            angle: m.angle,
+            alignment: FractionalOffset(
+              (part.pivot[0] - b[0]) / w,
+              (part.pivot[1] - b[1]) / h,
+            ),
+            child: Transform.scale(scale: m.scale, child: picture(part.asset)),
+          ),
+        ),
+      );
+    }
+
     return AnimatedBuilder(
       animation: _hands,
       builder: (context, _) {
@@ -172,37 +190,7 @@ class _HinkulinFigureState extends State<HinkulinFigure>
                 excludeFromSemantics: true,
               ),
             ),
-            for (final part in rig.parts)
-              Builder(
-                builder: (context) {
-                  final b = part.box;
-                  final w = b[2] - b[0];
-                  final h = b[3] - b[1];
-                  final m = rigPoseAt(part, t);
-                  final pivot = FractionalOffset(
-                    (part.pivot[0] - b[0]) / w,
-                    (part.pivot[1] - b[1]) / h,
-                  );
-                  final placed = layer(part.asset, b);
-                  return Positioned(
-                    left: placed.left,
-                    top: placed.top! + m.dy * k,
-                    width: placed.width,
-                    height: placed.height,
-                    child: Opacity(
-                      opacity: m.opacity.clamp(0, 1),
-                      child: Transform.rotate(
-                        angle: m.angle,
-                        alignment: pivot,
-                        child: Transform.scale(
-                          scale: m.scale,
-                          child: placed.child,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
+            for (final part in rig.parts) placePart(part, t),
           ],
         );
       },
