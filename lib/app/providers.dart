@@ -58,8 +58,12 @@ class AppSettings {
     this.keepScreenOn = true,
   });
 
-  /// Oslovení na hlavní obrazovce („Ahoj Pájo“).
+  /// Oslovení na hlavní obrazovce („Ahoj Pájo“). Prázdné = jen „Ahoj“.
   final String greetingName;
+
+  /// Pozdrav: „Ahoj Pájo“, nebo jen „Ahoj“, dokud nikdo nezadal přezdívku.
+  String get greeting =>
+      greetingName.trim().isEmpty ? 'Ahoj' : 'Ahoj ${greetingName.trim()}';
 
   /// Uživatel zvolil používání bez účtu.
   final bool skipAuth;
@@ -107,7 +111,7 @@ class SettingsController extends Notifier<AppSettings> {
   AppSettings build() {
     final prefs = ref.watch(sharedPreferencesProvider);
     return AppSettings(
-      greetingName: prefs.getString(_greetingKey) ?? 'Pájo',
+      greetingName: prefs.getString(_greetingKey) ?? '',
       skipAuth: prefs.getBool(_skipAuthKey) ?? false,
       aiEnabled: prefs.getBool(_aiEnabledKey) ?? false,
       keepScreenOn: prefs.getBool(_keepScreenOnKey) ?? true,
@@ -115,11 +119,16 @@ class SettingsController extends Notifier<AppSettings> {
   }
 
   /// Nastaví oslovení. Přihlášenému uživateli ho uloží i do profilu na
-  /// serveru, aby platilo na všech jeho zařízeních.
+  /// serveru, aby platilo na všech jeho zařízeních. Prázdné jméno oslovení
+  /// zruší (zobrazí se jen „Ahoj“).
   Future<void> setGreetingName(String name, {bool saveToProfile = true}) async {
     final trimmed = name.trim();
-    if (trimmed.isEmpty) return;
-    await ref.read(sharedPreferencesProvider).setString(_greetingKey, trimmed);
+    final prefs = ref.read(sharedPreferencesProvider);
+    if (trimmed.isEmpty) {
+      await prefs.remove(_greetingKey);
+    } else {
+      await prefs.setString(_greetingKey, trimmed);
+    }
     state = state.copyWith(greetingName: trimmed);
     if (!saveToProfile) return;
     final client = ref.read(supabaseClientProvider);
@@ -128,7 +137,7 @@ class SettingsController extends Notifier<AppSettings> {
     try {
       await client
           .from('profiles')
-          .update({'greeting_name': trimmed})
+          .update({'greeting_name': trimmed.isEmpty ? null : trimmed})
           .eq('id', userId);
     } catch (error) {
       debugPrint('Oslovení se nepodařilo uložit na server: $error');
@@ -185,6 +194,12 @@ class SessionController extends Notifier<Session> {
     });
     ref.onDispose(subscription.cancel);
     final user = client.auth.currentUser;
+    // Přihlášený, ale oslovení v telefonu chybí (nová instalace, nová
+    // verze bez výchozího „Pájo“) – doplní se z profilu.
+    if (user != null &&
+        ref.read(settingsProvider).greetingName.trim().isEmpty) {
+      Future.microtask(() => _loadGreeting(user.id));
+    }
     return Session(userId: user?.id, email: user?.email);
   }
 

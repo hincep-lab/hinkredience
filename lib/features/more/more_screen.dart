@@ -40,7 +40,7 @@ class MoreScreen extends ConsumerWidget {
           textCapitalization: TextCapitalization.words,
           decoration: const InputDecoration(
             labelText: 'Jak vás má aplikace oslovovat?',
-            helperText: 'Zobrazí se jako „Ahoj …“',
+            helperText: 'Zobrazí se jako „Ahoj …“. Prázdné = jen „Ahoj“.',
           ),
         ),
         actions: [
@@ -56,7 +56,7 @@ class MoreScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (name != null && name.isNotEmpty) {
+    if (name != null) {
       await ref.read(settingsProvider.notifier).setGreetingName(name);
     }
   }
@@ -140,7 +140,7 @@ class MoreScreen extends ConsumerWidget {
                     ),
                   ),
                   title: Text(
-                    'Ahoj ${settings.greetingName}',
+                    settings.greeting,
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   subtitle: Text(
