@@ -227,7 +227,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  HinkulinFigure(pose: pose, size: 92, bob: settings.moves),
+                  HinkulinFigure(pose: pose, size: 92, animate: settings.moves),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(

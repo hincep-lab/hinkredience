@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import '../../core/material.dart';
 
@@ -11,99 +10,153 @@ import '../../core/app_colors.dart';
 import '../../data/recipe.dart';
 import 'hinkulin_chat.dart';
 import 'hinkulin_logic.dart';
+import 'hinkulin_motion.dart';
 import 'hinkulin_settings.dart';
 
-/// Obrázek Hinkulína v dané póze. Pózy se jen prolínají (nejsou to snímky
-/// animace); v aktivním režimu se celý obrázek velmi jemně pohupuje.
-/// Při zapnutém omezení pohybu v systému se nehýbe vůbec.
+/// Animovaný Hinkulín. Každá póza má vlastní pohyb celého obrázku
+/// (dýchání, mávání, poskoky, přemýšlení, tik-tak, leknutí, oslava),
+/// při změně pózy nebo ťuknutí pružně poskočí. Obrázky se nepřekreslují
+/// a pózy se nepřehrávají jako video – jen se prolnou.
+///
+/// Smyčka běží po kolech s krátkými pauzami (šetří baterii). Při zapnutém
+/// omezení pohybu v systému nebo [animate] = false stojí, jen reaguje.
 class HinkulinFigure extends StatefulWidget {
   const HinkulinFigure({
     super.key,
     required this.pose,
     required this.size,
-    this.bob = false,
+    this.animate = false,
   });
 
   final HinkulinPose pose;
   final double size;
-  final bool bob;
+  final bool animate;
 
   @override
   State<HinkulinFigure> createState() => _HinkulinFigureState();
 }
 
 class _HinkulinFigureState extends State<HinkulinFigure>
-    with SingleTickerProviderStateMixin {
-  // Dvě jemná zhoupnutí po každé změně pózy, pak klid (šetří baterii).
-  late final AnimationController _bob = AnimationController(
+    with TickerProviderStateMixin {
+  late final AnimationController _loop = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 5200),
+    duration: loopDuration(widget.pose),
+  )..addStatusListener(_onLoopStatus);
+
+  late final AnimationController _react = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
   );
 
-  bool get _shouldBob =>
-      widget.bob && !(MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+  Timer? _pause;
+
+  bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  bool get _looping => widget.animate && !_reduced;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _sync(start: true);
+    _syncLoop();
   }
 
   @override
   void didUpdateWidget(HinkulinFigure oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _sync(start: oldWidget.pose != widget.pose || !oldWidget.bob);
+    if (oldWidget.pose != widget.pose) {
+      _loop.duration = loopDuration(widget.pose);
+      _loop.stop();
+      _loop.value = 0;
+      _pause?.cancel();
+      _bounce();
+    }
+    _syncLoop();
   }
 
-  void _sync({required bool start}) {
-    if (!_shouldBob) {
-      _bob.stop();
-      if (_bob.value != 0) _bob.value = 0;
-    } else if (start && !_bob.isAnimating) {
-      _bob.forward(from: 0);
+  void _syncLoop() {
+    if (!_looping) {
+      _pause?.cancel();
+      _loop.stop();
+      if (_loop.value != 0) _loop.value = 0;
+      return;
     }
+    if (!_loop.isAnimating && !(_pause?.isActive ?? false)) {
+      _loop.forward(from: 0);
+    }
+  }
+
+  void _onLoopStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || !mounted) return;
+    _loop.value = 0;
+    _pause?.cancel();
+    final pause = loopPause(widget.pose);
+    if (pause == Duration.zero) {
+      _syncLoop();
+    } else {
+      _pause = Timer(pause, () {
+        if (mounted) _syncLoop();
+      });
+    }
+  }
+
+  void _bounce() {
+    if (_reduced) return;
+    _react.forward(from: 0);
   }
 
   @override
   void dispose() {
-    _bob.dispose();
+    _pause?.cancel();
+    _loop.dispose();
+    _react.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final size = widget.size;
     final image = AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
+      duration: const Duration(milliseconds: 180),
       child: Image.asset(
         widget.pose.asset,
         key: ValueKey(widget.pose),
-        width: widget.size,
-        height: widget.size,
+        width: size,
+        height: size,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.medium,
         gaplessPlayback: true,
         excludeFromSemantics: true,
       ),
     );
-    return SizedBox(
-      width: widget.size,
-      height: widget.size,
-      child: AnimatedBuilder(
-        animation: _bob,
-        builder: (context, child) {
-          if (_bob.value == 0) return child!;
-          final t = _bob.value * 4 * pi;
-          // Kotva je u konce rukojeti (README: 256 × 472 na plátně 512).
-          return Transform.rotate(
-            angle: sin(t) * 0.035,
-            alignment: const Alignment(0, 0.84),
-            child: Transform.translate(
-              offset: Offset(0, -2 * sin(t * 2).abs()),
-              child: child,
-            ),
-          );
-        },
-        child: image,
+    return Listener(
+      // Ťuknutí = pružné poskočení (samotnou akci řeší rodič).
+      onPointerDown: (_) => _bounce(),
+      child: SizedBox(
+        width: size,
+        height: size,
+        child: AnimatedBuilder(
+          animation: Listenable.merge([_loop, _react]),
+          builder: (context, child) {
+            if (_loop.value == 0 && _react.value == 0) return child!;
+            final m =
+                loopMotion(widget.pose, _loop.value) +
+                reactMotion(_react.value);
+            // Kotva je u konce rukojeti (README: 256 × 472 na plátně 512).
+            const anchor = Alignment(0, 0.84);
+            return Transform.translate(
+              offset: Offset(m.dx * size, m.dy * size),
+              child: Transform.rotate(
+                angle: m.angle,
+                alignment: anchor,
+                child: Transform(
+                  alignment: anchor,
+                  transform: Matrix4.diagonal3Values(m.scaleX, m.scaleY, 1),
+                  child: child,
+                ),
+              ),
+            );
+          },
+          child: image,
+        ),
       ),
     );
   }
@@ -168,11 +221,18 @@ class HinkulinHeroFigure extends ConsumerStatefulWidget {
 class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
   final _machine = HinkulinMachine();
   Timer? _expire;
+  Timer? _point;
 
   @override
   void initState() {
     super.initState();
     _push(HinkulinEvent.greet);
+    // V aktivním režimu občas ukáže na doporučený recept pod pozdravem.
+    _point = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (mounted && ref.read(hinkulinSettingsProvider).talks) {
+        _push(HinkulinEvent.recommend);
+      }
+    });
   }
 
   void _push(HinkulinEvent event) {
@@ -186,6 +246,7 @@ class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
   @override
   void dispose() {
     _expire?.cancel();
+    _point?.cancel();
     super.dispose();
   }
 
@@ -205,8 +266,7 @@ class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
     if (!settings.visible || settings.hiddenToday(DateTime.now())) {
       return const SizedBox.shrink();
     }
-    final event = _machine.winner(DateTime.now());
-    final pose = event == null ? HinkulinPose.pointLeft : poseFor(event);
+    final pose = _machine.pose(DateTime.now());
     return Semantics(
       button: true,
       label: 'Hinkulín – zeptat se nebo poradit',
@@ -220,7 +280,7 @@ class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
         child: HinkulinFigure(
           pose: pose,
           size: widget.size,
-          bob: settings.moves,
+          animate: settings.moves,
         ),
       ),
     );
@@ -429,7 +489,11 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
                 servings: widget.servings,
                 stepIndex: widget.stepIndex,
               ),
-              child: HinkulinFigure(pose: pose, size: 84, bob: settings.moves),
+              child: HinkulinFigure(
+                pose: pose,
+                size: 84,
+                animate: settings.moves,
+              ),
             ),
           ),
           const SizedBox(width: 8),

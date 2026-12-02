@@ -30,7 +30,7 @@ class HinkulinSettingsScreen extends ConsumerWidget {
             child: HinkulinFigure(
               pose: s.visible ? HinkulinPose.wave : HinkulinPose.idle,
               size: 150,
-              bob: s.moves,
+              animate: s.moves,
             ),
           ),
           const SizedBox(height: 12),
@@ -55,10 +55,9 @@ class HinkulinSettingsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(switch (s.mode) {
-                  HinkulinMode.active =>
-                    'Sám od sebe radí, vtipkuje a jemně se pohupuje.',
+                  HinkulinMode.active => 'Sám od sebe radí a vtipkuje.',
                   HinkulinMode.quiet =>
-                    'Je vidět, ale mluví jen, když na něj ťukneš.',
+                    'Je vidět a hýbe se, ale mluví jen, když na něj ťukneš.',
                   HinkulinMode.off => 'Nikde se neukazuje.',
                 }, style: const TextStyle(color: AppColors.textSecondary)),
               ],
@@ -96,12 +95,14 @@ class HinkulinSettingsScreen extends ConsumerWidget {
                 ),
                 divider,
                 SwitchListTile(
-                  title: const Text('Pohupování'),
+                  title: const Text('Animace'),
                   subtitle: const Text(
-                    'Jemný pohyb v aktivním režimu. Vypni pro úsporu baterie.',
+                    'Dýchá, mává, poskakuje a přemýšlí. Vypni pro úsporu baterie.',
                   ),
                   value: s.motion,
-                  onChanged: s.talks ? (v) => set(s.copyWith(motion: v)) : null,
+                  onChanged: s.visible
+                      ? (v) => set(s.copyWith(motion: v))
+                      : null,
                 ),
                 divider,
                 SwitchListTile(

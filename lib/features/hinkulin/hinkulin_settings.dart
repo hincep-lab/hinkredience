@@ -24,7 +24,7 @@ class HinkulinSettings {
   /// Ťuknutí otevře chat s AI (jen když jsou AI funkce zapnuté).
   final bool useAi;
 
-  /// Jemné pohupování. Vypnutím se šetří baterie.
+  /// Animace (dýchání, mávání, poskoky…). Vypnutím se šetří baterie.
   final bool motion;
 
   /// Den (yyyy-mm-dd), kdy uživatel maskota na domovské obrazovce schoval.
@@ -32,7 +32,7 @@ class HinkulinSettings {
 
   bool get visible => mode != HinkulinMode.off;
   bool get talks => mode == HinkulinMode.active;
-  bool get moves => mode == HinkulinMode.active && motion;
+  bool get moves => visible && motion;
 
   bool hiddenToday(DateTime now) => hiddenOn == dayKey(now);
 

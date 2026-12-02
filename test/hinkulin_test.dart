@@ -8,6 +8,7 @@ import 'package:hinkredience/core/app_theme.dart';
 import 'package:hinkredience/data/recipe.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_lines.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_logic.dart';
+import 'package:hinkredience/features/hinkulin/hinkulin_motion.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings_screen.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_widgets.dart';
@@ -123,6 +124,41 @@ void main() {
       final assets = {for (final p in HinkulinPose.values) p.asset};
       expect(assets.length, HinkulinPose.values.length);
       expect(HinkulinPose.thumbsUp.asset, 'assets/hinkulin/thumbs_up.webp');
+    });
+  });
+
+  group('animace', () {
+    test('každá póza se hýbe jen mírně a smyčka začíná i končí v klidu', () {
+      for (final pose in HinkulinPose.values) {
+        for (var i = 0; i <= 40; i++) {
+          final m = loopMotion(pose, i / 40);
+          expect(m.dx.abs(), lessThan(0.05), reason: '$pose');
+          expect(m.dy.abs(), lessThan(0.12), reason: '$pose');
+          expect(m.angle.abs(), lessThan(0.15), reason: '$pose');
+          expect((m.scaleX - 1).abs(), lessThan(0.08), reason: '$pose');
+          expect((m.scaleY - 1).abs(), lessThan(0.08), reason: '$pose');
+        }
+        for (final t in [0.0, 1.0]) {
+          final m = loopMotion(pose, t);
+          final off =
+              m.dx.abs() +
+              m.dy.abs() +
+              m.angle.abs() +
+              (m.scaleX - 1).abs() +
+              (m.scaleY - 1).abs();
+          expect(off, lessThan(0.01), reason: '$pose');
+        }
+        expect(loopPause(pose), greaterThan(Duration.zero));
+      }
+    });
+
+    test('reakce na ťuknutí začíná a končí v klidu', () {
+      for (final r in [0.0, 1.0]) {
+        final m = reactMotion(r);
+        expect([m.dx, m.dy, m.angle], [0, 0, 0]);
+        expect([m.scaleX, m.scaleY], [1, 1]);
+      }
+      expect(reactMotion(0.2).scaleX, greaterThan(1));
     });
   });
 
