@@ -102,7 +102,7 @@ class HinkulinSettingsScreen extends ConsumerWidget {
                 SwitchListTile(
                   title: const Text('Hlas'),
                   subtitle: const Text(
-                    'Mluví nahlas hlasem Jan. V tichém režimu jen v chatu.',
+                    'Hlas Jan: hlášky, tipy, vtipy a doporučení v chatu. Sám od sebe nemluví.',
                   ),
                   value: s.voice,
                   onChanged: s.visible

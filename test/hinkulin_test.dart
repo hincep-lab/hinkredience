@@ -244,6 +244,31 @@ void main() {
       expect(played, ['url:Druhá']);
     });
 
+    test('doporučení řekne úvod a pak název receptu', () async {
+      final backend = _FakeVoice();
+      final played = <String>[];
+      final voice = HinkulinVoice(
+        backend,
+        play: (url) async => played.add(url),
+      );
+      await voice.sayRecipe('K obědu bych dal:', 'r1');
+      expect(played, ['url:K obědu bych dal:', 'url:recept:r1']);
+    });
+
+    test('server zná všechny hlášky a úvody (nic dalšího nenamluví)', () {
+      final ts = File('supabase/functions/hinkulin-voice/lines.ts')
+          .readAsStringSync();
+      final all = [
+        for (final l in hinkulinLines.values) ...l,
+        for (final h in [6, 10, 12, 15, 19, 23])
+          recommendIntro(DateTime(2026, 12, 2, h)),
+        'Zatím tu nemáš žádné recepty. Přidej první a já poradím!',
+      ];
+      for (final line in all) {
+        expect(ts.contains('"$line"'), isTrue, reason: line);
+      }
+    });
+
     test('hlas je ve výchozím nastavení zapnutý', () {
       expect(const HinkulinSettings().voice, isTrue);
     });
@@ -311,10 +336,17 @@ class _FakeVoice implements HinkulinVoiceBackend {
   void release() => _gate.complete();
 
   @override
-  Future<String> urlFor(String text) async {
-    asked.add(text);
+  Future<String> urlForLine(String line) async {
+    asked.add(line);
     if (delay) await _gate.future;
     if (fail) throw StateError('down');
-    return 'url:$text';
+    return 'url:$line';
+  }
+
+  @override
+  Future<String> urlForRecipe(String recipeId) async {
+    asked.add('recept:$recipeId');
+    if (fail) throw StateError('down');
+    return 'url:recept:$recipeId';
   }
 }

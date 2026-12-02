@@ -108,13 +108,14 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
         ref.read(aiServiceProvider) != null;
   }
 
-  void _say(String text, {HinkulinEvent? event}) {
+  /// Přidá Hinkulínovu zprávu. Nahlas jen pevné hlášky ([speak]).
+  void _say(String text, {HinkulinEvent? event, bool speak = false}) {
     setState(() {
       if (event != null) _director.push(event);
       _messages.add(_Message(text, mine: false));
     });
     _scrollDown();
-    _voice?.say(text);
+    if (speak) _voice?.say(text);
   }
 
   void _scrollDown() {
@@ -178,7 +179,6 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
           ),
         );
       });
-      _voice?.say(reply.reply);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _director.waiting = false);
@@ -213,10 +213,14 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     final now = DateTime.now();
     final recipe = recommendFor(recipes, now);
     if (recipe == null) {
-      _say('Zatím tu nemáš žádné recepty. Přidej první a já poradím!');
+      _say(
+        'Zatím tu nemáš žádné recepty. Přidej první a já poradím!',
+        speak: true,
+      );
       return;
     }
     _say('${recommendIntro(now)} ${recipe.title}. Ťukni dole a otevřu ho.');
+    _voice?.sayRecipe(recommendIntro(now), recipe.id);
     setState(() => _director.playClip('point_down', 30));
     setState(() => _recommended = recipe);
   }
@@ -300,13 +304,20 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                 children: [
                   _quick(
                     'Dej mi tip',
-                    () => _say(_lines.pick('tip')!, event: HinkulinEvent.tip),
+                    () => _say(
+                      _lines.pick('tip')!,
+                      event: HinkulinEvent.tip,
+                      speak: true,
+                    ),
                   ),
                   if (settings.jokes)
                     _quick(
                       'Řekni vtip',
-                      () =>
-                          _say(_lines.pick('vtip')!, event: HinkulinEvent.joke),
+                      () => _say(
+                        _lines.pick('vtip')!,
+                        event: HinkulinEvent.joke,
+                        speak: true,
+                      ),
                     ),
                   if (widget.recipe == null) _quick('Co uvařit?', _recommend),
                   if (_recommended case final r?)

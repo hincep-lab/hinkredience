@@ -1,4 +1,8 @@
 import { cleanText, handle, MAX_CHARS, pcmToWav, toAudioFile, voiceKey } from "./index.ts";
+import { LINES } from "./lines.ts";
+
+const LINE = LINES[0];
+const RECIPE = "6c1c0b1e-1111-4111-8111-111111111111";
 
 function assert(cond: unknown, msg = "assert"): asserts cond {
   if (!cond) throw new Error(msg);
@@ -47,6 +51,11 @@ function fakeServer(opts: { allow?: boolean; spekoFails?: boolean } = {}) {
       stored.set(upload[1], init.body as Uint8Array);
       return Response.json({ Key: upload[1] });
     }
+    if (url.includes("/rest/v1/recipes?")) {
+      return url.endsWith(`id=eq.${RECIPE}`) && headers.authorization === "Bearer good"
+        ? Response.json([{ title: "Svíčková na smetaně" }])
+        : Response.json([]);
+    }
     if (url.endsWith("/rpc/hinkulin_voice_reserve")) {
       reserved++;
       return Response.json(opts.allow ?? true);
@@ -62,11 +71,11 @@ function fakeServer(opts: { allow?: boolean; spekoFails?: boolean } = {}) {
   return { fetchImpl, stored, calls, reserved: () => reserved };
 }
 
-function request(text: unknown, token = "good") {
+function request(line: unknown, token = "good", body?: unknown) {
   return new Request("https://fn.test/hinkulin-voice", {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(body ?? { line }),
   });
 }
 
@@ -98,14 +107,14 @@ Deno.test("PCM se zabalí do WAV", () => {
 
 Deno.test("bez přihlášení nic nenamluví", async () => {
   const s = fakeServer();
-  const res = await handle(request("Ahoj", "bad"), env, s.fetchImpl);
+  const res = await handle(request(LINE, "bad"), env, s.fetchImpl);
   eq(res.status, 401);
   eq(s.calls.filter((c) => c.url.includes("speko")).length, 0);
 });
 
 Deno.test("první věta se namluví a uloží, druhá jen přehraje", async () => {
   const s = fakeServer();
-  const first = await handle(request("Ahoj, jdeme vařit!"), env, s.fetchImpl);
+  const first = await handle(request(LINE), env, s.fetchImpl);
   eq(first.status, 200);
   const body = await first.json();
   eq(body.cached, false);
@@ -116,11 +125,11 @@ Deno.test("první věta se namluví a uloží, druhá jen přehraje", async () =
   const sent = JSON.parse(String(speko.body));
   eq(sent.voice, "82db1f84-5b96-4364-b04a-4c7ff80e2f8a");
   eq(sent.intent, { language: "cs" });
-  eq(sent.text, "Ahoj, jdeme vařit!");
+  eq(sent.text, LINE);
   const saved = [...s.stored.values()][0];
   eq(new TextDecoder().decode(saved.slice(0, 4)), "RIFF");
 
-  const second = await handle(request("Ahoj, jdeme vařit!"), env, s.fetchImpl);
+  const second = await handle(request(LINE), env, s.fetchImpl);
   eq((await second.json()).cached, true);
   eq(s.reserved(), 1, "uložená věta nečerpá limit");
   eq(s.calls.filter((c) => c.url.includes("speko")).length, 1);
@@ -128,14 +137,14 @@ Deno.test("první věta se namluví a uloží, druhá jen přehraje", async () =
 
 Deno.test("po vyčerpání limitu se nenamlouvá", async () => {
   const s = fakeServer({ allow: false });
-  const res = await handle(request("Nová věta"), env, s.fetchImpl);
+  const res = await handle(request(LINES[1]), env, s.fetchImpl);
   eq(res.status, 429);
   eq(s.calls.filter((c) => c.url.includes("speko")).length, 0);
 });
 
 Deno.test("chyba Speko neprozradí klíč a nic neuloží", async () => {
   const s = fakeServer({ spekoFails: true });
-  const res = await handle(request("Věta"), env, s.fetchImpl);
+  const res = await handle(request(LINES[2]), env, s.fetchImpl);
   eq(res.status, 502);
   const text = await res.text();
   assert(!text.includes("sk_test"), "klíč v odpovědi");
@@ -144,6 +153,31 @@ Deno.test("chyba Speko neprozradí klíč a nic neuloží", async () => {
 
 Deno.test("bez klíče je funkce vypnutá", async () => {
   const s = fakeServer();
-  const res = await handle(request("Ahoj"), { ...env, spekoKey: "" }, s.fetchImpl);
+  const res = await handle(request(LINE), { ...env, spekoKey: "" }, s.fetchImpl);
   eq(res.status, 503);
+});
+
+Deno.test("libovolný text (třeba odpověď AI) nenamluví", async () => {
+  const s = fakeServer();
+  const res = await handle(request("Cokoli jiného, co by stálo peníze."), env, s.fetchImpl);
+  eq(res.status, 400);
+  const old = await handle(request(null, "good", { text: LINE }), env, s.fetchImpl);
+  eq(old.status, 400);
+  eq(s.calls.filter((c) => c.url.includes("speko")).length, 0);
+});
+
+Deno.test("název receptu namluví jen pro dostupný recept", async () => {
+  const s = fakeServer();
+  const ok = await handle(request(null, "good", { recipeId: RECIPE }), env, s.fetchImpl);
+  eq(ok.status, 200);
+  const sent = JSON.parse(String(s.calls.find((c) => c.url.includes("speko"))!.body));
+  eq(sent.text, "Svíčková na smetaně");
+  const other = await handle(
+    request(null, "good", { recipeId: "6c1c0b1e-2222-4222-8222-222222222222" }),
+    env,
+    s.fetchImpl,
+  );
+  eq(other.status, 404);
+  const bad = await handle(request(null, "good", { recipeId: "x' or 1=1" }), env, s.fetchImpl);
+  eq(bad.status, 400);
 });

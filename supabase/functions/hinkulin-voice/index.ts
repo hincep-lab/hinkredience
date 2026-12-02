@@ -1,18 +1,23 @@
 // HINKredience° – hlas maskota Hinkulína
 //
-// Aplikace pošle text, funkce vrátí odkaz na zvuk (WAV) namluvený hlasem
-// „Jan“ přes Speko. Stejný text se namlouvá jen jednou: zvuk se uloží do
+// Aplikace pošle buď jednu z pevných hlášek ({line}), nebo id receptu
+// ({recipeId}) – pak se namluví jeho název. Funkce vrátí odkaz na zvuk (WAV)
+// namluvený hlasem „Jan“ přes Speko. Libovolný text (např. odpovědi AI)
+// nenamluví. Každá věta se namlouvá jen jednou: zvuk se uloží do
 // soukromého úložiště „hinkulin-voice“ pod otiskem textu a příště se jen
-// vrátí podepsaný odkaz.
+// vrátí podepsaný odkaz – náklady tak rostou jen s novými recepty.
 //
 // Zabezpečení a náklady:
 // - každý požadavek musí nést přístupový token přihlášeného uživatele;
 // - klíč ke Speko (SPEKO_API_KEY) je jen v tajných proměnných funkce;
 // - nová namluvení hlídá denní limit v databázi (60 na uživatele,
 //   300 celkem), uložené věty limit nečerpají;
-// - text je omezený na 500 znaků.
+// - jen hlášky ze seznamu LINES a názvy receptů, ke kterým má uživatel
+//   přístup (ověří se přes RLS jeho tokenem).
 //
-// Bez závislostí, aby šla funkce nasadit z editoru v administraci Supabase.
+// Bez závislostí.
+
+import { LINES } from "./lines.ts";
 
 export interface Env {
   supabaseUrl: string;
@@ -32,6 +37,8 @@ export const VOICE = {
 };
 
 export const BUCKET = "hinkulin-voice";
+const ALLOWED = new Set(LINES.map((l) => l.trim()));
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const MAX_CHARS = 500;
 const SIGNED_SECONDS = 60 * 60 * 24;
 
@@ -123,6 +130,21 @@ class Server {
     if (!response.ok) return null;
     const body = await response.json();
     return typeof body?.id === "string" ? body.id : null;
+  }
+
+  /// Název receptu, pokud k němu má uživatel přístup (RLS jeho tokenem).
+  async recipeTitle(token: string, recipeId: string): Promise<string | null> {
+    const response = await this.fetchImpl(
+      `${this.env.supabaseUrl}/rest/v1/recipes?select=title&deleted_at=is.null&id=eq.${recipeId}`,
+      { headers: { apikey: this.env.anonKey, Authorization: `Bearer ${token}` } },
+    );
+    if (!response.ok) {
+      await response.body?.cancel();
+      return null;
+    }
+    const rows = await response.json();
+    const title = Array.isArray(rows) ? rows[0]?.title : null;
+    return typeof title === "string" ? title : null;
   }
 
   /// Podepsaný odkaz na uložený zvuk, nebo null, když ještě neexistuje.
@@ -230,7 +252,18 @@ export async function handle(
   } catch {
     return reply(400, { error: "Neplatný požadavek." });
   }
-  const text = cleanText(payload?.text);
+  let text = "";
+  if (typeof payload?.line === "string") {
+    const line = payload.line.trim();
+    if (!ALLOWED.has(line)) return reply(400, { error: "Tuhle větu Hinkulín neumí." });
+    text = cleanText(line);
+  } else if (typeof payload?.recipeId === "string" && UUID.test(payload.recipeId)) {
+    const title = await server.recipeTitle(token, payload.recipeId).catch(() => null);
+    if (!title) return reply(404, { error: "Recept nenalezen." });
+    text = cleanText(title);
+  } else {
+    return reply(400, { error: "Chybí hláška nebo recept." });
+  }
   if (!text) return reply(400, { error: "Není co namluvit." });
 
   try {
