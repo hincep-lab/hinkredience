@@ -1005,9 +1005,16 @@ class _FilterSheetState extends State<_FilterSheet> {
             ),
             if (section == _FilterSection.time) ...[
               const SizedBox(height: 14),
-              _TimeModeSwitch(
-                mode: f.timeMode,
-                onChanged: (m) => _then(() => widget.onTimeMode(m)),
+              // Na úzkém telefonu se přepínač zmenší, nepřeteče.
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: _TimeModeSwitch(
+                    mode: f.timeMode,
+                    onChanged: (m) => _then(() => widget.onTimeMode(m)),
+                  ),
+                ),
               ),
             ],
             const SizedBox(height: 16),
