@@ -57,7 +57,7 @@ jobs:
       - run: deno test supabase/functions
 
   deploy-mcp:
-    name: Nasazení serverových funkcí (mcp, prices, sale-ideas, hinkulin-voice)
+    name: Nasazení serverových funkcí (mcp, prices, sale-ideas, hinkulin-voice, ai)
     # Jen na vyžádání a až po úspěšných testech databáze a serverových funkcí.
     # Klíč SUPABASE_ACCESS_TOKEN je jen v GitHub Secrets, nikdy v aplikaci.
     if: github.event_name == 'workflow_dispatch' && inputs.deploy_mcp
@@ -80,6 +80,8 @@ jobs:
           for f in mcp prices sale-ideas hinkulin-voice; do
             supabase functions deploy "$f" --project-ref wjqpzoeheonjwdyyezhb --no-verify-jwt --use-api --yes
           done
+          # Funkce „ai“ nechává ověření přihlášení i na Supabase (verify_jwt).
+          supabase functions deploy ai --project-ref wjqpzoeheonjwdyyezhb --use-api --yes
 
   android:
     name: Aplikace – analýza, testy, APK
