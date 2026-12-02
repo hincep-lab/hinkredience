@@ -634,7 +634,7 @@ class _Hero extends StatelessWidget {
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
                     child: Text(
-                      'Ahoj $name 👋',
+                      '${name.trim().isEmpty ? 'Ahoj' : 'Ahoj ${name.trim()}'} 👋',
                       maxLines: 1,
                       style: const TextStyle(
                         fontSize: 27,

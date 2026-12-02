@@ -134,7 +134,9 @@ void main() {
   testWidgets('hlavní obrazovka zdraví a nabízí první recept', (tester) async {
     await pumpApp(tester, location: Routes.home);
 
-    expect(find.text('Ahoj Pájo 👋'), findsOneWidget);
+    // Bez zadané přezdívky jen „Ahoj“ (host nemá vidět cizí jméno).
+    expect(find.text('Ahoj 👋'), findsOneWidget);
+    expect(find.textContaining('Pájo'), findsNothing);
     expect(find.text('Co dobrého dnes uvaříme?'), findsOneWidget);
     expect(find.text('Hledat recept, surovinu nebo štítek…'), findsOneWidget);
     expect(find.text('HINKredience°'), findsOneWidget);

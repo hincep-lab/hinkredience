@@ -61,6 +61,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         }
       } else {
         await session.signIn(email: _email.text, password: _password.text);
+        // Zadaná přezdívka má přednost před tou z profilu.
+        final nickname = _nickname.text.trim();
+        if (nickname.isNotEmpty) {
+          await ref.read(settingsProvider.notifier).setGreetingName(nickname);
+        }
       }
       if (mounted) context.go(Routes.home);
     } on AuthException catch (error) {
@@ -101,9 +106,32 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Future<void> _continueWithoutAccount() async {
+    final nickname = _nickname.text.trim();
+    if (nickname.isNotEmpty) {
+      await ref
+          .read(settingsProvider.notifier)
+          .setGreetingName(nickname, saveToProfile: false);
+    }
     await ref.read(settingsProvider.notifier).setSkipAuth(true);
     if (mounted) context.go(Routes.home);
   }
+
+  /// Přezdívka pro oslovení („Ahoj Pájo“). Při registraci povinná,
+  /// při přihlášení a bez účtu nepovinná – bez ní je jen „Ahoj“.
+  Widget _nicknameField({required bool required}) => TextFormField(
+    controller: _nickname,
+    textInputAction: TextInputAction.next,
+    textCapitalization: TextCapitalization.words,
+    maxLength: 30,
+    decoration: InputDecoration(
+      labelText: required ? 'Přezdívka' : 'Přezdívka (nepovinné)',
+      helperText: 'Jak vás má aplikace oslovovat, např. „Ahoj Pájo“.',
+      prefixIcon: const Icon(Icons.waving_hand_outlined),
+      counterText: '',
+    ),
+    validator: (value) =>
+        required && (value?.trim() ?? '').isEmpty ? 'Vyplňte přezdívku.' : null,
+  );
 
   String _translate(String message) {
     final lower = message.toLowerCase();
@@ -167,6 +195,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
+                      _nicknameField(required: false),
+                      const SizedBox(height: 12),
                       CopperButton(
                         label: 'Pokračovat bez účtu',
                         onPressed: _continueWithoutAccount,
@@ -177,26 +207,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         style: theme.textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 16),
-                      if (_register) ...[
-                        TextFormField(
-                          controller: _nickname,
-                          textInputAction: TextInputAction.next,
-                          textCapitalization: TextCapitalization.words,
-                          maxLength: 30,
-                          decoration: const InputDecoration(
-                            labelText: 'Přezdívka',
-                            helperText:
-                                'Jak vás má aplikace oslovovat, '
-                                'např. „Ahoj Pájo“.',
-                            prefixIcon: Icon(Icons.waving_hand_outlined),
-                            counterText: '',
-                          ),
-                          validator: (value) => (value?.trim() ?? '').isEmpty
-                              ? 'Vyplňte přezdívku.'
-                              : null,
-                        ),
-                        const SizedBox(height: 12),
-                      ],
+                      _nicknameField(required: _register),
+                      const SizedBox(height: 12),
                       TextFormField(
                         controller: _email,
                         keyboardType: TextInputType.emailAddress,
