@@ -32,6 +32,7 @@ dependencies:
   workmanager: any
   timezone: any
   flutter_tts: ^4.0.0
+  audioplayers: ^6.1.0
   speech_to_text: ^7.0.0
   google_mlkit_text_recognition: '>=0.13.0 <2.0.0'
   flutter_localizations:

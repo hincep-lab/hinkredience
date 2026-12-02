@@ -12,6 +12,7 @@ import '../ai/ai_common.dart';
 import '../ai/draft_review_screen.dart';
 import 'hinkulin_logic.dart';
 import 'hinkulin_settings.dart';
+import 'hinkulin_voice.dart';
 import 'hinkulin_widgets.dart';
 
 /// Otevře textový chat s Hinkulínem. S receptem předá jen recept, porce
@@ -68,6 +69,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   final _messages = <_Message>[];
   String? _conversationId;
   bool _sending = false;
+  HinkulinVoice? _voice;
 
   @override
   void initState() {
@@ -86,10 +88,14 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
         mine: false,
       ),
     );
+    _voice = ref.read(hinkulinVoiceProvider);
+    final first = _messages.first.text;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _voice?.say(first));
   }
 
   @override
   void dispose() {
+    _voice?.stop();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -108,6 +114,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       _messages.add(_Message(text, mine: false));
     });
     _scrollDown();
+    _voice?.say(text);
   }
 
   void _scrollDown() {
@@ -171,6 +178,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
           ),
         );
       });
+      _voice?.say(reply.reply);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _director.waiting = false);

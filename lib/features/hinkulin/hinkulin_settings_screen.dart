@@ -100,6 +100,17 @@ class HinkulinSettingsScreen extends ConsumerWidget {
                 ),
                 divider,
                 SwitchListTile(
+                  title: const Text('Hlas'),
+                  subtitle: const Text(
+                    'Mluví nahlas hlasem Jan. V tichém režimu jen v chatu.',
+                  ),
+                  value: s.voice,
+                  onChanged: s.visible
+                      ? (v) => set(s.copyWith(voice: v))
+                      : null,
+                ),
+                divider,
+                SwitchListTile(
                   title: const Text('Odpovídat přes AI'),
                   subtitle: Text(
                     aiOn

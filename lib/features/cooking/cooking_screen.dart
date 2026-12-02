@@ -847,6 +847,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                     (t) => t.isRunning && !t.isDone(now),
                   ),
                   timerRinging: ringing.isNotEmpty,
+                  muted: _readAloud,
                 ),
             ],
           ),

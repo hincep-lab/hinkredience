@@ -53,11 +53,11 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: deno check supabase/functions/sale-ideas/index.ts supabase/functions/ai/index.ts supabase/functions/mcp/index.ts supabase/functions/push/index.ts supabase/functions/prices/index.ts supabase/functions/recipe-covers/index.ts
+      - run: deno check supabase/functions/sale-ideas/index.ts supabase/functions/ai/index.ts supabase/functions/mcp/index.ts supabase/functions/push/index.ts supabase/functions/prices/index.ts supabase/functions/recipe-covers/index.ts supabase/functions/hinkulin-voice/index.ts
       - run: deno test supabase/functions
 
   deploy-mcp:
-    name: Nasazení serverových funkcí (mcp, prices, sale-ideas)
+    name: Nasazení serverových funkcí (mcp, prices, sale-ideas, hinkulin-voice)
     # Jen na vyžádání a až po úspěšných testech databáze a serverových funkcí.
     # Klíč SUPABASE_ACCESS_TOKEN je jen v GitHub Secrets, nikdy v aplikaci.
     if: github.event_name == 'workflow_dispatch' && inputs.deploy_mcp
@@ -68,7 +68,7 @@ jobs:
       - uses: supabase/setup-cli@v1
         with:
           version: latest
-      - name: Nasadit funkce mcp, prices a sale-ideas
+      - name: Nasadit funkce mcp, prices, sale-ideas a hinkulin-voice
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
@@ -76,8 +76,8 @@ jobs:
             echo "::error::Chybí GitHub secret SUPABASE_ACCESS_TOKEN."
             exit 1
           fi
-          # Všechny tři si přihlášení ověřují samy (verify_jwt je vypnuté už teď).
-          for f in mcp prices sale-ideas; do
+          # Všechny si přihlášení ověřují samy (verify_jwt je vypnuté).
+          for f in mcp prices sale-ideas hinkulin-voice; do
             supabase functions deploy "$f" --project-ref wjqpzoeheonjwdyyezhb --no-verify-jwt --use-api --yes
           done
 
