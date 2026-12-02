@@ -9,6 +9,10 @@
 
 enum HinkulinClipCategory { basic, cooking, humor }
 
+/// Jak se animace do telefonu dostane. Zatím jsou všechny přibalené
+/// v aplikaci; [remote] je připravené pro budoucí stahování podle potřeby.
+enum HinkulinClipDelivery { bundled, remote }
+
 class HinkulinClip {
   const HinkulinClip(
     this.id,
@@ -28,6 +32,9 @@ class HinkulinClip {
 
   /// K čemu je určená.
   final String use;
+
+  /// Přibalená, nebo stahovaná podle potřeby (zatím vše přibalené).
+  final HinkulinClipDelivery delivery;
 
   String get asset => 'assets/hinkulin/anim/$id.webp';
 }

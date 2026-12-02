@@ -157,6 +157,19 @@ jobs:
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk hinkredience.apk
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk hinkredience-32bit.apk
           ls -la hinkredience*.apk
+      - name: Kontrola nárůstu velikosti APK
+        # Porovná s právě vydanou verzí (apk.json na webu). Nárůst nad 10 MB
+        # označí varováním – větší přírůstky mají být vědomé rozhodnutí.
+        run: |
+          new=$(stat -c %s hinkredience.apk)
+          old=$(curl -fsSL https://hincep-lab.github.io/hinkredience-login/app/apk.json | jq -r .size || echo 0)
+          diff=$((new - old))
+          printf 'APK: vydaná %.1f MB → nová %.1f MB (rozdíl %+.1f MB)\n' \
+            "$(echo "$old/1048576" | bc -l)" "$(echo "$new/1048576" | bc -l)" "$(echo "$diff/1048576" | bc -l)" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$old" -gt 0 ] && [ "$diff" -gt $((10 * 1048576)) ]; then
+            echo "::warning::APK narostla o víc než 10 MB oproti vydané verzi."
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: hinkredience-apk
