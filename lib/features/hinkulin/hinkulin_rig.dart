@@ -40,6 +40,15 @@ class PoseRig {
   final List<RigPart> parts;
 }
 
+/// Mávání: tři varianty kreslené po snímcích (16 snímků po 110 ms).
+/// Při každém pozdravu se vybere jedna z nich.
+const waveVariants = 3;
+const waveFrames = 16;
+const waveFrameTime = Duration(milliseconds: 110);
+
+String waveFrame(int variant, int frame) =>
+    'assets/hinkulin/wave/v${variant + 1}_${frame.toString().padLeft(2, '0')}.webp';
+
 const hinkulinRigs = <HinkulinPose, PoseRig>{
   HinkulinPose.idle: PoseRig('assets/hinkulin/rig/idle__base.webp', [
     RigPart(
@@ -57,23 +66,6 @@ const hinkulinRigs = <HinkulinPose, PoseRig>{
       RigMotion.wave,
       amp: -9.0,
       phase: 0.5,
-    ),
-  ]),
-  HinkulinPose.wave: PoseRig('assets/hinkulin/rig/wave__base.webp', [
-    RigPart(
-      'assets/hinkulin/rig/wave__ruka.webp',
-      [128.0, 184.0, 226.0, 290.0],
-      [192.0, 284.0],
-      RigMotion.wave,
-      amp: 18.0,
-      freq: 2.0,
-    ),
-    RigPart(
-      'assets/hinkulin/rig/wave__carky.webp',
-      [100.0, 150.0, 175.0, 214.0],
-      [192.0, 284.0],
-      RigMotion.marks,
-      freq: 2.0,
     ),
   ]),
   HinkulinPose.thumbsUp: PoseRig('assets/hinkulin/rig/thumbs_up__base.webp', [

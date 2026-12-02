@@ -177,6 +177,11 @@ void main() {
           }
         }
       }
+      for (var v = 0; v < waveVariants; v++) {
+        for (var f = 0; f < waveFrames; f++) {
+          expect(File(waveFrame(v, f)).existsSync(), isTrue);
+        }
+      }
       // Přemýšlení a leknutí mají ruce na obličeji – ty se nehýbou.
       expect(hinkulinRigs.containsKey(HinkulinPose.thinking), isFalse);
       expect(hinkulinRigs.containsKey(HinkulinPose.surprised), isFalse);

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import '../../core/material.dart';
 
@@ -57,13 +58,34 @@ class _HinkulinFigureState extends State<HinkulinFigure>
 
   Timer? _pause;
   Timer? _handsPause;
+  int _waveVariant = 0;
+  final _random = Random();
+
+  /// Mávání hraje snímky dvakrát dokola, ostatní pózy dvě kola rukou.
+  void _setHandsDuration() {
+    if (widget.pose == HinkulinPose.wave) {
+      _waveVariant = _random.nextInt(waveVariants);
+      _hands.duration = waveFrameTime * (waveFrames * 2);
+      for (var i = 0; i < waveFrames; i++) {
+        precacheImage(AssetImage(waveFrame(_waveVariant, i)), context);
+      }
+    } else {
+      _hands.duration = rigCycle * 2;
+    }
+  }
 
   bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
   bool get _looping => widget.animate && !_reduced;
 
+  bool _handsReady = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    if (!_handsReady) {
+      _handsReady = true;
+      _setHandsDuration();
+    }
     _syncLoop();
   }
 
@@ -78,6 +100,7 @@ class _HinkulinFigureState extends State<HinkulinFigure>
       _hands.stop();
       _hands.value = 0;
       _handsPause?.cancel();
+      _setHandsDuration();
       _bounce();
     }
     _syncLoop();
@@ -96,7 +119,9 @@ class _HinkulinFigureState extends State<HinkulinFigure>
     if (!_loop.isAnimating && !(_pause?.isActive ?? false)) {
       _loop.forward(from: 0);
     }
-    final rigged = hinkulinRigs.containsKey(widget.pose);
+    final rigged =
+        hinkulinRigs.containsKey(widget.pose) ||
+        widget.pose == HinkulinPose.wave;
     if (rigged && !_hands.isAnimating && !(_handsPause?.isActive ?? false)) {
       _hands.forward(from: 0);
     }
@@ -201,9 +226,31 @@ class _HinkulinFigureState extends State<HinkulinFigure>
   Widget build(BuildContext context) {
     final size = widget.size;
     final rig = _looping ? hinkulinRigs[widget.pose] : null;
+    final waving = _looping && widget.pose == HinkulinPose.wave;
     final image = AnimatedSwitcher(
       duration: const Duration(milliseconds: 180),
-      child: rig == null
+      child: waving
+          ? SizedBox(
+              key: const ValueKey('wave-frames'),
+              width: size,
+              height: size,
+              child: AnimatedBuilder(
+                animation: _hands,
+                builder: (context, _) => Image.asset(
+                  waveFrame(
+                    _waveVariant,
+                    (_hands.value * waveFrames * 2).floor() % waveFrames,
+                  ),
+                  width: size,
+                  height: size,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            )
+          : rig == null
           ? Image.asset(
               widget.pose.asset,
               key: ValueKey(widget.pose),

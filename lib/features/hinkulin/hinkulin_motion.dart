@@ -69,9 +69,9 @@ HinkulinMotion loopMotion(HinkulinPose pose, double t) {
         scaleX: 1 - 0.012 * sin(p),
       );
     case HinkulinPose.wave:
-      // Kolébání ze strany na stranu jako při mávání.
+      // Mává ruka (snímky), tělo se jen lehce pohupuje.
       return HinkulinMotion(
-        angle: sin(p * 2) * 0.09,
+        angle: sin(p * 2) * 0.025,
         dy: -0.012 * sin(p * 2).abs(),
       );
     case HinkulinPose.thumbsUp || HinkulinPose.ok:
