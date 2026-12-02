@@ -95,9 +95,8 @@ abstract final class AppTheme {
       borderSide: const BorderSide(color: AppColors.outline),
     );
     final selectedOrange = WidgetStateProperty.resolveWith<Color?>(
-      (states) => states.contains(WidgetState.selected)
-          ? AppColors.copper
-          : null,
+      (states) =>
+          states.contains(WidgetState.selected) ? AppColors.copper : null,
     );
 
     return base.copyWith(
@@ -153,7 +152,7 @@ abstract final class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.copper,
-          foregroundColor: const AppColors.onAccent,
+          foregroundColor: AppColors.onAccent,
           minimumSize: const Size(64, 52),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           shape: const StadiumBorder(),
@@ -186,9 +185,9 @@ abstract final class AppTheme {
         side: const BorderSide(color: AppColors.outline),
         labelStyle: textTheme.labelLarge?.copyWith(color: AppColors.text),
         secondaryLabelStyle: textTheme.labelLarge?.copyWith(
-          color: const AppColors.onAccent,
+          color: AppColors.onAccent,
         ),
-        checkmarkColor: const AppColors.onAccent,
+        checkmarkColor: AppColors.onAccent,
         shape: const StadiumBorder(),
       ),
       navigationBarTheme: NavigationBarThemeData(
