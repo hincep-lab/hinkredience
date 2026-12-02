@@ -283,4 +283,21 @@ void main() {
       taps: [find.text('Postup')],
     );
   });
+
+  for (final (name, location) in [
+    ('more', Routes.more),
+    ('shopping', Routes.shopping),
+    ('edit', Routes.editRecipe('id0')),
+    ('kitchen', Routes.kitchen),
+  ]) {
+    testWidgets('snímek: $name (S24 Ultra)', (tester) async {
+      await _shot(
+        tester,
+        name: '${name}_s24_ultra',
+        logical: const Size(412, 891),
+        dpr: 2,
+        location: location,
+      );
+    });
+  }
 }

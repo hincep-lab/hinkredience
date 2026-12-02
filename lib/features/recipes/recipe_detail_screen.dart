@@ -778,6 +778,15 @@ class _CircleBack extends StatelessWidget {
   }
 }
 
+/// Malé tmavé tlačítko přes fotku (nepřebíjí hlavní oranžovou akci).
+final _overPhoto = FilledButton.styleFrom(
+  backgroundColor: AppColors.background.withValues(alpha: 0.78),
+  foregroundColor: AppColors.text,
+  minimumSize: const Size(0, 40),
+  padding: const EdgeInsets.symmetric(horizontal: 14),
+  textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+);
+
 class _PhotoHeader extends StatelessWidget {
   const _PhotoHeader({
     required this.recipe,
@@ -843,6 +852,7 @@ class _PhotoHeader extends StatelessWidget {
             bottom: 24,
             child: FilledButton.tonalIcon(
               key: const Key('add-main-photo'),
+              style: _overPhoto,
               onPressed: onAddPhoto,
               icon: const Icon(Icons.add_a_photo_outlined, size: 18),
               label: const Text('Bez fotky – přidat'),
@@ -854,6 +864,7 @@ class _PhotoHeader extends StatelessWidget {
             bottom: 36,
             child: FilledButton.tonalIcon(
               key: const Key('make-main-photo'),
+              style: _overPhoto,
               onPressed: () => onMakeMain!(index),
               icon: const Icon(Icons.star_outline_rounded, size: 18),
               label: const Text('Nastavit jako hlavní'),
