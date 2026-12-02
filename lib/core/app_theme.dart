@@ -153,9 +153,98 @@ abstract final class AppTheme {
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.copper,
           foregroundColor: AppColors.onAccent,
+          disabledBackgroundColor: AppColors.cardRaised,
+          disabledForegroundColor: AppColors.textMuted,
           minimumSize: const Size(64, 52),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.l),
+          ),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.cardRaised,
+          foregroundColor: AppColors.text,
+          elevation: 0,
+          minimumSize: const Size(64, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.m),
+          ),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: AppColors.text),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.copper
+                : AppColors.backgroundSecondary,
+          ),
+          foregroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.onAccent
+                : AppColors.text,
+          ),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: AppColors.outline),
+          ),
+          textStyle: const WidgetStatePropertyAll(
+            TextStyle(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onAccent
+              : AppColors.textSecondary,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.copper
+              : AppColors.cardRaised,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(AppColors.outline),
+      ),
+      radioTheme: RadioThemeData(fillColor: selectedOrange),
+      sliderTheme: const SliderThemeData(
+        activeTrackColor: AppColors.copper,
+        thumbColor: AppColors.copperGold,
+        inactiveTrackColor: AppColors.cardRaised,
+      ),
+      badgeTheme: const BadgeThemeData(
+        backgroundColor: AppColors.favorite,
+        textColor: AppColors.text,
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: AppColors.cardRaised,
+          borderRadius: BorderRadius.circular(AppRadius.s),
+          border: Border.all(color: AppColors.outline),
+        ),
+        textStyle: const TextStyle(color: AppColors.text),
+      ),
+      expansionTileTheme: const ExpansionTileThemeData(
+        iconColor: AppColors.copperGold,
+        collapsedIconColor: AppColors.textSecondary,
+        shape: Border(),
+        collapsedShape: Border(),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.backgroundSecondary,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+      ),
+      timePickerTheme: TimePickerThemeData(
+        backgroundColor: AppColors.backgroundSecondary,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -164,7 +253,9 @@ abstract final class AppTheme {
           minimumSize: const Size(64, 52),
           side: const BorderSide(color: AppColors.copper),
           textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-          shape: const StadiumBorder(),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppRadius.l),
+          ),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
