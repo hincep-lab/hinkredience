@@ -34,6 +34,26 @@ Recipe recipe(
 );
 
 void main() {
+  test('bez AI najde recepty v kuchařce podle slov z otázky', () {
+    final all = [
+      recipe('a', 'Špagety carbonara', category: 'Těstoviny'),
+      recipe('b', 'Kuřecí kari', category: 'Drůbež a králík'),
+      recipe('c', 'Svíčková na smetaně', category: 'Hovězí maso'),
+      recipe('d', 'Těstovinový salát', category: 'Těstoviny'),
+    ];
+    expect(hinkulinFindRecipes(all, 'spagety').map((r) => r.id), ['a']);
+    expect(
+      hinkulinFindRecipes(all, 'chtěl bych něco s kuřecím').map((r) => r.id),
+      ['b'],
+    );
+    expect(hinkulinFindRecipes(all, 'těstoviny').map((r) => r.id).toSet(), {
+      'a',
+      'd',
+    });
+    expect(hinkulinFindRecipes(all, 'co dnes uvařit?'), isEmpty);
+    expect(hinkulinFindRecipes(all, 'pizza'), isEmpty);
+  });
+
   group('hlášky', () {
     test('je jich aspoň 100 a žádná není prázdná ani duplicitní', () {
       final all = [for (final l in hinkulinLines.values) ...l];

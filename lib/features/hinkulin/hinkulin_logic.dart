@@ -321,3 +321,84 @@ const hinkulinRules =
     'Neměň nastavené časy ani teploty, nepotvrzuj, že je jídlo hotové nebo '
     'propečené, a recept nepřepisuj – když navrhuješ úpravu, vrať ji jako '
     'návrh, který si uživatel sám potvrdí.';
+
+/// Slova, která v otázce nic neříkají o jídle.
+const _stopWords = {
+  'chci',
+  'chtel',
+  'chtela',
+  'bych',
+  'neco',
+  'nejake',
+  'nejaky',
+  'nejakou',
+  'jak',
+  'jaky',
+  'jakou',
+  'kde',
+  'mam',
+  'mas',
+  'muzu',
+  'dnes',
+  'dneska',
+  'zitra',
+  'uvarit',
+  'varit',
+  'udelat',
+  'recept',
+  'recepty',
+  'receptu',
+  'prosim',
+  'nebo',
+  'ktery',
+  'ktere',
+  'kterou',
+  'pro',
+  'bez',
+  'pod',
+  'nad',
+  'tak',
+  'taky',
+  'jen',
+  'jidlo',
+  'jidla',
+  'dobre',
+  'dobreho',
+};
+
+/// Hledání v kuchařce bez AI: recepty seřazené podle toho, kolik slov
+/// z otázky obsahují (stačí začátek slova, takže „kuřecím“ najde „kuřecí“).
+List<Recipe> hinkulinFindRecipes(
+  List<Recipe> recipes,
+  String text, {
+  int limit = 3,
+}) {
+  final words = {
+    for (final w in foldText(text).split(RegExp(r'[^a-z0-9]+')))
+      if (w.length >= 3 && !_stopWords.contains(w))
+        w.substring(0, min(w.length, 5)),
+  };
+  if (words.isEmpty) return const [];
+  final scored = <(Recipe, int)>[];
+  for (final r in recipes) {
+    if (r.isDeleted) continue;
+    final title = foldText(r.title);
+    final rest = foldText(
+      [r.category, ...r.tags, for (final i in r.ingredients) i.name].join(' '),
+    );
+    var score = 0;
+    for (final w in words) {
+      if (title.contains(w)) {
+        score += 3;
+      } else if (rest.contains(w)) {
+        score += 1;
+      }
+    }
+    if (score > 0) scored.add((r, score));
+  }
+  scored.sort((a, b) {
+    final byScore = b.$2.compareTo(a.$2);
+    return byScore != 0 ? byScore : a.$1.title.compareTo(b.$1.title);
+  });
+  return [for (final (r, _) in scored.take(limit)) r];
+}

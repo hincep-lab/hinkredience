@@ -37,12 +37,21 @@ Future<void> showHinkulinChat(
 );
 
 class _Message {
-  const _Message(this.text, {required this.mine, this.proposal, this.summary});
+  const _Message(
+    this.text, {
+    required this.mine,
+    this.proposal,
+    this.summary,
+    this.recipes = const [],
+  });
 
   final String text;
   final bool mine;
   final RecipeDraft? proposal;
   final String? summary;
+
+  /// Recepty z kuchařky, které jde z bubliny rovnou otevřít.
+  final List<Recipe> recipes;
 }
 
 class HinkulinChatSheet extends ConsumerStatefulWidget {
@@ -133,7 +142,14 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   Future<void> _send() async {
     final text = _input.text.trim();
     final service = ref.read(aiServiceProvider);
-    if (text.isEmpty || _sending || service == null || !_aiReady) return;
+    if (text.isEmpty || _sending) return;
+    if (service == null || !_aiReady) {
+      // Bez AI Hinkulín poradí z vlastní kuchařky.
+      _input.clear();
+      setState(() => _messages.add(_Message(text, mine: true)));
+      _answerOffline(text);
+      return;
+    }
     _input.clear();
     setState(() {
       _messages.add(_Message(text, mine: true));
@@ -182,14 +198,48 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     } on Object catch (error) {
       if (!mounted) return;
       setState(() => _director.waiting = false);
-      _say(
-        '${_lines.pick('neumi')} (${aiErrorText(error)})',
-        event: HinkulinEvent.error,
-      );
+      // Technická chyba se do chatu nepíše; v ladicím výpisu zůstane.
+      debugPrint('Hinkulín AI: ${aiErrorText(error)}');
+      _answerOffline(text, aiFailed: true);
     } finally {
       if (mounted) setState(() => _sending = false);
       _scrollDown();
     }
+  }
+
+  /// Odpověď bez AI: najde k otázce recepty v kuchařce.
+  void _answerOffline(String text, {bool aiFailed = false}) {
+    final recipes = ref.read(recipesProvider).value ?? const <Recipe>[];
+    final found = hinkulinFindRecipes(recipes, text);
+    final intro = aiFailed
+        ? 'AI mi teď neodpovídá, tak jsem hledal v kuchařce. '
+        : '';
+    if (found.isEmpty) {
+      _say(
+        '$intro K „$text“ v kuchařce nic nemám. Zkus jiné slovo, třeba '
+                'surovinu nebo název jídla.'
+            .trim(),
+        event: HinkulinEvent.error,
+      );
+      return;
+    }
+    setState(() {
+      _director.push(HinkulinEvent.answered);
+      _messages.add(
+        _Message(
+          '${intro}V kuchařce mám ${found.length == 1 ? 'tohle' : 'tyhle recepty'}. '
+          'Ťukni a otevřu.',
+          mine: false,
+          recipes: found,
+        ),
+      );
+    });
+    _scrollDown();
+  }
+
+  void _openRecipe(Recipe r) {
+    Navigator.of(context).pop();
+    context.push(Routes.recipe(r.id));
   }
 
   void _openProposal(_Message message) {
@@ -279,7 +329,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                               ? (widget.recipe == null
                                     ? 'Zeptej se na cokoli o vaření'
                                     : 'Ptej se k receptu ${widget.recipe!.title}')
-                              : 'Základní režim (bez AI)',
+                              : 'Poradím z tvé kuchařky',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -338,49 +388,38 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                     ),
                   if (widget.recipe == null) _quick('Co uvařit?', _recommend),
                   if (_recommended case final r?)
-                    _quick('Otevřít ${r.title}', () {
-                      Navigator.of(context).pop();
-                      context.push(Routes.recipe(r.id));
-                    }),
+                    _quick('Otevřít ${r.title}', () => _openRecipe(r)),
                 ],
               ),
             ),
-            if (ai)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 6, 8, 10),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        key: const Key('hinkulin-input'),
-                        controller: _input,
-                        enabled: !_sending,
-                        minLines: 1,
-                        maxLines: 4,
-                        textInputAction: TextInputAction.send,
-                        onSubmitted: (_) => _send(),
-                        decoration: const InputDecoration(
-                          hintText: 'Napiš Hinkulínovi…',
-                        ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 8, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      key: const Key('hinkulin-input'),
+                      controller: _input,
+                      enabled: !_sending,
+                      minLines: 1,
+                      maxLines: 4,
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
+                      decoration: InputDecoration(
+                        hintText: ai
+                            ? 'Napiš Hinkulínovi…'
+                            : 'Co hledáš? Třeba špagety, kuře…',
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Odeslat',
-                      onPressed: _sending ? null : _send,
-                      icon: const Icon(Icons.send_rounded),
-                    ),
-                  ],
-                ),
-              )
-            else
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 6, 16, 12),
-                child: Text(
-                  'Psaní s Hinkulínem potřebuje zapnuté AI funkce '
-                  '(Nabídka → AI funkce v aplikaci).',
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
+                  ),
+                  IconButton(
+                    tooltip: 'Odeslat',
+                    onPressed: _sending ? null : _send,
+                    icon: const Icon(Icons.send_rounded),
+                  ),
+                ],
               ),
+            ),
           ],
         ),
       ),
@@ -410,6 +449,20 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SelectableText(m.text, style: const TextStyle(fontSize: 15.5)),
+          for (final r in m.recipes)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: OutlinedButton.icon(
+                key: Key('hinkulin-open-${r.id}'),
+                onPressed: () => _openRecipe(r),
+                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                label: Text(
+                  r.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
           if (m.proposal != null) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
