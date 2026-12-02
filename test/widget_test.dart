@@ -37,26 +37,24 @@ var screenWake = FakeScreenWake();
 
 /// Klepne na tlačítko ve vodorovné řadě filtrů: řadu posune na začátek
 /// a pak po kouscích, dokud tlačítko není vidět (jako prstem).
+/// Otevře skupinu filtrů [row], klepne na volbu a panel zavře.
 Future<void> tapPill(WidgetTester tester, Finder finder, String row) async {
-  final scrollable = find
-      .descendant(
-        of: find.byKey(PageStorageKey(row)),
-        matching: find.byType(Scrollable),
-      )
-      .first;
-  await tester.ensureVisible(scrollable);
+  final open = find.byKey(Key(row));
+  await tester.ensureVisible(open);
   await tester.pumpAndSettle();
-  await tester.drag(scrollable, const Offset(3000, 0));
+  await tester.tap(open);
   await tester.pumpAndSettle();
-  await tester.scrollUntilVisible(finder, 120, scrollable: scrollable);
+  await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
+  await tester.tap(find.byKey(const Key('filter-done')));
+  await tester.pumpAndSettle();
 }
 
-const prepRow = 'home-prep-row';
-const timeRow = 'home-filter-row-Podle času';
-const occasionRow = 'home-filter-row-Podle příležitosti';
+const prepRow = 'filter-open-prep';
+const timeRow = 'filter-open-time';
+const occasionRow = 'filter-open-occasion';
 
 Future<GoRouter> pumpApp(
   WidgetTester tester, {
@@ -309,9 +307,7 @@ void main() {
       expect(find.text('Nevyhovuje: celkový čas 42 min'), findsOneWidget);
 
       // Aktivní práce lososa je 10 minut → vyhoví.
-      await tester.ensureVisible(find.byKey(const Key('time-mode-active')));
-      await tester.tap(find.byKey(const Key('time-mode-active')));
-      await tester.pumpAndSettle();
+      await tapPill(tester, find.byKey(const Key('time-mode-active')), timeRow);
       expect(find.text('Nalezeno: 1 recept'), findsOneWidget);
       expect(find.text('Ryby · aktivně 10 min'), findsOneWidget);
     },

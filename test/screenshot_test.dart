@@ -229,10 +229,30 @@ void main() {
       name: 'filters_s24_ultra',
       logical: const Size(412, 891),
       dpr: 2,
-      taps: [find.text('Sous-vide'), find.byKey(const Key('time-upTo60'))],
+      taps: [
+        find.byKey(const Key('filter-open-prep')),
+        find.text('Sous-vide'),
+        find.byKey(const Key('filter-done')),
+        find.byKey(const Key('filter-open-time')),
+        find.byKey(const Key('time-upTo60')),
+        find.byKey(const Key('filter-done')),
+      ],
       scrollBy: 260,
     );
     expect(find.text('Nalezeno: 1 recept'), findsOneWidget);
+  });
+
+  testWidgets('snímek: výběr času ve spodním panelu (S24 Ultra)', (
+    tester,
+  ) async {
+    await _shot(
+      tester,
+      name: 'filter_sheet_s24_ultra',
+      logical: const Size(412, 891),
+      dpr: 2,
+      taps: [find.byKey(const Key('filter-open-time'))],
+    );
+    expect(find.text('Podle času'), findsOneWidget);
   });
 
   testWidgets('snímek: prázdný výsledek s vysvětlením (iPhone 13 mini)', (
@@ -243,7 +263,14 @@ void main() {
       name: 'filters_empty_iphone13mini',
       logical: const Size(375, 812),
       dpr: 2,
-      taps: [find.text('Sous-vide'), find.byKey(const Key('time-upTo15'))],
+      taps: [
+        find.byKey(const Key('filter-open-prep')),
+        find.text('Sous-vide'),
+        find.byKey(const Key('filter-done')),
+        find.byKey(const Key('filter-open-time')),
+        find.byKey(const Key('time-upTo15')),
+        find.byKey(const Key('filter-done')),
+      ],
       scrollBy: 300,
     );
     expect(find.text('Nalezeno: 0 receptů'), findsOneWidget);
