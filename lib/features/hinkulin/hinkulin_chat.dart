@@ -232,6 +232,17 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     final settings = ref.watch(hinkulinSettingsProvider);
     final ai = _aiReady;
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    // V chatu je Hinkulín hlavní postava (o 70 % větší než dřív). Když je
+    // otevřená klávesnice, zmenší se, aby zůstalo místo na zprávy.
+    final figure = bottom > 0
+        ? 96.0
+        : hinkulinSize(
+            context,
+            base: 164,
+            widthShare: 0.42,
+            heightShare: 0.21,
+            min: 110,
+          );
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: SizedBox(
@@ -242,8 +253,14 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  HinkulinStage(director: _director, size: 96),
-                  const SizedBox(width: 10),
+                  TweenAnimationBuilder<double>(
+                    tween: Tween(end: figure),
+                    duration: const Duration(milliseconds: 220),
+                    curve: Curves.easeOut,
+                    builder: (context, size, _) =>
+                        HinkulinStage(director: _director, size: size),
+                  ),
+                  const SizedBox(width: 6),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -251,7 +268,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                         const Text(
                           'Hinkulín',
                           style: TextStyle(
-                            fontSize: 22,
+                            fontSize: 24,
                             fontWeight: FontWeight.w800,
                           ),
                         ),

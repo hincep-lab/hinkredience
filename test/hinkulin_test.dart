@@ -274,6 +274,45 @@ void main() {
     });
   });
 
+  testWidgets('velikost se přizpůsobí displeji', (tester) async {
+    late double cooking, chat;
+    Future<void> measure(Size size) async {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(size: size),
+          child: Builder(
+            builder: (context) {
+              cooking = hinkulinSize(
+                context,
+                base: 130,
+                widthShare: 0.33,
+                heightShare: 0.17,
+              );
+              chat = hinkulinSize(
+                context,
+                base: 164,
+                widthShare: 0.42,
+                heightShare: 0.21,
+                min: 110,
+              );
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+    }
+
+    await measure(const Size(412, 915)); // Galaxy S24 Ultra
+    expect(cooking, 130);
+    expect(chat, 164);
+    await measure(const Size(320, 640)); // malý telefon
+    expect(cooking, closeTo(105.6, 0.1));
+    expect(chat, closeTo(134.4, 0.1));
+    await measure(const Size(900, 1200)); // tablet – nepřeroste
+    expect(cooking, 130);
+    expect(chat, 164);
+  });
+
   testWidgets('vypnutý Hinkulín se na domovské obrazovce neukáže', (
     tester,
   ) async {

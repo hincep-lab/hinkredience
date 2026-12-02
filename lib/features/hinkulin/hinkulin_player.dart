@@ -160,7 +160,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
         width: size,
         height: size,
         fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
+        filterQuality: FilterQuality.high,
         excludeFromSemantics: true,
       );
     }
@@ -169,7 +169,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
       width: size,
       height: size,
       fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
+      filterQuality: FilterQuality.high,
     );
   }
 }
