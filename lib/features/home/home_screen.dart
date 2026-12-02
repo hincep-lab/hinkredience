@@ -1035,13 +1035,11 @@ class _FilterRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.children,
-    this.trailing,
   });
 
   final IconData icon;
   final String title;
   final List<Widget> children;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -1059,16 +1057,6 @@ class _FilterRow extends StatelessWidget {
                 maxLines: 1,
                 style: const TextStyle(fontSize: 14.5, color: Colors.white),
               ),
-              if (trailing != null) ...[
-                const SizedBox(width: 8),
-                // Na úzkém telefonu se přepínač zmenší, nepřeteče.
-                Expanded(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    child: FittedBox(fit: BoxFit.scaleDown, child: trailing),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
