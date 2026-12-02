@@ -364,10 +364,12 @@ abstract final class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.copperGold,
       ),
-      listTileTheme: const ListTileThemeData(
+      listTileTheme: ListTileThemeData(
         iconColor: AppColors.copperGold,
         textColor: AppColors.text,
-        subtitleTextStyle: TextStyle(color: AppColors.textSecondary),
+        subtitleTextStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.textSecondary,
+        ),
       ),
     );
   }
