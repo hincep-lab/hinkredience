@@ -82,7 +82,7 @@ class HomeSectionHeader extends StatelessWidget {
   }
 }
 
-/// Zaoblené filtrační tlačítko s ikonou (Trouba, Do 30 min…).
+/// Filtrační tlačítko s ikonou (Trouba, Do 30 min…).
 class FilterPill extends StatelessWidget {
   const FilterPill({
     super.key,
@@ -108,12 +108,9 @@ class FilterPill extends StatelessWidget {
       button: true,
       selected: selected,
       child: Material(
-        color: selected ? AppColors.copper : AppColors.card,
-        shape: StadiumBorder(
-          side: BorderSide(
-            color: selected ? AppColors.copper : AppColors.outline,
-          ),
-        ),
+        // Bez obrysu: klidná plná plocha, vybraný filtr je oranžový.
+        color: selected ? AppColors.copper : AppColors.cardRaised,
+        shape: const StadiumBorder(),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: onTap,
@@ -130,11 +127,15 @@ class FilterPill extends StatelessWidget {
                     ImageIcon(
                       AssetImage(iconAsset!),
                       size: 22,
-                      color: selected ? fg : Colors.white,
+                      color: selected ? fg : AppColors.copperGold,
                     ),
                     const SizedBox(width: 7),
                   ] else if (icon != null) ...[
-                    Icon(icon, size: 19, color: selected ? fg : Colors.white),
+                    Icon(
+                      icon,
+                      size: 19,
+                      color: selected ? fg : AppColors.copperGold,
+                    ),
                     const SizedBox(width: 7),
                   ],
                   Text(

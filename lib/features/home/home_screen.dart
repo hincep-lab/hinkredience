@@ -130,6 +130,25 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _setFilters(_filters.copyWith(groups: next));
   }
 
+  /// Otevře výběr jedné skupiny filtrů ve spodním panelu.
+  Future<void> _openFilters(_FilterSection section, List<String> cuisines) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _FilterSheet(
+        section: section,
+        cuisines: cuisines,
+        read: () => _filters,
+        onTogglePrep: _togglePrep,
+        onToggleTime: _toggleTime,
+        onTimeMode: _setTimeMode,
+        onToggleOccasion: _toggleOccasion,
+        onToggleCuisine: _toggleCuisine,
+      ),
+    );
+  }
+
   /// Vymaže všechny filtry i hledaný text.
   void _clearAll() {
     _search.clear();
@@ -191,55 +210,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 _setFilters(_filters.copyWith(query: ''));
               },
             ),
-            const SizedBox(height: 12),
-            _PrepRow(selected: _filters.prep, onToggle: _togglePrep),
-            const SizedBox(height: 10),
-            _FilterRow(
-              icon: Icons.schedule_rounded,
-              title: 'Podle času',
-              trailing: _TimeModeSwitch(
-                mode: _filters.timeMode,
-                onChanged: _setTimeMode,
-              ),
-              children: [
-                for (final t in TimeFilter.values)
-                  FilterPill(
-                    key: Key('time-${t.name}'),
-                    label: t.label,
-                    selected: _filters.times.contains(t),
-                    onTap: () => _toggleTime(t),
-                  ),
-              ],
+            const SizedBox(height: 14),
+            _FilterBar(
+              filters: _filters,
+              hasCuisines: cuisines.isNotEmpty,
+              onOpen: (section) => _openFilters(section, cuisines),
             ),
-            const SizedBox(height: 10),
-            _FilterRow(
-              icon: Icons.star_outline_rounded,
-              title: 'Podle příležitosti',
-              children: [
-                for (final o in occasionTags)
-                  FilterPill(
-                    label: o,
-                    selected: _filters.occasions.contains(o),
-                    onTap: () => _toggleOccasion(o),
-                  ),
-              ],
-            ),
-            if (cuisines.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              _FilterRow(
-                icon: Icons.public_rounded,
-                title: 'Světová kuchyně',
-                children: [
-                  for (final c in cuisines)
-                    FilterPill(
-                      key: Key('cuisine-$c'),
-                      label: c.replaceAll(RegExp(r'\s+kuchyně$'), ''),
-                      selected: _filters.cuisines.contains(c),
-                      onTap: () => _toggleCuisine(c),
-                    ),
-                ],
-              ),
-            ],
             if (results != null)
               ..._results(recipes, results)
             else ...[
@@ -775,33 +751,278 @@ class _Hero extends StatelessWidget {
   }
 }
 
-class _PrepRow extends StatelessWidget {
-  const _PrepRow({required this.selected, required this.onToggle});
+/// Skupiny filtrů na hlavní obrazovce.
+enum _FilterSection {
+  prep('Spotřebič', Icons.soup_kitchen_outlined),
+  time('Čas', Icons.schedule_rounded),
+  occasion('Příležitost', Icons.star_outline_rounded),
+  cuisine('Kuchyně', Icons.public_rounded);
 
-  final Set<PrepMethod> selected;
-  final ValueChanged<PrepMethod> onToggle;
+  const _FilterSection(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+
+  String get title => switch (this) {
+    prep => 'Spotřebič',
+    time => 'Podle času',
+    occasion => 'Podle příležitosti',
+    cuisine => 'Světová kuchyně',
+  };
+
+  int count(RecipeFilters f) => switch (this) {
+    prep => f.prep.length,
+    time => f.times.length,
+    occasion => f.occasions.length,
+    cuisine => f.cuisines.length,
+  };
+}
+
+/// Jedna klidná řada: čtyři tlačítka, volby se otevřou ve spodním panelu.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.filters,
+    required this.hasCuisines,
+    required this.onOpen,
+  });
+
+  final RecipeFilters filters;
+  final bool hasCuisines;
+  final ValueChanged<_FilterSection> onOpen;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        key: const PageStorageKey('home-prep-row'),
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: PrepMethod.values.length,
-        separatorBuilder: (context, index) => const SizedBox(width: 8),
-        itemBuilder: (context, index) {
-          final p = PrepMethod.values[index];
-          return FilterPill(
-            key: Key('prep-${p.name}'),
-            iconAsset: p.iconAsset,
-            icon: p.icon,
-            label: p.label,
-            selected: selected.contains(p),
-            onTap: () => onToggle(p),
-          );
-        },
+    final sections = [
+      for (final s in _FilterSection.values)
+        if (s != _FilterSection.cuisine || hasCuisines) s,
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+      child: Row(
+        children: [
+          for (final (i, s) in sections.indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
+            Expanded(
+              child: _FilterButton(
+                section: s,
+                count: s.count(filters),
+                onTap: () => onOpen(s),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterButton extends StatelessWidget {
+  const _FilterButton({
+    required this.section,
+    required this.count,
+    required this.onTap,
+  });
+
+  final _FilterSection section;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = count > 0;
+    final fg = active ? AppColors.copperGold : AppColors.text;
+    return Semantics(
+      button: true,
+      label: active ? '${section.title}, vybráno $count' : section.title,
+      excludeSemantics: true,
+      child: Material(
+        color: active ? AppColors.accentTint : AppColors.card,
+        borderRadius: BorderRadius.circular(AppRadius.m),
+        child: InkWell(
+          key: Key('filter-open-${section.name}'),
+          borderRadius: BorderRadius.circular(AppRadius.m),
+          onTap: onTap,
+          child: SizedBox(
+            height: 62,
+            child: Stack(
+              children: [
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          section.icon,
+                          size: 22,
+                          color: active
+                              ? AppColors.copperGold
+                              : AppColors.copper,
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            section.label,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: fg,
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                if (active)
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 18),
+                      height: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 5),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.copper,
+                        borderRadius: BorderRadius.circular(9),
+                      ),
+                      child: Text(
+                        '$count',
+                        style: const TextStyle(
+                          color: AppColors.onAccent,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Spodní panel s volbami jedné skupiny filtrů. Výběr se projeví hned.
+class _FilterSheet extends StatefulWidget {
+  const _FilterSheet({
+    required this.section,
+    required this.cuisines,
+    required this.read,
+    required this.onTogglePrep,
+    required this.onToggleTime,
+    required this.onTimeMode,
+    required this.onToggleOccasion,
+    required this.onToggleCuisine,
+  });
+
+  final _FilterSection section;
+  final List<String> cuisines;
+  final RecipeFilters Function() read;
+  final ValueChanged<PrepMethod> onTogglePrep;
+  final ValueChanged<TimeFilter> onToggleTime;
+  final ValueChanged<TimeMode> onTimeMode;
+  final ValueChanged<String> onToggleOccasion;
+  final ValueChanged<String> onToggleCuisine;
+
+  @override
+  State<_FilterSheet> createState() => _FilterSheetState();
+}
+
+class _FilterSheetState extends State<_FilterSheet> {
+  void _then(VoidCallback change) {
+    change();
+    setState(() {});
+  }
+
+  List<Widget> _options(RecipeFilters f) => switch (widget.section) {
+    _FilterSection.prep => [
+      for (final p in PrepMethod.values)
+        FilterPill(
+          key: Key('prep-${p.name}'),
+          iconAsset: p.iconAsset,
+          icon: p.icon,
+          label: p.label,
+          selected: f.prep.contains(p),
+          onTap: () => _then(() => widget.onTogglePrep(p)),
+        ),
+    ],
+    _FilterSection.time => [
+      for (final t in TimeFilter.values)
+        FilterPill(
+          key: Key('time-${t.name}'),
+          label: t.label,
+          selected: f.times.contains(t),
+          onTap: () => _then(() => widget.onToggleTime(t)),
+        ),
+    ],
+    _FilterSection.occasion => [
+      for (final o in occasionTags)
+        FilterPill(
+          label: o,
+          selected: f.occasions.contains(o),
+          onTap: () => _then(() => widget.onToggleOccasion(o)),
+        ),
+    ],
+    _FilterSection.cuisine => [
+      for (final c in widget.cuisines)
+        FilterPill(
+          key: Key('cuisine-$c'),
+          label: c.replaceAll(RegExp(r'\s+kuchyně$'), ''),
+          selected: f.cuisines.contains(c),
+          onTap: () => _then(() => widget.onToggleCuisine(c)),
+        ),
+    ],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final f = widget.read();
+    final section = widget.section;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(section.icon, size: 22, color: AppColors.copper),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    section.title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+              ],
+            ),
+            if (section == _FilterSection.time) ...[
+              const SizedBox(height: 14),
+              _TimeModeSwitch(
+                mode: f.timeMode,
+                onChanged: (m) => _then(() => widget.onTimeMode(m)),
+              ),
+            ],
+            const SizedBox(height: 16),
+            Wrap(spacing: 8, runSpacing: 8, children: _options(f)),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                key: const Key('filter-done'),
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Hotovo'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -901,9 +1122,8 @@ class _TimeModeSwitch extends StatelessWidget {
       height: 32,
       padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
+        color: AppColors.cardRaised,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.outline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -929,7 +1149,9 @@ class _TimeModeSwitch extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,
-                      color: m == mode ? Colors.black : AppColors.textSecondary,
+                      color: m == mode
+                          ? AppColors.onAccent
+                          : AppColors.textSecondary,
                     ),
                   ),
                 ),

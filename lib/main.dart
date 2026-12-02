@@ -31,6 +31,13 @@ Future<void> main() async {
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL-Caveat.txt');
     yield LicenseEntryWithLineBreaks(['Caveat'], text);
+    yield const LicenseEntryWithLineBreaks(
+      ['Ikony kategorií (game-icons.net)'],
+      'Ikony kategorií receptů pocházejí z game-icons.net '
+      '(autoři Lorc, Delapouite a další), licence CC BY 3.0 '
+      '(https://creativecommons.org/licenses/by/3.0/). '
+      'Převedeny na bitmapové ikony beze změny tvaru.',
+    );
   });
 
   final prefs = await SharedPreferences.getInstance();
