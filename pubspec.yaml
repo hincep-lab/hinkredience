@@ -51,6 +51,7 @@ flutter:
     - assets/images/icons/
     - assets/hinkulin/
     - assets/hinkulin/anim/
+    - assets/fonts/OFL-Caveat.txt
   fonts:
     # Ručně psané akcenty (SIL OFL 1.1, zmenšeno na české znaky).
     - family: Caveat
