@@ -320,6 +320,16 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
   final _lines = HinkulinLinePicker();
   late final _director = HinkulinDirector(random: _random);
   late String _line;
+  HinkulinVoice? _voice;
+
+  /// Řekne hlášku nahlas – jen pevné hlášky (uložené, nic nestojí),
+  /// jen v aktivním režimu a ne přes předčítání postupu.
+  void _speak() {
+    if (widget.muted || !ref.read(hinkulinSettingsProvider).talks) return;
+    final line = _line;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _voice?.say(line));
+  }
+
   bool get _last => widget.stepIndex >= widget.recipe.steps.length - 1;
 
   String get _step {
