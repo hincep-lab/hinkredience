@@ -52,6 +52,17 @@ void main() {
     });
     expect(hinkulinFindRecipes(all, 'co dnes uvařit?'), isEmpty);
     expect(hinkulinFindRecipes(all, 'pizza'), isEmpty);
+    // Slovo jen uvnitř suroviny (šleh → šlehačka) nestačí, když druhé
+    // slovo nikde není.
+    expect(
+      hinkulinFindRecipes([
+        ...all,
+        recipe('e', 'Jahodové tiramisu').copyWith(
+          ingredients: const [Ingredient(id: 'i', name: 'Šlehačka 33 %')],
+        ),
+      ], 'katuv sleh'),
+      isEmpty,
+    );
   });
 
   group('hlášky', () {
