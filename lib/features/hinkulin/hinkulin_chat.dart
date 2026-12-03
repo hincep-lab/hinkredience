@@ -200,7 +200,14 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       setState(() => _director.waiting = false);
       // Technická chyba se do chatu nepíše; v ladicím výpisu zůstane.
       debugPrint('Hinkulín AI: ${aiErrorText(error)}');
-      _answerOffline(text, aiFailed: true);
+      final busy = switch (error) {
+        AiException(code: 'ai_busy') =>
+          'AI je teď přetížená, zkus to prosím za minutu znovu.',
+        AiException(code: 'ai_quota') =>
+          'Dnešní bezplatný limit AI je vyčerpaný, zítra to půjde zase.',
+        _ => null,
+      };
+      _answerOffline(text, aiFailed: true, reason: busy);
     } finally {
       if (mounted) setState(() => _sending = false);
       _scrollDown();
@@ -208,12 +215,18 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   }
 
   /// Odpověď bez AI: najde k otázce recepty v kuchařce.
-  void _answerOffline(String text, {bool aiFailed = false}) {
+  void _answerOffline(String text, {bool aiFailed = false, String? reason}) {
     final recipes = ref.read(recipesProvider).value ?? const <Recipe>[];
     final found = hinkulinFindRecipes(recipes, text);
-    final intro = aiFailed
+    final intro = reason != null
+        ? '$reason '
+        : aiFailed
         ? 'AI mi teď neodpovídá, tak jsem hledal v kuchařce. '
         : '';
+    if (found.isEmpty && reason != null) {
+      _say(reason, event: HinkulinEvent.error);
+      return;
+    }
     if (found.isEmpty) {
       _say(
         '$intro K „$text“ v kuchařce nic nemám. Zkus jiné slovo, třeba '

@@ -31,6 +31,14 @@ export interface Env {
 // Starší modely (2.5) Google novým účtům už nevydává.
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 
+/** Záložní modely, když je hlavní přetížený nebo nedostupný. */
+export const GEMINI_FALLBACK_MODELS = ["gemini-3.5-flash", "gemini-3-flash-lite", "gemini-3-flash"];
+
+/** Pauza mezi pokusy (v testech se dá zkrátit). */
+export const geminiRetry = { delaysMs: [800, 2000] };
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 /** Který poskytovatel AI se použije. */
 export function aiProvider(env: Env): "gemini" | "openai" {
   if (env.provider) return env.provider;
@@ -779,12 +787,26 @@ async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions
       throw new ApiError(502, "ai_unreachable", "Službu Gemini se nepodařilo kontaktovat.");
     }
   };
-  let response = await send(request(true));
-  // Nastavený model už Google nevydává: zkusí výchozí.
-  if (response.status === 404 && model !== DEFAULT_GEMINI_MODEL) {
-    console.error(`Gemini model ${model} není dostupný, zkouším ${DEFAULT_GEMINI_MODEL}.`);
-    model = DEFAULT_GEMINI_MODEL;
-    response = await send(request(true));
+  // Přetížený model (503/500) se zkusí znovu po krátké pauze, pak záložní
+  // modely; nedostupný model (404) se rovnou přeskočí.
+  const models = [...new Set([model, DEFAULT_GEMINI_MODEL, ...GEMINI_FALLBACK_MODELS])];
+  let response!: Response;
+  outer: for (const candidate of models) {
+    model = candidate;
+    for (let attempt = 0; ; attempt++) {
+      response = await send(request(true));
+      if (response.status === 404) {
+        console.error(`Gemini model ${model} není dostupný.`);
+        continue outer;
+      }
+      const busy = response.status === 503 || response.status === 500;
+      if (!busy) break outer;
+      if (attempt >= geminiRetry.delaysMs.length) {
+        console.error(`Gemini ${model} je přetížený (${response.status}).`);
+        continue outer;
+      }
+      await sleep(geminiRetry.delaysMs[attempt]);
+    }
   }
   // Některá schémata Gemini nepřijme; pak se schéma předá jen v pokynech.
   if (response.status === 400 && !search) response = await send(request(false));
@@ -801,6 +823,13 @@ async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions
         throw new ApiError(503, "search_unavailable", "Hledání na internetu není v bezplatném Gemini dostupné.");
       }
       throw new ApiError(503, "ai_key_invalid", "Klíč GEMINI_API_KEY na serveru není platný.");
+    }
+    if (response.status === 503 || response.status === 500 || response.status === 404) {
+      throw new ApiError(
+        503,
+        "ai_busy",
+        "Bezplatné Gemini je teď přetížené. Zkuste to prosím za chvíli znovu.",
+      );
     }
     if (response.status === 429) {
       throw new ApiError(

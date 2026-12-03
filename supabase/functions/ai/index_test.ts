@@ -5,6 +5,8 @@ import {
   collectSources,
   type Env,
   extractPageText,
+  type FetchLike,
+  geminiRetry,
   handle,
   isPublicHost,
   normalizeUrl,
@@ -541,4 +543,35 @@ Deno.test("Gemini: hledání bez bezplatné kvóty vrátí srozumitelnou chybu",
   const response = await handle(request({ action: "search", query: "carbonara" }), geminiEnv, w.fetchImpl);
   assertEquals(response.status, 503);
   assertEquals((await response.json()).error.code, "search_unavailable");
+});
+
+Deno.test("Gemini: přetížený model zkusí znovu a pak záložní model", async () => {
+  geminiRetry.delaysMs = [0, 0];
+  const w = world({
+    geminiStatus: () => 200,
+    gemini: () => geminiReply({ reply: "Ahoj.", recipe: null, change_summary: "" }),
+  });
+  const models: string[] = [];
+  const fetchImpl: FetchLike = (input, init) => {
+    const url = String(input);
+    if (url.includes("generativelanguage")) {
+      const model = /models\/([^:]+):/.exec(url)![1];
+      models.push(model);
+      if (model === "gemini-3.5-flash-lite") {
+        return Promise.resolve(new Response(JSON.stringify({ error: { message: "high demand" } }), { status: 503 }));
+      }
+    }
+    return w.fetchImpl(input, init);
+  };
+  const response = await handle(request({ action: "chat", message: "ahoj" }), geminiEnv, fetchImpl);
+  assertEquals(response.status, 200);
+  assertEquals(models, ["gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash"]);
+});
+
+Deno.test("Gemini: když jsou přetížené všechny modely, vrátí ai_busy", async () => {
+  geminiRetry.delaysMs = [0, 0];
+  const w = world({ geminiStatus: () => 503 });
+  const response = await handle(request({ action: "chat", message: "ahoj" }), geminiEnv, w.fetchImpl);
+  assertEquals(response.status, 503);
+  assertEquals((await response.json()).error.code, "ai_busy");
 });
