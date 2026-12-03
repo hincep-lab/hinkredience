@@ -77,6 +77,9 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   final _director = HinkulinDirector();
   final _messages = <_Message>[];
   String? _conversationId;
+
+  /// Hinkulín se v AI chatu už jednou představil.
+  static const _introducedKey = 'hinkulin.introduced';
   bool _sending = false;
   HinkulinVoice? _voice;
 
@@ -164,8 +167,16 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       servings: widget.servings,
       stepIndex: widget.stepIndex,
     );
+    final prefs = ref.read(sharedPreferencesProvider);
+    final introduced = prefs.getBool(_introducedKey) ?? false;
     final message = [
-      if (_conversationId == null) hinkulinRules,
+      if (_conversationId == null)
+        hinkulinRules(
+          name: ref.read(settingsProvider).greetingName,
+          introduced: introduced,
+        )
+      else
+        hinkulinFollowUp,
       if (about.isNotEmpty) about,
       'Otázka: $text',
     ].join('\n\n');
@@ -178,6 +189,12 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       );
       if (!mounted) return;
       _conversationId = reply.conversationId;
+      // Představí se jen jednou; pak se případný úvod z odpovědi odstraní.
+      final replyText = introduced
+          ? stripHinkulinIntro(reply.reply)
+          : reply.reply;
+      if (!introduced) await prefs.setBool(_introducedKey, true);
+      if (!mounted) return;
       setState(() {
         _director
           ..waiting = false
@@ -188,7 +205,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
           );
         _messages.add(
           _Message(
-            reply.reply,
+            replyText,
             mine: false,
             proposal: reply.recipe,
             summary: reply.changeSummary,
