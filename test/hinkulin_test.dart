@@ -34,6 +34,21 @@ Recipe recipe(
 );
 
 void main() {
+  test('Hinkulín se představí jen jednou a oslovuje přezdívkou', () {
+    final first = hinkulinRules(name: 'Pájo', introduced: false);
+    expect(first, contains('jednou krátce pozdrav'));
+    expect(first, contains('„Pájo“'));
+    final later = hinkulinRules(name: '', introduced: true);
+    expect(later, contains('nepředstavuj'));
+    expect(later, contains('neoslovuj jménem'));
+    expect(
+      stripHinkulinIntro('Ahoj, tady Hinkulín! Tři týdny jsou moc brzy.'),
+      'Tři týdny jsou moc brzy.',
+    );
+    expect(stripHinkulinIntro('Ahoj Pájo, tady Hinkulín. Klidně.'), 'Klidně.');
+    expect(stripHinkulinIntro('Ahoj, jen tak dál!'), 'Ahoj, jen tak dál!');
+  });
+
   test('bez AI najde recepty v kuchařce podle slov z otázky', () {
     final all = [
       recipe('a', 'Špagety carbonara', category: 'Těstoviny'),

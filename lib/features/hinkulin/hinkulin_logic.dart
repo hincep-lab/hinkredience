@@ -315,12 +315,44 @@ String hinkulinContext({Recipe? recipe, double? servings, int? stepIndex}) {
 }
 
 /// Pravidla pro AI, která se přidávají ke každé otázce na Hinkulína.
-const hinkulinRules =
+/// Pravidla pro AI. [name] je nastavená přezdívka nebo jméno (prázdné =
+/// neoslovovat jménem); [introduced] říká, že se už jednou představil.
+String hinkulinRules({required String name, required bool introduced}) {
+  final who = name.trim();
+  return [
     'Odpovídej jako Hinkulín, veselá česká vařečka s kuchařskou čepicí: '
-    'tykej, buď stručný (nejvýš 4 věty), vtipný, ale věcně přesný. '
+        'tykej, buď stručný (nejvýš 4 věty), vtipný, ale věcně přesný.',
+    introduced
+        ? 'Uživatel tě zná: nezdrav ho a nepředstavuj se, odpovídej rovnou '
+              'k věci.'
+        : 'Je to váš první rozhovor: v první odpovědi jednou krátce pozdrav '
+              'a představ se, v dalších odpovědích už nikdy.',
+    who.isEmpty
+        ? 'Uživatele neoslovuj jménem ani přezdívkou.'
+        : 'Uživatel chce, abys ho oslovoval „$who“ (přesně takhle, jiné '
+              'jméno nepoužívej); oslov ho jen občas, ne v každé odpovědi.',
     'Neměň nastavené časy ani teploty, nepotvrzuj, že je jídlo hotové nebo '
-    'propečené, a recept nepřepisuj – když navrhuješ úpravu, vrať ji jako '
-    'návrh, který si uživatel sám potvrdí.';
+        'propečené, a recept nepřepisuj – když navrhuješ úpravu, vrať ji jako '
+        'návrh, který si uživatel sám potvrdí.',
+  ].join(' ');
+}
+
+/// Krátké připomenutí ke každé další zprávě v rozhovoru.
+const hinkulinFollowUp =
+    'Pokračuj v rozhovoru: nezdrav, nepředstavuj se, odpověz rovnou.';
+
+/// Odstraní úvodní „Ahoj, tady Hinkulín!“, když už se představil.
+String stripHinkulinIntro(String reply) {
+  final cleaned = reply.replaceFirst(
+    RegExp(
+      r'^\s*(ahoj|čau|nazdar|zdravím|dobrý den)[^.!?\n]*?(tady|jsem)\s+'
+      r'hinkulín[^.!?\n]*[.!?]+\s*',
+      caseSensitive: false,
+    ),
+    '',
+  );
+  return cleaned.trim().isEmpty ? reply : cleaned;
+}
 
 /// Slova, která v otázce nic neříkají o jídle.
 const _stopWords = {
