@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import '../../core/best_buy.dart' show PriceOffer;
 import '../../core/kitchen_math.dart';
 import '../../data/recipe.dart';
 import 'hinkulin_lines.dart';
@@ -443,4 +444,42 @@ List<Recipe> hinkulinFindRecipes(
     return byTitle != 0 ? byTitle : a.$1.title.compareTo(b.$1.title);
   });
   return [for (final (r, _) in pick.take(limit)) r];
+}
+
+/// Ptá se uživatel na akce / slevy / letáky?
+bool asksAboutSales(String text) =>
+    RegExp(r'slev|akc[ie]|akcni|letak|vyprodej|zlevn').hasMatch(foldText(text));
+
+/// Aktuální akce pro AI: jen platné dnes nebo zítra, nejvýhodnější první.
+/// AI dostane skutečné ceny, aby si žádné nevymýšlela.
+String hinkulinSalesContext(
+  List<PriceOffer> offers,
+  DateTime now, {
+  int limit = 40,
+}) {
+  final today = DateTime(now.year, now.month, now.day);
+  final tomorrow = today.add(const Duration(days: 1));
+  final valid = [
+    for (final o in offers)
+      if (!o.isRegular && (o.activeOn(today) || o.activeOn(tomorrow))) o,
+  ]..sort((a, b) => (b.discountPercent ?? 0).compareTo(a.discountPercent ?? 0));
+  if (valid.isEmpty) {
+    return 'Aktuální akce teď v aplikaci nejsou načtené. Ceny ani akce si '
+        'nevymýšlej; řekni, ať se uživatel podívá do „Jídla z akcí“.';
+  }
+  String money(double v) => '${v.toStringAsFixed(2).replaceAll('.', ',')} Kč';
+  final lines = [
+    for (final o in valid.take(limit))
+      '- ${o.product}${o.label.isNotEmpty ? ' (${o.label})' : ''}: '
+          '${money(o.price)}, ${o.chain}'
+          '${o.needsLoyalty ? ' s kartou ${o.loyalty}'.trimRight() : ''}'
+          ', platí do ${o.validTo.day}. ${o.validTo.month}.',
+  ];
+  return [
+    'Aktuální ověřené akce v obchodech v Sušici (z letáků v aplikaci):',
+    ...lines,
+    'Navrhuj jídla jen z těchto akcí a běžných základních surovin. U surovin '
+        'z akce uveď obchod a cenu. Jiné ceny ani akce si nevymýšlej. Ideálně '
+        'vše z jednoho obchodu.',
+  ].join('\n');
 }

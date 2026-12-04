@@ -3,6 +3,7 @@ import '../../core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
@@ -43,6 +44,7 @@ class _Message {
     this.proposal,
     this.summary,
     this.recipes = const [],
+    this.salesLink = false,
   });
 
   final String text;
@@ -52,6 +54,9 @@ class _Message {
 
   /// Recepty z kuchařky, které jde z bubliny rovnou otevřít.
   final List<Recipe> recipes;
+
+  /// Pod odpovědí je tlačítko na „Jídla z akcí“.
+  final bool salesLink;
 }
 
 class HinkulinChatSheet extends ConsumerStatefulWidget {
@@ -169,6 +174,19 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     );
     final prefs = ref.read(sharedPreferencesProvider);
     final introduced = prefs.getBool(_introducedKey) ?? false;
+    final sales = asksAboutSales(text);
+    var salesContext = '';
+    if (sales) {
+      try {
+        final offers = await ref
+            .read(priceOffersProvider.future)
+            .timeout(const Duration(seconds: 8));
+        salesContext = hinkulinSalesContext(offers, DateTime.now());
+      } on Object {
+        salesContext = hinkulinSalesContext(const [], DateTime.now());
+      }
+      if (!mounted) return;
+    }
     final message = [
       if (_conversationId == null)
         hinkulinRules(
@@ -178,6 +196,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       else
         hinkulinFollowUp,
       if (about.isNotEmpty) about,
+      if (salesContext.isNotEmpty) salesContext,
       'Otázka: $text',
     ].join('\n\n');
     try {
@@ -209,6 +228,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
             mine: false,
             proposal: reply.recipe,
             summary: reply.changeSummary,
+            salesLink: sales,
           ),
         );
       });
@@ -234,6 +254,20 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   /// Odpověď bez AI: najde k otázce recepty v kuchařce.
   void _answerOffline(String text, {bool aiFailed = false, String? reason}) {
     final recipes = ref.read(recipesProvider).value ?? const <Recipe>[];
+    if (asksAboutSales(text)) {
+      setState(() {
+        _director.push(HinkulinEvent.answered);
+        _messages.add(
+          _Message(
+            '${reason ?? ''} Jídla z aktuálních akcí najdeš tady.'.trim(),
+            mine: false,
+            salesLink: true,
+          ),
+        );
+      });
+      _scrollDown();
+      return;
+    }
     final found = hinkulinFindRecipes(recipes, text);
     final intro = reason != null
         ? '$reason '
@@ -479,6 +513,19 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SelectableText(m.text, style: const TextStyle(fontSize: 15.5)),
+          if (m.salesLink)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: OutlinedButton.icon(
+                key: const Key('hinkulin-open-sales'),
+                onPressed: () {
+                  Navigator.of(context).pop();
+                  context.push(Routes.saleRecipes);
+                },
+                icon: const Icon(Icons.local_offer_outlined, size: 18),
+                label: const Text('Jídla z akcí'),
+              ),
+            ),
           for (final r in m.recipes)
             Padding(
               padding: const EdgeInsets.only(top: 6),
