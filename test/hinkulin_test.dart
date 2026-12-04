@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:hinkredience/core/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hinkredience/core/best_buy.dart';
 import 'package:hinkredience/app/providers.dart';
 import 'package:hinkredience/core/app_theme.dart';
 import 'package:hinkredience/data/recipe.dart';
@@ -34,6 +35,38 @@ Recipe recipe(
 );
 
 void main() {
+  test('na otázku o akcích dostane AI skutečné platné akce', () {
+    expect(asksAboutSales('co zitra uvařit z aktuálních slev'), isTrue);
+    expect(asksAboutSales('Co je v letáku Lidlu?'), isTrue);
+    expect(asksAboutSales('jak dlouho péct kuře'), isFalse);
+    final now = DateTime(2026, 12, 4, 20);
+    PriceOffer offer(
+      String product,
+      double price,
+      DateTime to, {
+      String kind = 'promo',
+    }) => PriceOffer(
+      id: product,
+      chain: 'Lidl',
+      product: product,
+      price: price,
+      regularPrice: price * 2,
+      validTo: to,
+      sourceUrl: 'https://example.cz',
+      kind: kind,
+    );
+    final context = hinkulinSalesContext([
+      offer('Kuřecí prsa', 129.9, DateTime(2026, 12, 7)),
+      offer('Staré máslo', 39.9, DateTime(2026, 12, 2)),
+      offer('Mléko běžně', 24.9, DateTime(2026, 12, 7), kind: 'regular'),
+    ], now);
+    expect(context, contains('Kuřecí prsa: 129,90 Kč, Lidl, platí do 7. 12.'));
+    expect(context, isNot(contains('Staré máslo')));
+    expect(context, isNot(contains('Mléko běžně')));
+    expect(context, contains('nevymýšlej'));
+    expect(hinkulinSalesContext(const [], now), contains('nejsou načtené'));
+  });
+
   test('Hinkulín se představí jen jednou a oslovuje přezdívkou', () {
     final first = hinkulinRules(name: 'Pájo', introduced: false);
     expect(first, contains('jednou krátce pozdrav'));
