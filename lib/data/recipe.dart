@@ -619,6 +619,7 @@ class RecipeVersion {
 const defaultCategories = <String>[
   'Snídaně',
   'Dietní jídla',
+  'Lahůdky',
   'Hovězí maso',
   'Vepřové maso',
   'Drůbež a králík',

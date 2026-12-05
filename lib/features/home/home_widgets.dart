@@ -310,7 +310,9 @@ class GroupGrid extends StatelessWidget {
     final byGroup = {for (final g in recipeGroups) g.id: <Recipe>[]};
     for (final r in recipes) {
       if (r.isDeleted) continue;
-      byGroup[groupOf(r).id]!.add(r);
+      for (final id in groupIdsOf(r)) {
+        byGroup[id]!.add(r);
+      }
     }
     return LayoutBuilder(
       builder: (context, constraints) {

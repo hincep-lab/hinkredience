@@ -27,6 +27,7 @@ class RecipeGroup {
 const recipeGroups = <RecipeGroup>[
   RecipeGroup('snidane', 'Snídaně', Icons.free_breakfast_rounded, null),
   RecipeGroup('dietni', 'Dietní jídla', Icons.spa_rounded, null),
+  RecipeGroup('lahudky', 'Lahůdky', Icons.lunch_dining_rounded, null),
   RecipeGroup(
     'hovezi',
     'Hovězí maso',
@@ -210,16 +211,30 @@ const _sides = ['priloh', 'salat', 'knedlik', 'kase bramb', 'hranolk'];
 /// přednost; obecné kategorie („Maso“, „Hlavní jídla“, „Zapékaná jídla“…)
 /// se upřesní podle názvu a surovin.
 RecipeGroup groupOf(Recipe recipe) {
-  // Snídaně a dietní jídla: podle kategorie, nebo štítku „Snídaně“/„Dietní“.
+  // Snídaně, dietní jídla a lahůdky: nejdřív podle kategorie, pak podle
+  // štítku „Snídaně“/„Dietní“/„Lahůdky“.
   final category = foldText(recipe.category);
+  if (category.contains('snidan')) return recipeGroupById('snidane');
+  if (category.contains('dietn')) return recipeGroupById('dietni');
+  if (category.contains('lahud')) return recipeGroupById('lahudky');
   final tags = [for (final t in recipe.tags) foldText(t)];
-  if (category.contains('snidan') || tags.contains('snidane')) {
-    return recipeGroupById('snidane');
-  }
-  if (category.contains('dietn') || tags.contains('dietni')) {
-    return recipeGroupById('dietni');
-  }
+  if (tags.contains('snidane')) return recipeGroupById('snidane');
+  if (tags.contains('dietni')) return recipeGroupById('dietni');
+  if (tags.contains('lahudky')) return recipeGroupById('lahudky');
   return foodGroupOf(recipe);
+}
+
+/// Všechny skupiny, kde se recept ukáže: jeho hlavní skupina a navíc
+/// Snídaně / Dietní jídla / Lahůdky podle štítků (pomazánka z Lahůdek se
+/// štítkem Snídaně je vidět v obou).
+Set<String> groupIdsOf(Recipe recipe) {
+  final tags = [for (final t in recipe.tags) foldText(t)];
+  return {
+    groupOf(recipe).id,
+    if (tags.contains('snidane')) 'snidane',
+    if (tags.contains('dietni')) 'dietni',
+    if (tags.contains('lahudky')) 'lahudky',
+  };
 }
 
 /// Skupina podle druhu jídla (maso, ryby, polévky…), bez snídaní a
@@ -753,7 +768,9 @@ class RecipeFilters {
     }
     if (groups.isNotEmpty) {
       final g = groupOf(r);
-      if (!groups.contains(g.id)) out.add('patří do kategorie ${g.label}');
+      if (!groups.any(groupIdsOf(r).contains)) {
+        out.add('patří do kategorie ${g.label}');
+      }
     }
     if (prep.isNotEmpty) {
       final has = prepMethodsOf(r);
@@ -831,8 +848,9 @@ Map<String, int> groupCounts(List<Recipe> recipes) {
   final out = {for (final g in recipeGroups) g.id: 0};
   for (final r in recipes) {
     if (r.isDeleted) continue;
-    final id = groupOf(r).id;
-    out[id] = (out[id] ?? 0) + 1;
+    for (final id in groupIdsOf(r)) {
+      out[id] = (out[id] ?? 0) + 1;
+    }
   }
   return out;
 }
