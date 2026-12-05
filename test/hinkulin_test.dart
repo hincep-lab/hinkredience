@@ -264,6 +264,35 @@ void main() {
       expect(evening.id, 'c');
     });
 
+    test('ráno snídaně, ne carbonara; obden lehké jídlo', () {
+      final all = [
+        ...recipes,
+        recipe(
+          'd',
+          'Těstoviny carbonara',
+          category: 'Těstoviny a rýže',
+          minutes: 20,
+        ),
+        recipe('e', 'Omeleta se šunkou a sýrem', category: 'Vaječná jídla'),
+        recipe('f', 'Kulajda s vejcem', category: 'Polévky', minutes: 20),
+      ];
+      for (var day = 1; day <= 10; day++) {
+        final morning = recommendFor(all, DateTime(2026, 12, day, 7))!;
+        expect(['b', 'e'], contains(morning.id));
+      }
+      final light = [
+        ...recipes,
+        recipe(
+          'g',
+          'Kuřecí prsa na páře',
+          category: 'Drůbež a králík',
+          minutes: 30,
+        ).copyWith(tags: const ['Dietní']),
+      ];
+      // 5. 12. 2026 je lichý seed → lehké jídlo.
+      expect(recommendFor(light, DateTime(2026, 12, 5, 12))!.id, 'g');
+    });
+
     test('je stálé během části dne a vynechá smazané', () {
       final a = recommendFor(recipes, DateTime(2026, 12, 2, 12, 1));
       final b = recommendFor(recipes, DateTime(2026, 12, 2, 13, 50));

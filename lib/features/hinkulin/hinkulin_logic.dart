@@ -260,6 +260,49 @@ bool _sweet(Recipe r) =>
 bool _main(Recipe r) =>
     !_sweet(r) && !_hasAny(r.category, ['přílohy', 'omáčky', 'zavař']);
 
+/// Snídaně: štítek „snídaně“, vaječná jídla, nebo typické snídaňové jídlo
+/// v názvu (omeleta, palačinky, kaše, toast…). Polévky a masová jídla ne.
+bool _breakfast(Recipe r) {
+  if (_hasAny(r.category, [
+    'polév',
+    'maso',
+    'drůbež',
+    'ryb',
+    'omáč',
+    'přílo',
+    'těstovin',
+  ])) {
+    return false;
+  }
+  if (r.tags.any((t) => _hasAny(t, ['snídan']))) return true;
+  if (_hasAny(r.category, ['vaječn'])) return true;
+  final title = foldText(r.title);
+  return const [
+    'omelet',
+    'vejce',
+    'vajic',
+    'michan',
+    'palacin',
+    'livan',
+    'vafl',
+    'kase',
+    'toast',
+    'chleb',
+    'pomazank',
+    'jogurt',
+    'ovesn',
+    'musli',
+    'granol',
+    'croissant',
+    'rohlik',
+    'smoothie',
+  ].any(title.contains);
+}
+
+/// Lehké / dietní jídlo (podle štítku).
+bool _light(Recipe r) =>
+    r.tags.any((t) => _hasAny(t, ['dietn', 'lehk', 'fit', 'nízkokalor']));
+
 /// Doporučí jeden recept podle části dne. Výběr je stálý po celou část
 /// dne (stejný seed), takže doporučení „neposkakuje“ při každém překreslení.
 Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
@@ -271,10 +314,18 @@ Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
   final slot = daySlotOf(now);
   bool quick(Recipe r, int limit) =>
       r.totalMinutes > 0 && r.totalMinutes <= limit;
+  final seed = now.year * 10000 + now.month * 100 + now.day;
+  final breakfasts = [
+    for (final r in usable)
+      if (_breakfast(r)) r,
+  ];
+  // Obden (lichý den) se k obědu a večeři dává přednost lehkým jídlům.
+  final lightDay = seed.isOdd;
   final preferred = [
     for (final r in usable)
       if (switch (slot) {
-        DaySlot.rano => _sweet(r) || quick(r, 25),
+        DaySlot.rano =>
+          breakfasts.isEmpty ? _sweet(r) && !_main(r) : _breakfast(r),
         DaySlot.dopoledne || DaySlot.poledne => _main(r),
         DaySlot.odpoledne => _sweet(r),
         DaySlot.vecer =>
@@ -283,15 +334,26 @@ Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
       })
         r,
   ];
-  final pool = preferred.isEmpty ? usable : preferred;
+  final light = [
+    for (final r in preferred)
+      if (_light(r)) r,
+  ];
+  final meal =
+      slot == DaySlot.poledne ||
+      slot == DaySlot.dopoledne ||
+      slot == DaySlot.vecer;
+  final pool = meal && lightDay && light.isNotEmpty
+      ? light
+      : preferred.isEmpty
+      ? usable
+      : preferred;
   pool.sort((a, b) => a.id.compareTo(b.id));
-  final seed = now.year * 10000 + now.month * 100 + now.day;
   return pool[Random(seed * 10 + slot.index).nextInt(pool.length)];
 }
 
 /// Úvod doporučení podle části dne.
 String recommendIntro(DateTime now) => switch (daySlotOf(now)) {
-  DaySlot.rano => 'Na ráno bych dal:',
+  DaySlot.rano => 'K snídani bych dal:',
   DaySlot.dopoledne || DaySlot.poledne => 'K obědu bych dal:',
   DaySlot.odpoledne => 'Ke kávě by se hodilo:',
   DaySlot.vecer => 'K večeři bych dal:',
