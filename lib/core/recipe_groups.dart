@@ -496,7 +496,9 @@ const occasionTags = [
   'Nedělní oběd',
   'Slavnostní jídlo',
   'Na více dní',
+  'Snídaně',
   'Sladká snídaně',
+  'Dietní',
 ];
 
 /// Štítky nabízené v úpravě receptu jedním klepnutím (kromě způsobů
