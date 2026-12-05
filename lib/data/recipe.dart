@@ -617,6 +617,8 @@ class RecipeVersion {
 
 /// Výchozí kategorie podle grafického návrhu. Uživatel si může přidat vlastní.
 const defaultCategories = <String>[
+  'Snídaně',
+  'Dietní jídla',
   'Hovězí maso',
   'Vepřové maso',
   'Drůbež a králík',

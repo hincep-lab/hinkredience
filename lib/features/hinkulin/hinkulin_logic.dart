@@ -275,6 +275,7 @@ bool _breakfast(Recipe r) {
     return false;
   }
   if (r.tags.any((t) => _hasAny(t, ['snídan']))) return true;
+  if (_hasAny(r.category, ['snídan'])) return true;
   if (_hasAny(r.category, ['vaječn'])) return true;
   final title = foldText(r.title);
   return const [
@@ -301,6 +302,7 @@ bool _breakfast(Recipe r) {
 
 /// Lehké / dietní jídlo (podle štítku).
 bool _light(Recipe r) =>
+    _hasAny(r.category, ['dietn']) ||
     r.tags.any((t) => _hasAny(t, ['dietn', 'lehk', 'fit', 'nízkokalor']));
 
 /// Doporučí jeden recept podle části dne. Výběr je stálý po celou část

@@ -36,8 +36,10 @@ Recipe r(
 );
 
 void main() {
-  test('je přesně 11 skupin podle zadání', () {
+  test('je přesně 13 skupin podle zadání', () {
     expect(recipeGroups.map((g) => g.label), [
+      'Snídaně',
+      'Dietní jídla',
       'Hovězí maso',
       'Vepřové maso',
       'Drůbež a králík',
@@ -50,6 +52,48 @@ void main() {
       'Sladká jídla a dezerty',
       'Pečivo a těsta',
     ]);
+  });
+
+  test('snídaně a dietní jídla podle kategorie nebo štítku', () {
+    expect(groupOf(r('Ovesná kaše', category: 'Snídaně')).id, 'snidane');
+    expect(groupOf(r('Treska s mrkví', category: 'Dietní jídla')).id, 'dietni');
+    expect(
+      groupOf(
+        r(
+          'Omeleta',
+          category: 'Vaječná jídla',
+        ).copyWith(tags: const ['Snídaně']),
+      ).id,
+      'snidane',
+    );
+    expect(
+      groupOf(
+        r(
+          'Kuřecí prsa na plechu',
+          category: 'Drůbež a králík',
+        ).copyWith(tags: const ['Dietní']),
+      ).id,
+      'dietni',
+    );
+    // Záložní fotka se bere podle druhu jídla.
+    expect(
+      foodGroupOf(
+        r(
+          'Treska s mrkví',
+          category: 'Dietní jídla',
+        ).copyWith(tags: const ['Dietní']),
+      ).asset,
+      isNotNull,
+    );
+    expect(
+      groupOf(
+        r(
+          'Lívance',
+          category: 'Sladká jídla a dezerty',
+        ).copyWith(tags: const ['Sladká snídaně']),
+      ).id,
+      'sladka',
+    );
   });
 
   test('zařazení podle kategorie, názvu a surovin (skutečné recepty)', () {
