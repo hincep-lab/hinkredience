@@ -167,6 +167,34 @@ Recipe? _photoRecipe(List<Recipe> recipes) {
 }
 
 /// Fotografická karta skupiny receptů (Hovězí maso, Polévky…).
+/// Dlaždice skupiny bez fotky: teplý přechod a velká ikona.
+class _IconTile extends StatelessWidget {
+  const _IconTile({required this.group});
+
+  final RecipeGroup group;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.cardRaised, AppColors.accentTint],
+        ),
+      ),
+      child: Align(
+        alignment: const Alignment(0, -0.35),
+        child: ImageIcon(
+          AssetImage(group.iconAsset),
+          size: 64,
+          color: AppColors.copper.withValues(alpha: 0.55),
+        ),
+      ),
+    );
+  }
+}
+
 class GroupCard extends StatelessWidget {
   const GroupCard({
     super.key,
@@ -202,8 +230,10 @@ class GroupCard extends StatelessWidget {
             children: [
               if (photo != null)
                 RecipeCover(recipe: photo)
+              else if (group.asset case final asset?)
+                Image.asset(asset, fit: BoxFit.cover)
               else
-                Image.asset(group.asset, fit: BoxFit.cover),
+                _IconTile(group: group),
               const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -401,7 +431,10 @@ class RecipePhotoCard extends ConsumerWidget {
                 fit: StackFit.expand,
                 children: [
                   recipe.photos.isEmpty
-                      ? Image.asset(groupOf(recipe).asset, fit: BoxFit.cover)
+                      ? Image.asset(
+                          foodGroupOf(recipe).asset!,
+                          fit: BoxFit.cover,
+                        )
                       : RecipeCover(recipe: recipe),
                   Positioned(
                     top: 6,

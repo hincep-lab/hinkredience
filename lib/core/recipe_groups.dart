@@ -17,14 +17,16 @@ class RecipeGroup {
   final String label;
   final IconData icon;
 
-  /// Záložní fotografie, když ve skupině není recept s fotkou.
-  final String asset;
+  /// Záložní fotografie, když ve skupině není recept s fotkou. Snídaně a
+  /// dietní jídla vlastní nemají – dlaždice pak ukáže jen ikonu.
+  final String? asset;
 
-  /// Obrysová ikona podle předlohy (bílá, průhledné pozadí).
   String get iconAsset => 'assets/images/icons/$id.webp';
 }
 
 const recipeGroups = <RecipeGroup>[
+  RecipeGroup('snidane', 'Snídaně', Icons.free_breakfast_rounded, null),
+  RecipeGroup('dietni', 'Dietní jídla', Icons.spa_rounded, null),
   RecipeGroup(
     'hovezi',
     'Hovězí maso',
@@ -93,8 +95,10 @@ const recipeGroups = <RecipeGroup>[
   ),
 ];
 
-RecipeGroup recipeGroupById(String id) =>
-    recipeGroups.firstWhere((g) => g.id == id, orElse: () => recipeGroups[7]);
+RecipeGroup recipeGroupById(String id) => recipeGroups.firstWhere(
+  (g) => g.id == id,
+  orElse: () => recipeGroups.firstWhere((g) => g.id == 'bezmasa'),
+);
 
 bool _any(String text, List<String> words) => words.any(text.contains);
 
@@ -206,6 +210,21 @@ const _sides = ['priloh', 'salat', 'knedlik', 'kase bramb', 'hranolk'];
 /// přednost; obecné kategorie („Maso“, „Hlavní jídla“, „Zapékaná jídla“…)
 /// se upřesní podle názvu a surovin.
 RecipeGroup groupOf(Recipe recipe) {
+  // Snídaně a dietní jídla: podle kategorie, nebo štítku „Snídaně“/„Dietní“.
+  final category = foldText(recipe.category);
+  final tags = [for (final t in recipe.tags) foldText(t)];
+  if (category.contains('snidan') || tags.contains('snidane')) {
+    return recipeGroupById('snidane');
+  }
+  if (category.contains('dietn') || tags.contains('dietni')) {
+    return recipeGroupById('dietni');
+  }
+  return foodGroupOf(recipe);
+}
+
+/// Skupina podle druhu jídla (maso, ryby, polévky…), bez snídaní a
+/// dietních jídel – podle ní se vybírá záložní fotka receptu bez fotky.
+RecipeGroup foodGroupOf(Recipe recipe) {
   final category = foldText(recipe.category);
   final title = foldText(recipe.title);
   final ingredients = foldText(
