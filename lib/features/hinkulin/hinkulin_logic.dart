@@ -353,7 +353,7 @@ Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
 
 /// Úvod doporučení podle části dne.
 String recommendIntro(DateTime now) => switch (daySlotOf(now)) {
-  DaySlot.rano => 'K snídani bych dal:',
+  DaySlot.rano => 'Na ráno bych dal:',
   DaySlot.dopoledne || DaySlot.poledne => 'K obědu bych dal:',
   DaySlot.odpoledne => 'Ke kávě by se hodilo:',
   DaySlot.vecer => 'K večeři bych dal:',
