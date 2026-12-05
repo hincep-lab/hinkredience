@@ -537,7 +537,7 @@ void main() {
   });
 
   test('štítky: stejné bez diakritiky, starší „Na víc dní“ platí', () {
-    expect(occasionTags, hasLength(7));
+    expect(occasionTags, hasLength(9));
     expect(sameTag('Rychlá večeře', 'Rychlé jídlo'), isTrue);
     expect(sameTag('pro deti', 'Pro děti'), isTrue);
     expect(hasTag(r('Guláš', tags: ['Na víc dní']), 'Na více dní'), isTrue);
