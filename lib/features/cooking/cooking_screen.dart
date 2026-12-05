@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -65,11 +64,16 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
   bool _askedPermission = false;
   String? _heard;
 
+  late final Speaker _speaker;
+  late final VoiceInput _voiceInput;
+
   CookAlerts get _alerts => ref.read(cookAlertsProvider);
 
   @override
   void initState() {
     super.initState();
+    _speaker = ref.read(speakerProvider);
+    _voiceInput = ref.read(voiceInputProvider);
     _start();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
@@ -77,8 +81,8 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
-    ref.read(speakerProvider).stop();
-    ref.read(voiceInputProvider).stop();
+    _speaker.stop();
+    _voiceInput.stop();
     super.dispose();
   }
 
@@ -165,7 +169,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
         // ohlásilo naplánované oznámení.
         if (timer.justFinished(now)) unawaited(_alerts.ring(timer));
         if (_readAloud) {
-          ref.read(speakerProvider).say('Časovač doběhl. ${timer.label}');
+          _speaker.say('Časovač doběhl. ${timer.label}');
         }
         _autoAdvance(timer);
       }
@@ -232,12 +236,10 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
   void _readStep(Recipe recipe, int index) {
     if (recipe.steps.isEmpty) return;
     final step = recipe.steps[index];
-    ref
-        .read(speakerProvider)
-        .say(
-          'Krok ${index + 1}. ${step.instruction}'
-          '${step.temperatureC == null ? '' : ' Teplota ${formatQuantity(step.temperatureC!)} stupňů.'}',
-        );
+    _speaker.say(
+      'Krok ${index + 1}. ${step.instruction}'
+      '${step.temperatureC == null ? '' : ' Teplota ${formatQuantity(step.temperatureC!)} stupňů.'}',
+    );
   }
 
   // ------------------------------------------------------------ časovače
@@ -427,7 +429,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
       _listening = true;
       _heard = null;
     });
-    final ok = await ref.read(voiceInputProvider).listen((words) {
+    final ok = await _voiceInput.listen((words) {
       if (!mounted) return;
       setState(() {
         _listening = false;
@@ -580,7 +582,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                       if (_readAloud) {
                         _readStep(recipe, session.stepIndex);
                       } else {
-                        ref.read(speakerProvider).stop();
+                        _speaker.stop();
                       }
                     },
                   ),
@@ -663,8 +665,16 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
           ),
         Expanded(
           child: ListView(
+            key: ValueKey(index),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             children: [
+              Text(
+                'Dávka: ${yieldLabel(session.servings ?? recipe.servings, recipe.yieldUnit)}',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               if (index == 0) ...[
                 DiaryReminderCard(recipeId: recipe.id, large: true),
                 const SizedBox(height: 12),
@@ -709,33 +719,40 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                 ),
               ),
               if (step != null)
-                if (stepIngredients(step, recipe.ingredients) case final used
-                    when used.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final item in used)
-                        ActionChip(
-                          avatar: const Icon(Icons.scale_outlined, size: 18),
-                          label: Text(
-                            [
-                              item.name,
-                              item.amountLabel(
-                                fromServings: recipe.servings,
-                                toServings: session.servings ?? recipe.servings,
-                              ),
-                            ].where((t) => t.isNotEmpty).join(' · '),
-                            style: const TextStyle(fontSize: 17),
-                          ),
-                          onPressed: item.quantity == null
-                              ? null
-                              : () => _adjustTo(recipe, item),
+                for (final group in cookingGroups(step, recipe.ingredients))
+                  if (group.items.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    if (group.title != null)
+                      Text(
+                        group.title!,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600,
                         ),
-                    ],
-                  ),
-                ],
+                      ),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final item in group.items)
+                          ActionChip(
+                            avatar: const Icon(Icons.scale_outlined, size: 18),
+                            label: Text(
+                              cookingIngredientLabel(
+                                item,
+                                group.text,
+                                recipe.servings,
+                                session.servings ?? recipe.servings,
+                              ),
+                              style: const TextStyle(fontSize: 17),
+                            ),
+                            onPressed: item.quantity == null
+                                ? null
+                                : () => _adjustTo(recipe, item),
+                          ),
+                      ],
+                    ),
+                  ],
               const SizedBox(height: 16),
               Wrap(
                 spacing: 10,

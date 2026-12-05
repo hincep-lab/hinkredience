@@ -115,17 +115,27 @@ List<StepIngredientRef> ingredientRefsFor(
 /// Suroviny zmíněné v textu kroku (podle kmene slova, aby to fungovalo
 /// i se skloňováním: „cibuli“ ↔ „Cibule“, „smetanou“ ↔ „Smetana 31 %“).
 List<Ingredient> ingredientsInStep(RecipeStep step, List<Ingredient> all) {
-  final text = ' ${foldText(step.instruction)} ';
-  final words = RegExp(r'[a-z]+').allMatches(text).map((m) => m.group(0)!);
-  final textStems = {
-    for (final w in words)
-      if (w.length >= 4) _stem(w),
-  };
+  final keys = _words(step.instruction).map(_stem).toSet();
+  if (keys.contains('zloutek') || keys.contains('bilek')) keys.add('vejce');
   return [
     for (final item in all)
-      if (_stems(item.name).any(textStems.contains)) item,
+      if (_stems(item.name).any(keys.contains)) item,
   ];
 }
+
+Iterable<String> _words(String text) =>
+    RegExp(r'[a-z]+').allMatches(foldText(text)).map((m) => m[0]!);
+
+final _forms = <String, RegExp>{
+  'sul': RegExp(r'^(sul|sol(i|i?m|emi)?)$'),
+  'cukr': RegExp(r'^cukr(u|em|y|ech|um)?$'),
+  'mleko': RegExp(r'^mlek(o|a|u|em)$'),
+  'maslo': RegExp(r'^masl(o|a|u|em)$'),
+  'vejce': RegExp(r'^(vejc(e|i|em|im|ich)?|vajec|vajick(a|o|em|u|y))$'),
+  'zloutek': RegExp(r'^(zloutek|zloutk(y|u|em|um|ach)?)$'),
+  'bilek': RegExp(r'^(bilek|bilk(y|u|em|um|ach)?)$'),
+  'olej': RegExp(r'^(olej(e|i|em)?|naolejovan[a-z]*)$'),
+};
 
 const _skip = {
   'hladka',
@@ -151,25 +161,103 @@ const _skip = {
   'kosti',
   'podle',
   'chuti',
-  'olej',
-  'oleje',
 };
 
 Set<String> _stems(String name) {
-  final words = RegExp(r'[a-z]+')
-      .allMatches(foldText(name))
-      .map((m) => m.group(0)!)
-      .where((w) => w.length >= 4 && !_skip.contains(w))
-      .toList();
-  // Když jsou všechna slova „obecná“ (např. „Kuřecí stehna“), vezmeme je.
-  final source = words.isNotEmpty
-      ? words
-      : RegExp(r'[a-z]+')
-            .allMatches(foldText(name))
-            .map((m) => m.group(0)!)
-            .where((w) => w.length >= 4);
-  return {for (final w in source) _stem(w)};
+  final words = _words(name).where((w) => w.length >= 4 || w == 'sul');
+  final specific = words.where((w) => !_skip.contains(w));
+  return (specific.isEmpty ? words : specific).map(_stem).toSet();
 }
 
-/// Kmen slova: prvních 5 písmen (u kratších 4) – stačí na české koncovky.
-String _stem(String word) => word.substring(0, word.length >= 6 ? 5 : 4);
+String _stem(String word) {
+  for (final form in _forms.entries) {
+    if (form.value.hasMatch(word)) return form.key;
+  }
+  return word.length < 4 ? word : word.substring(0, word.length >= 6 ? 5 : 4);
+}
+
+typedef CookingGroup = ({String? title, List<Ingredient> items, String text});
+
+List<CookingGroup> cookingGroups(RecipeStep step, List<Ingredient> all) {
+  if (step.ingredientRefs?.isEmpty == true) return [];
+  final assigned = resolveIngredientRefs(step.ingredientRefs ?? [], all);
+  final inferred = ingredientsInStep(step, all);
+  final used = [
+    ...assigned,
+    for (final item in inferred)
+      if (!assigned.any((a) => foldText(a.name) == foldText(item.name))) item,
+  ];
+  final text = step.instruction;
+  final bowl = RegExp(r'\b(?:v|ve|do) (?:druhe|jine|dalsi) mis(?:e|ce|y|ky)\b')
+      .firstMatch(foldText(text));
+  if (bowl != null) {
+    final first = text.substring(0, bowl.start);
+    final second = text.substring(bowl.start);
+    List<Ingredient> mentioned(String part) =>
+        ingredientsInStep(RecipeStep(id: step.id, instruction: part), used);
+    final left = mentioned(first);
+    final right = mentioned(second);
+    if (!left.any(right.contains) &&
+        left.length + right.length == used.length) {
+      final leftTitle = _bowlTitle(left);
+      final rightTitle = _bowlTitle(right);
+      if (leftTitle != null && rightTitle != null && leftTitle != rightTitle) {
+        return [
+          (title: leftTitle, items: left, text: first),
+          (title: rightTitle, items: right, text: second),
+        ];
+      }
+    }
+  }
+  return [(title: null, items: used, text: text)];
+}
+
+String? _bowlTitle(List<Ingredient> items) {
+  const wet = {
+    'vejce',
+    'mleko',
+    'maslo',
+    'olej',
+    'bilek',
+    'zloutek',
+    'voda',
+    'smeta',
+  };
+  const dry = {'mouk', 'cukr', 'sul', 'prase', 'kakao', 'skrob'};
+  final keys = items.map((i) => _stems(i.name));
+  if (keys.any((words) => words.any(wet.contains))) return 'Mokrá část';
+  if (items.isNotEmpty && keys.every((words) => words.any(dry.contains))) {
+    return 'Suchá část';
+  }
+  return null;
+}
+
+String cookingIngredientLabel(
+  Ingredient item,
+  String instruction,
+  double fromServings,
+  double toServings,
+) {
+  if (_stems(item.name).contains('vejce')) {
+    final keys = _words(instruction).map(_stem).toSet();
+    final parts = [
+      if (keys.contains('zloutek')) 'žloutky',
+      if (keys.contains('bilek')) 'bílky',
+    ];
+    if (parts.isNotEmpty) {
+      return [
+        'Vejce',
+        item.amountLabel(
+          fromServings: fromServings,
+          toServings: toServings,
+          separatedEggs: true,
+        ),
+        '${parts.join(' a ')} z těchto vajec',
+      ].where((s) => s.isNotEmpty).join(' · ');
+    }
+  }
+  return [
+    item.nameLabel(fromServings: fromServings, toServings: toServings),
+    item.amountLabel(fromServings: fromServings, toServings: toServings),
+  ].where((s) => s.isNotEmpty).join(' · ');
+}

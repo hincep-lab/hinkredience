@@ -37,14 +37,18 @@ class Ingredient {
 
   /// Množství s jednotkou přepočtené na jiný počet porcí, např. „1,2 kg“,
   /// „1 ½ lžíce“ nebo „3 ks“. Zaokrouhluje se tak, aby šlo množství odměřit;
-  /// vejce vycházejí na celé kusy.
-  String amountLabel({double fromServings = 1, double toServings = 1}) =>
-      formatAmount(
-        quantity,
-        unit,
-        factor: scaleFactor(fromServings, toServings),
-        name: name,
-      );
+  /// vejce se při změně dávky zaokrouhlují na poloviny.
+  String amountLabel({
+    double fromServings = 1,
+    double toServings = 1,
+    bool separatedEggs = false,
+  }) => formatAmount(
+    quantity,
+    unit,
+    factor: scaleFactor(fromServings, toServings),
+    name: name,
+    separatedEggs: separatedEggs,
+  );
 
   /// Poznámka s přepočtenými rozsahy, např. „nebo 2–3 lžíce“ → „nebo 4–6 lžíce“.
   String noteLabel({double fromServings = 1, double toServings = 1}) =>

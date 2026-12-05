@@ -249,6 +249,7 @@ String formatAmount(
   String unit, {
   double factor = 1,
   String name = '',
+  bool separatedEggs = false,
 }) {
   if (quantity == null || quantity <= 0) return unit.trim();
   final kind = unitKind(unit);
@@ -274,7 +275,9 @@ String formatAmount(
     case UnitKind.measure:
       return _withUnit(formatFraction(value), unit);
     case UnitKind.count:
-      if (isEggLike(name, unit)) return _formatEggs(value, unit, name);
+      if (isEggLike(name, unit)) {
+        return _formatEggs(value, unit, name, separatedEggs);
+      }
       return _withUnit(formatFraction(value, halvesOnly: true), unit);
     case UnitKind.other:
       final rounded = value < 10
@@ -286,14 +289,15 @@ String formatAmount(
 
 /// Vejce se přepočítávají po polovinách: 3 vejce × 1,5 = „4 ½ ks (4 celá
 /// + ½ rozšlehaného)“. Polovina se nikdy potichu nezaokrouhlí na celé vejce.
-String _formatEggs(double value, String unit, String name) {
+String _formatEggs(double value, String unit, String name, bool separatedEggs) {
   final halves = (value * 2).round() / 2;
   final shown = halves < 0.5 ? 0.5 : halves;
   final whole = shown.floor();
   final hasHalf = shown - whole > 0.25;
   final notes = <String>[
-    if (hasHalf && whole == 0) 'rozšlehejte 1 a použijte polovinu',
-    if (hasHalf && whole > 0)
+    if (hasHalf && !separatedEggs && whole == 0)
+      'rozšlehejte 1 a použijte polovinu',
+    if (hasHalf && !separatedEggs && whole > 0)
       '$whole ${_wholeWord(whole, '$name $unit')} + ½ rozšlehaného',
     if ((value - shown).abs() / value > 0.1)
       'přesně ${formatNumber(value, decimals: 1)}',
