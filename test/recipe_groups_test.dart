@@ -36,10 +36,11 @@ Recipe r(
 );
 
 void main() {
-  test('je přesně 13 skupin podle zadání', () {
+  test('je přesně 14 skupin podle zadání', () {
     expect(recipeGroups.map((g) => g.label), [
       'Snídaně',
       'Dietní jídla',
+      'Lahůdky',
       'Hovězí maso',
       'Vepřové maso',
       'Drůbež a králík',
@@ -52,6 +53,20 @@ void main() {
       'Sladká jídla a dezerty',
       'Pečivo a těsta',
     ]);
+  });
+
+  test('lahůdky: kategorie má přednost, štítek přidá další skupinu', () {
+    final pomazanka = r(
+      'Vaječná pomazánka',
+      category: 'Lahůdky',
+    ).copyWith(tags: const ['Snídaně']);
+    expect(groupOf(pomazanka).id, 'lahudky');
+    expect(groupIdsOf(pomazanka), {'lahudky', 'snidane'});
+    expect(groupOf(r('Pochoutkový salát', category: 'Lahůdky')).id, 'lahudky');
+    final counts = groupCounts([pomazanka]);
+    expect(counts['lahudky'], 1);
+    expect(counts['snidane'], 1);
+    expect(RecipeFilters(groups: const {'snidane'}).matches(pomazanka), isTrue);
   });
 
   test('snídaně a dietní jídla podle kategorie nebo štítku', () {

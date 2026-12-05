@@ -52,7 +52,7 @@ List<Recipe> filterRecipes(
     for (final recipe in recipes)
       if ((filter != RecipeFilter.favorites || recipe.isFavorite) &&
           (category == null || recipe.category == category) &&
-          (group == null || groupOf(recipe).id == group) &&
+          (group == null || groupIdsOf(recipe).contains(group)) &&
           (tag == null || hasTag(recipe, tag)) &&
           recipe.matches(query))
         recipe,

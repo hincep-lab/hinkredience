@@ -187,7 +187,7 @@ void main() {
     expect(find.text('Hovězí maso'), findsOneWidget);
     expect(find.text('Polévky'), findsOneWidget);
     expect(find.text('1 recept'), findsNWidgets(3));
-    expect(find.text('0 receptů'), findsNWidgets(10));
+    expect(find.text('0 receptů'), findsNWidgets(11));
 
     await tester.dragUntilVisible(
       find.text('Oblíbené recepty'),
