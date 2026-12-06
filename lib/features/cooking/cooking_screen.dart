@@ -229,13 +229,19 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
     }
   }
 
+  /// Text kroku s množstvím přepočítaným na zvolený počet porcí.
+  String _instruction(Recipe recipe, RecipeStep step) => scaleAmountsInText(
+    step.instruction,
+    scaleFactor(recipe.servings, _session?.servings ?? recipe.servings),
+  );
+
   void _readStep(Recipe recipe, int index) {
     if (recipe.steps.isEmpty) return;
     final step = recipe.steps[index];
     ref
         .read(speakerProvider)
         .say(
-          'Krok ${index + 1}. ${step.instruction}'
+          'Krok ${index + 1}. ${_instruction(recipe, step)}'
           '${step.temperatureC == null ? '' : ' Teplota ${formatQuantity(step.temperatureC!)} stupňů.'}',
         );
   }
@@ -701,7 +707,9 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
               ),
               const SizedBox(height: 14),
               Text(
-                step?.instruction ?? 'Postup doplníte v úpravě receptu. Vaření můžete i tak zapsat do deníku.',
+                step == null
+                    ? 'Postup doplníte v úpravě receptu. Vaření můžete i tak zapsat do deníku.'
+                    : _instruction(recipe, step),
                 style: const TextStyle(
                   fontSize: 26,
                   height: 1.4,

@@ -1713,7 +1713,11 @@ class _StepsTab extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          recipe.steps[i].instruction,
+                          // Množství v textu kroku podle zvolených porcí.
+                          scaleAmountsInText(
+                            recipe.steps[i].instruction,
+                            scaleFactor(recipe.servings, servings),
+                          ),
                           style: TextStyle(
                             fontSize: 15.5,
                             height: 1.45,
