@@ -545,3 +545,77 @@ String yieldLabel(double amount, String unit) {
   if (amount != amount.roundToDouble()) return '$number porce';
   return '$number porcí';
 }
+
+final _singleAmountPattern = RegExp(
+  r'(?<![\d.,–—-])(\d+(?:[.,]\d+)?)(\s*)([A-Za-zÀ-žº°%.]+)',
+);
+
+/// Přepočítá množství v textu postupu podle počtu porcí: „s 3 g soli“,
+/// „na 15 ml oleje“, „2–3 lžíce“, „6 vajec“. Mění jen čísla s jednotkou
+/// množství (g, ml, lžíce, ks, stroužky…); časy, teploty, rozměry a
+/// procenta („10 minut“, „200 °C“, „2 cm“, „30 %“) zůstávají.
+String scaleAmountsInText(String text, double factor) {
+  if ((factor - 1).abs() < 1e-9 || text.isEmpty) return text;
+  final ranged = scaleRangesInText(text, factor, requireUnit: true);
+  // Úseky, které už rozsahy přepočítaly, se podruhé nepřepočítávají.
+  final skip = [
+    for (final m in _rangePattern.allMatches(ranged)) (m.start, m.end),
+  ];
+  return ranged.replaceAllMapped(_singleAmountPattern, (match) {
+    if (skip.any((s) => match.start >= s.$1 && match.start < s.$2)) {
+      return match.group(0)!;
+    }
+    var word = match.group(3)!;
+    var tail = '';
+    if (word.endsWith('.') && !RegExp(r'^(čl|pl|ks)\.$').hasMatch(word)) {
+      tail = '.';
+      word = word.substring(0, word.length - 1);
+    }
+    if (word.isEmpty || _isFixedDimension(word)) return match.group(0)!;
+    final kind = unitKind(word);
+    if (kind == UnitKind.other) return match.group(0)!;
+    final value = _parseNumber(match.group(1)!);
+    final label = formatAmount(value, word, factor: factor, name: word);
+    return '${_inflectCount(label, word)}$tail';
+  });
+}
+
+/// Tvary 1 / 2–4 / 5+ u běžných slov v postupech (jen 1. a 2. pád, jiné
+/// pády jako „lžící“ se nechávají).
+const _countForms = [
+  ['stroužek', 'stroužky', 'stroužků'],
+  ['plátek', 'plátky', 'plátků'],
+  ['vejce', 'vejce', 'vajec'],
+  ['lžíce', 'lžíce', 'lžic'],
+  ['lžička', 'lžičky', 'lžiček'],
+  ['kus', 'kusy', 'kusů'],
+  ['list', 'listy', 'listů'],
+  ['kulička', 'kuličky', 'kuliček'],
+  ['špetka', 'špetky', 'špetek'],
+  ['hrnek', 'hrnky', 'hrnků'],
+  ['žloutek', 'žloutky', 'žloutků'],
+  ['bílek', 'bílky', 'bílků'],
+  ['snítka', 'snítky', 'snítek'],
+];
+
+String _inflectCount(String label, String word) {
+  final forms = _countForms.firstWhere(
+    (f) => f.contains(word.toLowerCase()),
+    orElse: () => const [],
+  );
+  if (forms.isEmpty || !label.endsWith(' $word')) return label;
+  final number = label.substring(0, label.length - word.length - 1);
+  final n = double.tryParse(number.replaceAll(',', '.'));
+  // Zlomky a desetinná čísla („1/2“, „1,5“) mají 2. pád jednotného čísla –
+  // ten se tu neřeší, tvar zůstane.
+  if (n == null || n != n.roundToDouble()) return label;
+  final form = n == 1
+      ? forms[0]
+      : n >= 2 && n <= 4
+      ? forms[1]
+      : forms[2];
+  final cased = word[0] == word[0].toUpperCase()
+      ? form[0].toUpperCase() + form.substring(1)
+      : form;
+  return '$number $cased';
+}

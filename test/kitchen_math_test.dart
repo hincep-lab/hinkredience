@@ -4,6 +4,56 @@ import 'package:hinkredience/data/recipe.dart';
 import 'package:hinkredience/core/ratios.dart';
 
 void main() {
+  group('množství v postupu podle porcí', () {
+    test('přepočítá gramy, mililitry, lžíce i kusy', () {
+      expect(
+        scaleAmountsInText('Kuskus zalij vodou s 3 g soli.', 2),
+        'Kuskus zalij vodou s 6 g soli.',
+      );
+      expect(
+        scaleAmountsInText('Na 15 ml oleje opékej kuře 5–6 minut.', 2),
+        'Na 30 ml oleje opékej kuře 5–6 minut.',
+      );
+      expect(scaleAmountsInText('Přidej 2–3 lžíce mouky.', 2), contains('4–6'));
+      expect(
+        scaleAmountsInText('Smíchej 500 g masa.', 3),
+        'Smíchej 1,5 kg masa.',
+      );
+      expect(
+        scaleAmountsInText('Přidej 2 stroužky česneku.', 0.5),
+        'Přidej 1 stroužek česneku.',
+      );
+    });
+
+    test('skloňuje počty u běžných slov', () {
+      expect(
+        scaleAmountsInText('Na 6 plátků chleba.', 0.5),
+        'Na 3 plátky chleba.',
+      );
+      expect(
+        scaleAmountsInText('Rozšlehej 6 vajec.', 0.5),
+        'Rozšlehej 3 vejce.',
+      );
+      // Jiný pád („lžící“) zůstává.
+      expect(
+        scaleAmountsInText('Smíchej s 1 lžící oleje.', 2),
+        'Smíchej s 2 lžící oleje.',
+      );
+    });
+
+    test('časy, teploty, rozměry a procenta nechá být', () {
+      const text =
+          'Peč 25 minut na 200 °C, maso nakrájej na kostky 2 cm, smetana 33 %.';
+      expect(scaleAmountsInText(text, 2), text);
+      expect(scaleAmountsInText('Vař 10–12 minut.', 2), 'Vař 10–12 minut.');
+      expect(scaleAmountsInText('Rozděl na 3 části.', 2), 'Rozděl na 3 části.');
+    });
+
+    test('beze změny porcí text nemění', () {
+      expect(scaleAmountsInText('s 3 g soli', 1), 's 3 g soli');
+    });
+  });
+
   group('nepřepočítané množství', () {
     test('zobrazí se přesně, jak bylo zadané', () {
       expect(formatAmount(800, 'g'), '800 g');
