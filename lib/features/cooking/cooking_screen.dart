@@ -404,6 +404,59 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
     }
   }
 
+  Future<void> _editNextTime() async {
+    final session = _session;
+    if (session == null) return;
+    var draft = session.toImprove;
+    final value = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Příště jinak'),
+        content: SingleChildScrollView(
+          child: TextFormField(
+            initialValue: draft,
+            autofocus: true,
+            minLines: 2,
+            maxLines: 5,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(
+              labelText: 'Co příště změnit',
+              hintText: 'Např. míň cukru, péct o 5 minut déle',
+              helperText: 'Po dokončení se připomene při dalším vaření.',
+              helperMaxLines: 2,
+            ),
+            onChanged: (value) => draft = value,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Zrušit'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, draft.trim()),
+            child: const Text('Uložit poznámku'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || value == null || _session?.id != session.id) return;
+    final previous = _session!.toImprove;
+    if (value == previous) return;
+    try {
+      await _update((current) => current.copyWith(toImprove: value));
+    } catch (_) {
+      if (!mounted) return;
+      final current = _session;
+      if (current != null &&
+          current.id == session.id &&
+          current.toImprove == value) {
+        setState(() => _session = current.copyWith(toImprove: previous));
+      }
+      showMessage(context, 'Poznámku se nepodařilo uložit.');
+    }
+  }
+
   Future<void> _finish() async {
     final session = _session;
     if (session == null) return;
@@ -688,32 +741,55 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                       ),
                     ),
                   ),
-                  Icon(
-                    paused
-                        ? Icons.pause_circle_outline_rounded
-                        : Icons.timer_outlined,
-                    size: 18,
-                    color: AppColors.textSecondary,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '${paused ? 'Pozastaveno · ' : ''}${formatCountdown(session.elapsedSeconds(now))}',
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 16,
+                  const SizedBox(width: 8),
+                  Flexible(
+                    flex: 2,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          paused
+                              ? Icons.pause_circle_outline_rounded
+                              : Icons.timer_outlined,
+                          size: 18,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            '${paused ? 'Pozastaveno · ' : ''}${formatCountdown(session.elapsedSeconds(now))}',
+                            textAlign: TextAlign.end,
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 16,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
-              if (steps.isNotEmpty)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: TextButton.icon(
-                    onPressed: () => _showSteps(recipe),
-                    icon: const Icon(Icons.view_list_outlined),
-                    label: const Text('Přehled kroků'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (steps.isNotEmpty)
+                    TextButton.icon(
+                      onPressed: () => _showSteps(recipe),
+                      icon: const Icon(Icons.view_list_outlined),
+                      label: const Text('Přehled kroků'),
+                    ),
+                  TextButton.icon(
+                    onPressed: _editNextTime,
+                    icon: Icon(
+                      session.toImprove.isEmpty
+                          ? Icons.edit_note_rounded
+                          : Icons.sticky_note_2_outlined,
+                    ),
+                    label: const Text('Příště jinak'),
                   ),
-                ),
+                ],
+              ),
               const SizedBox(height: 8),
               Text(
                 step == null

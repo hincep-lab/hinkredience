@@ -177,6 +177,19 @@ class _DiaryEntryScreenState extends ConsumerState<DiaryEntryScreen> {
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 16),
+                TextField(
+                  controller: _toImprove,
+                  maxLines: null,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    labelText: 'Příště jinak',
+                    hintText: 'Např. míň cukru, péct o 5 minut déle',
+                    helperText:
+                        'Připomene se při dalším vaření tohoto receptu.',
+                    helperMaxLines: 2,
+                  ),
+                ),
+                const SizedBox(height: 16),
                 const Text('Hodnocení'),
                 const SizedBox(height: 4),
                 StarRating(
@@ -215,15 +228,6 @@ class _DiaryEntryScreenState extends ConsumerState<DiaryEntryScreen> {
                   maxLines: null,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(labelText: 'Co se povedlo'),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _toImprove,
-                  maxLines: null,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(
-                    labelText: 'Co příště zlepšit',
-                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
