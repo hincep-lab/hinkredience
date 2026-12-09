@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' show FontFeature;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,6 +21,7 @@ import '../../data/recipe.dart';
 import '../hinkulin/hinkulin_widgets.dart';
 import '../recipes/personal_cards.dart';
 import 'actual_amount.dart';
+import 'cooking_overview.dart';
 
 /// mm:ss nebo h:mm:ss.
 String formatCountdown(int seconds) {
@@ -65,11 +65,16 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
   bool _askedPermission = false;
   String? _heard;
 
+  late final Speaker _speaker;
+  late final VoiceInput _voiceInput;
+
   CookAlerts get _alerts => ref.read(cookAlertsProvider);
 
   @override
   void initState() {
     super.initState();
+    _speaker = ref.read(speakerProvider);
+    _voiceInput = ref.read(voiceInputProvider);
     _start();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) => _tick());
   }
@@ -77,8 +82,8 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
   @override
   void dispose() {
     _ticker?.cancel();
-    ref.read(speakerProvider).stop();
-    ref.read(voiceInputProvider).stop();
+    unawaited(_speaker.stop());
+    unawaited(_voiceInput.stop());
     super.dispose();
   }
 
@@ -175,10 +180,19 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
 
   /// Po doběhnutí časovače aktuálního kroku přejde aplikace sama na další.
   Future<void> _autoAdvance(CookTimer timer) async {
-    final session = _session;
+    final original = _session;
+    if (original == null || timer.stepIndex != original.stepIndex) return;
     final recipe = await _recipe();
-    if (session == null || recipe == null || !mounted) return;
-    if (timer.stepIndex == null || timer.stepIndex != session.stepIndex) return;
+    if (recipe == null || !mounted) return;
+    final session = _session;
+    // Uživatel mohl během čekání přejít jinam, nebo ho posunul jiný časovač.
+    if (session == null ||
+        session.id != original.id ||
+        session.stepIndex != original.stepIndex ||
+        session.status != SessionStatus.inProgress ||
+        !session.timers.any((item) => item.id == timer.id)) {
+      return;
+    }
     if (session.stepIndex >= recipe.steps.length - 1) return;
     _goTo(session.stepIndex + 1, recipe);
     if (mounted) {
@@ -237,11 +251,12 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
 
   void _readStep(Recipe recipe, int index) {
     if (recipe.steps.isEmpty) return;
-    final step = recipe.steps[index];
+    final safeIndex = index.clamp(0, recipe.steps.length - 1);
+    final step = recipe.steps[safeIndex];
     ref
         .read(speakerProvider)
         .say(
-          'Krok ${index + 1}. ${_instruction(recipe, step)}'
+          'Krok ${safeIndex + 1}. ${_instruction(recipe, step)}'
           '${step.temperatureC == null ? '' : ' Teplota ${formatQuantity(step.temperatureC!)} stupňů.'}',
         );
   }
@@ -486,74 +501,58 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
     }
   }
 
-  void _showIngredients(Recipe recipe) {
-    final servings = _session?.servings ?? recipe.servings;
-    showModalBottomSheet<void>(
+  Future<void> _setServings(double servings) async {
+    final prior = _session;
+    if (prior == null) return;
+    try {
+      await _update((current) => current.copyWith(servings: servings));
+    } catch (_) {
+      if (mounted &&
+          _session?.id == prior.id &&
+          _session?.servings == servings) {
+        setState(() => _session = _session!.copyWith(servings: prior.servings));
+      }
+      rethrow;
+    }
+  }
+
+  Future<void> _showIngredients(Recipe recipe) async {
+    final session = _session;
+    if (session == null) return;
+    final prefs = ref.read(sharedPreferencesProvider);
+    final item = await showModalBottomSheet<Ingredient>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(context).size.height * 0.75,
-          ),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            children: [
-              Text(
-                'Suroviny (${yieldLabel(servings, recipe.yieldUnit)})',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const Text(
-                'Nevážíte předem? Klepněte na surovinu a zadejte, kolik jí '
-                'máte – ostatní se přepočítá.',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              const SizedBox(height: 8),
-              for (final item in recipe.ingredients)
-                InkWell(
-                  onTap: item.quantity == null
-                      ? null
-                      : () {
-                          Navigator.of(context).pop();
-                          _adjustTo(recipe, item);
-                        },
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            item.nameLabel(
-                              fromServings: recipe.servings,
-                              toServings: servings,
-                            ),
-                            style: const TextStyle(fontSize: 19),
-                          ),
-                        ),
-                        Text(
-                          item.amountLabel(
-                            fromServings: recipe.servings,
-                            toServings: servings,
-                          ),
-                          style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.copperGold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 12),
-              RatioList(recipe: recipe),
-            ],
-          ),
-        ),
+      showDragHandle: true,
+      builder: (context) => CookingPrepSheet(
+        recipe: recipe,
+        servings: session.servings ?? recipe.servings,
+        sessionId: session.id,
+        preferences: prefs,
+        onAdjust: (item) => Navigator.of(context).pop(item),
+        onServingsChanged: _setServings,
       ),
     );
+    if (!mounted || item == null || _session?.id != session.id) return;
+    await _adjustTo(recipe, item);
+  }
+
+  Future<void> _showSteps(Recipe recipe) async {
+    final session = _session;
+    if (session == null || recipe.steps.isEmpty) return;
+    final index = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => CookingStepsSheet(
+        recipe: recipe,
+        servings: session.servings ?? recipe.servings,
+        currentIndex: session.stepIndex.clamp(0, recipe.steps.length - 1),
+        onSelect: (index) => Navigator.of(context).pop(index),
+      ),
+    );
+    if (!mounted || index == null || _session?.id != session.id) return;
+    if (index != _session?.stepIndex) _goTo(index, recipe);
   }
 
   // ------------------------------------------------------------- vzhled
@@ -591,7 +590,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                     },
                   ),
                   IconButton(
-                    tooltip: 'Suroviny',
+                    tooltip: 'Příprava surovin',
                     icon: const Icon(Icons.format_list_bulleted_rounded),
                     onPressed: () => _showIngredients(recipe),
                   ),
@@ -669,6 +668,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
           ),
         Expanded(
           child: ListView(
+            key: ValueKey((recipe.id, index)),
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
             children: [
               if (index == 0) ...[
@@ -705,7 +705,16 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                   ),
                 ],
               ),
-              const SizedBox(height: 14),
+              if (steps.isNotEmpty)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: () => _showSteps(recipe),
+                    icon: const Icon(Icons.view_list_outlined),
+                    label: const Text('Přehled kroků'),
+                  ),
+                ),
+              const SizedBox(height: 8),
               Text(
                 step == null
                     ? 'Postup doplníte v úpravě receptu. Vaření můžete i tak zapsat do deníku.'
@@ -728,13 +737,11 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                         ActionChip(
                           avatar: const Icon(Icons.scale_outlined, size: 18),
                           label: Text(
-                            [
-                              item.name,
-                              item.amountLabel(
-                                fromServings: recipe.servings,
-                                toServings: session.servings ?? recipe.servings,
-                              ),
-                            ].where((t) => t.isNotEmpty).join(' · '),
+                            cookingIngredientLabel(
+                              item,
+                              from: recipe.servings,
+                              to: session.servings ?? recipe.servings,
+                            ),
                             style: const TextStyle(fontSize: 17),
                           ),
                           onPressed: item.quantity == null
