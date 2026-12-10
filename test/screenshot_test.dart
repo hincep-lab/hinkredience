@@ -335,7 +335,7 @@ void main() {
       dpr: 2,
       location: Routes.recipe('id0'),
     );
-    expect(find.text('Začít vařit'), findsOneWidget);
+    expect(find.byKey(const Key('start-cooking')), findsOneWidget);
   });
 
   testWidgets('snímek: detail receptu – postup (iPhone 13 mini)', (

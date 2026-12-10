@@ -669,6 +669,64 @@ void main() {
     expect(find.text('3 h'), findsOneWidget);
   });
 
+  testWidgets('detail ukáže plech, seskupí suroviny a drží tlačítko dole', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      location: Routes.recipe('recipe-1'),
+      recipes: [
+        sampleRecipe().copyWith(
+          title: 'Zkušební řezy',
+          servings: 24,
+          yieldUnit: 'ks',
+          equipment: const ['Plech 42 × 32 cm', 'Trouba'],
+          ingredients: const [
+            Ingredient(
+              id: 'i1',
+              name: 'Vejce',
+              quantity: 6,
+              unit: 'ks',
+              note: 'Korpus',
+            ),
+            Ingredient(
+              id: 'i2',
+              name: 'Mouka',
+              quantity: 130,
+              unit: 'g',
+              note: 'Korpus',
+            ),
+            Ingredient(
+              id: 'i3',
+              name: 'Tvaroh',
+              quantity: 750,
+              unit: 'g',
+              note: 'Krém; pokojová teplota.',
+            ),
+          ],
+        ),
+      ],
+    );
+    expect(find.text('Plech 42 × 32 cm').hitTestable(), findsOneWidget);
+    expect(find.text('24 ks').hitTestable(), findsOneWidget);
+    expect(find.text('Korpus'), findsOneWidget);
+    expect(find.text('Krém'), findsOneWidget);
+    expect(find.text('pokojová teplota.'), findsOneWidget);
+    final cook = find.byKey(const Key('start-cooking'));
+    final y = tester.getCenter(cook).dy;
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -320),
+    );
+    await tester.pumpAndSettle();
+    expect(cook.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(cook).dy, y);
+    await tester.tap(cook);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(CookingScreen), findsOneWidget);
+  });
+
   testWidgets('detail přepíná varianty výnosu: 4 porce ↔ 1 l', (tester) async {
     await pumpApp(
       tester,
@@ -689,8 +747,7 @@ void main() {
     expect(find.text('2,5 kg'), findsOneWidget);
     expect(find.text('250 ml'), findsOneWidget);
 
-    // Zpět na porce: stejné množství = 5 porcí. (První „4 porce“ je
-    // v přehledu pod názvem, přepínač varianty je pod ním.)
+    // Zpět na porce: stejné množství = 5 porcí.
     await tester.tap(find.text('4 porce').last);
     await tester.pumpAndSettle();
     expect(find.text('Suroviny (5 porcí)'), findsOneWidget);
