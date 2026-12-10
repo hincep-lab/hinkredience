@@ -11,6 +11,7 @@ import '../../data/ai_models.dart';
 import '../../data/recipe.dart';
 import '../ai/ai_common.dart';
 import '../ai/draft_review_screen.dart';
+import '../more/friday_shortcut.dart';
 import 'hinkulin_logic.dart';
 import 'hinkulin_settings.dart';
 import 'hinkulin_voice.dart';
@@ -339,6 +340,24 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     setState(() => _recommended = recipe);
   }
 
+  void _halfRecipe(Recipe recipe) {
+    final half = recipe.servings / 2;
+    final lines = [
+      for (final item in recipe.ingredients)
+        if (item.quantity != null)
+          '${item.nameLabel(fromServings: recipe.servings, toServings: half)}: '
+              '${item.amountLabel(fromServings: recipe.servings, toServings: half)}',
+    ];
+    if (lines.isEmpty) return;
+    _say(
+      [
+        'Polovina původního receptu „${recipe.title}“:',
+        ...lines,
+        'Rozměr plechu, teplotu ani čas pečení nepřepočítávám.',
+      ].join('\n'),
+    );
+  }
+
   Recipe? _recommended;
 
   @override
@@ -400,6 +419,16 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                             color: AppColors.textSecondary,
                           ),
                         ),
+                        if (bottom == 0)
+                          TextButton.icon(
+                            key: const Key('hinkulin-open-friday'),
+                            onPressed: () => openFridayChat(context, ref),
+                            icon: const Icon(
+                              Icons.open_in_new_rounded,
+                              size: 15,
+                            ),
+                            label: const Text('Otevřít Friday'),
+                          ),
                       ],
                     ),
                   ),
@@ -412,6 +441,20 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                 controller: _scroll,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: [
+                  if (widget.recipe case final recipe?
+                      when recipe.servings > 0 &&
+                          recipe.ingredients.any(
+                            (item) => item.quantity != null,
+                          ))
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: ActionChip(
+                        key: const Key('hinkulin-half-recipe'),
+                        avatar: const Icon(Icons.scale_outlined, size: 16),
+                        label: const Text('Půl receptu'),
+                        onPressed: () => _halfRecipe(recipe),
+                      ),
+                    ),
                   for (final m in _messages) _bubble(m),
                   if (_sending)
                     const Padding(
