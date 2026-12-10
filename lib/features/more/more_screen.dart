@@ -8,6 +8,7 @@ import '../../core/material.dart';
 import '../../core/quick_timers.dart';
 import '../../core/widgets.dart';
 import '../sync/sync_status.dart';
+import 'friday_shortcut.dart';
 
 const _buildNumber = String.fromEnvironment('BUILD_NUMBER');
 
@@ -250,6 +251,18 @@ class MoreScreen extends ConsumerWidget {
                   ),
                   trailing: arrow(),
                   onTap: () => context.push(Routes.family),
+                ),
+                divider,
+                ListTile(
+                  leading: const Icon(Icons.open_in_new_rounded),
+                  title: const Text('Otevřít Friday'),
+                  subtitle: const Text('Osobní chat v ChatGPT, mimo kuchařku'),
+                  onTap: () => openFridayChat(context, ref),
+                  trailing: IconButton(
+                    tooltip: 'Nastavit odkaz na Friday',
+                    onPressed: () => configureFridayChat(context, ref),
+                    icon: const Icon(Icons.settings_outlined),
+                  ),
                 ),
                 divider,
                 ListTile(

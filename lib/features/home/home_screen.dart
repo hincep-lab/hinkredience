@@ -12,8 +12,10 @@ import '../../core/personalization.dart';
 import '../../core/recipe_groups.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe.dart';
+import '../hinkulin/hinkulin_logic.dart';
 import '../hinkulin/hinkulin_widgets.dart';
 import '../sync/sync_status.dart';
+import 'home_editorial.dart';
 import 'home_widgets.dart';
 
 /// Doporučené recepty bez deníku a chutí (oblíbené a hodnocení napřed).
@@ -130,6 +132,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     _setFilters(_filters.copyWith(groups: next));
   }
 
+  void _startFromTile(VoidCallback select) {
+    // Po kliku níž na stránce ukaž začátek výsledků, ne starou pozici.
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    select();
+  }
+
   /// Otevře výběr jedné skupiny filtrů ve spodním panelu.
   Future<void> _openFilters(_FilterSection section, List<String> cuisines) {
     return showModalBottomSheet<void>(
@@ -183,6 +191,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final aiBadge = ref.watch(aiEnabledProvider) ? null : 'Vypnuto';
     final results = _filters.isEmpty ? null : _filters.apply(recipes);
     final cuisines = cuisinesIn(recipes);
+    final now = DateTime.now();
+    final featured = results == null ? recommendFor(recipes, now) : null;
+    final cooked = [
+      for (final recipe in recipes)
+        if (recipe.lastCookedAt != null) recipe,
+    ]..sort((a, b) => b.lastCookedAt!.compareTo(a.lastCookedAt!));
 
     return Scaffold(
       body: SafeArea(
@@ -200,7 +214,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
             _Hero(
               name: settings.greetingName,
-              recipes: _filters.isEmpty ? recipes : null,
               search: _search,
               focus: _searchFocus,
               onChanged: (value) =>
@@ -219,7 +232,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             if (results != null)
               ..._results(recipes, results)
             else ...[
-              const SizedBox(height: 6),
+              const SizedBox(height: 12),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Column(
@@ -233,12 +246,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
+              if (featured != null) ...[
+                const SizedBox(height: 6),
+                HomeDishCard(
+                  recipe: featured,
+                  caption: 'TIP Z KUCHAŘKY',
+                  onOpen: () => context.push(Routes.recipe(featured.id)),
+                  onCook: () => context.push(Routes.cook(featured.id)),
+                ),
+              ],
               HomeSectionHeader(
                 icon: Icons.grid_view_rounded,
                 title: 'Kategorie receptů',
                 actionLabel: 'Zobrazit všechny',
                 onAction: () => context.go(Routes.recipes),
               ),
+              if (recipes.isNotEmpty)
+                HomeCategoryHighlights(
+                  onGrill: () =>
+                      _startFromTile(() => _togglePrep(PrepMethod.grill)),
+                  onSunday: () =>
+                      _startFromTile(() => _toggleOccasion('Nedělní oběd')),
+                  onDeli: () => _startFromTile(() => _toggleGroup('lahudky')),
+                ),
+              if (cooked.isNotEmpty) HomeLastCooked(recipe: cooked.first),
               if (recipesAsync.isLoading && recipes.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),
@@ -251,12 +282,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     onTap: () => context.push(Routes.newRecipe),
                   ),
                 )
-              else
+              else ...[
+                const HomeSectionHeader(
+                  icon: Icons.view_module_outlined,
+                  title: 'Všechny kategorie',
+                ),
                 GroupGrid(
                   recipes: recipes,
                   // Kategorie se kombinuje s ostatními filtry.
-                  onSelected: (group) => _toggleGroup(group.id),
+                  onSelected: (group) =>
+                      _startFromTile(() => _toggleGroup(group.id)),
                 ),
+              ],
               HomeSectionHeader(
                 icon: Icons.local_fire_department_rounded,
                 title: 'Oblíbené recepty',
@@ -429,7 +466,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(2, 4, 10, 4),
+      padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
       decoration: const BoxDecoration(
         border: Border(bottom: BorderSide(color: AppColors.outlineSoft)),
       ),
@@ -441,8 +478,6 @@ class _Header extends StatelessWidget {
             icon: const Icon(Icons.menu_rounded, size: 28),
           ),
           const SizedBox(width: 2),
-          Image.asset('assets/images/chef_hat.webp', width: 38, height: 38),
-          const SizedBox(width: 10),
           const Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -465,9 +500,10 @@ class _Header extends StatelessWidget {
                     maxLines: 1,
                     style: TextStyle(
                       fontSize: 22,
-                      fontWeight: FontWeight.w800,
+                      fontFamily: homeEditorialSerif,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.text,
-                      letterSpacing: -0.4,
+                      letterSpacing: -0.6,
                     ),
                   ),
                 ),
@@ -561,60 +597,9 @@ class _RoundButton extends StatelessWidget {
   }
 }
 
-/// Ručně psaný podnadpis s oranžovým tahem pod textem.
-class _ScriptLine extends StatelessWidget {
-  const _ScriptLine(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomPaint(
-      foregroundPainter: const _SwashPainter(),
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 5, right: 6),
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: AppText.script.copyWith(
-            fontSize: 25,
-            shadows: const [Shadow(blurRadius: 10, color: Colors.black)],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Tah štětcem pod ručně psaným textem.
-class _SwashPainter extends CustomPainter {
-  const _SwashPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final y = size.height - 3;
-    final path = Path()
-      ..moveTo(size.width * 0.04, y)
-      ..quadraticBezierTo(size.width * 0.45, y - 6, size.width * 0.82, y - 1);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = AppColors.copper
-        ..strokeWidth = 3
-        ..strokeCap = StrokeCap.round
-        ..style = PaintingStyle.stroke,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_SwashPainter oldDelegate) => false;
-}
-
 class _Hero extends StatelessWidget {
   const _Hero({
     required this.name,
-    required this.recipes,
     required this.search,
     required this.focus,
     required this.onChanged,
@@ -622,133 +607,96 @@ class _Hero extends StatelessWidget {
   });
 
   final String name;
-
-  /// Recepty pro doporučení Hinkulína; `null` = filtry jsou aktivní.
-  final List<Recipe>? recipes;
   final TextEditingController search;
   final FocusNode focus;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 158,
-      child: Stack(
-        children: [
-          Positioned(
-            top: 0,
-            right: 0,
-            bottom: 22,
-            width: MediaQuery.sizeOf(context).width * 0.7,
-            child: ShaderMask(
-              shaderCallback: (rect) => const LinearGradient(
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-                stops: [0, 0.35],
-                colors: [Color(0x00000000), Color(0xFF000000)],
-              ).createShader(rect),
-              blendMode: BlendMode.dstIn,
-              child: Image.asset(
-                'assets/images/hero.webp',
-                fit: BoxFit.cover,
-                alignment: Alignment.centerRight,
-                // Teplý nádech, ať fotka ladí s hnědým pozadím.
-                color: const Color(0x33F47B20),
-                colorBlendMode: BlendMode.softLight,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name.trim().isEmpty ? 'Ahoj' : 'Ahoj ${name.trim()}',
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  const Text(
+                    'Co dnes vaříme?',
+                    style: TextStyle(
+                      fontFamily: homeEditorialSerif,
+                      color: AppColors.text,
+                      fontSize: 31,
+                      height: 1.16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ),
-          Positioned(
-            left: 18,
-            right: 18,
-            top: 16,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(right: 92),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      '${name.trim().isEmpty ? 'Ahoj' : 'Ahoj ${name.trim()}'} 👋',
-                      maxLines: 1,
-                      style: const TextStyle(
-                        fontSize: 27,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
-                        shadows: [Shadow(blurRadius: 12, color: Colors.black)],
-                      ),
+            const HinkulinHeroFigure(size: 60),
+          ],
+        ),
+        const SizedBox(height: 9),
+        ValueListenableBuilder(
+          valueListenable: search,
+          builder: (context, value, _) => TextField(
+            controller: search,
+            focusNode: focus,
+            textInputAction: TextInputAction.search,
+            onChanged: onChanged,
+            onSubmitted: (_) => FocusScope.of(context).unfocus(),
+            style: const TextStyle(fontSize: 15),
+            decoration: InputDecoration(
+              hintText: 'Hledat recept, surovinu nebo štítek…',
+              hintStyle: const TextStyle(color: AppColors.textSecondary),
+              filled: true,
+              fillColor: AppColors.backgroundSecondary.withValues(alpha: 0.9),
+              contentPadding: const EdgeInsets.symmetric(vertical: 11),
+              prefixIcon: const Padding(
+                padding: EdgeInsets.only(left: 14, right: 8),
+                child: Icon(Icons.search_rounded, size: 25),
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 50),
+              suffixIcon: value.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Vymazat hledání',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: onClear,
                     ),
-                  ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(13),
+                borderSide: const BorderSide(
+                  color: AppColors.outline,
+                  width: 1.3,
                 ),
-                const SizedBox(height: 2),
-                const _ScriptLine('Co dobrého dnes uvaříme?'),
-                if (recipes case final list?)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 96),
-                    child: HinkulinHeroTip(recipes: list),
-                  ),
-              ],
-            ),
-          ),
-          const Positioned(right: 4, top: 0, child: HinkulinHeroFigure()),
-          Positioned(
-            left: 14,
-            right: 14,
-            bottom: 0,
-            child: ValueListenableBuilder(
-              valueListenable: search,
-              builder: (context, value, _) => TextField(
-                controller: search,
-                focusNode: focus,
-                textInputAction: TextInputAction.search,
-                onChanged: onChanged,
-                onSubmitted: (_) => FocusScope.of(context).unfocus(),
-                style: const TextStyle(fontSize: 15),
-                decoration: InputDecoration(
-                  hintText: 'Hledat recept, surovinu nebo štítek…',
-                  hintStyle: const TextStyle(color: AppColors.textSecondary),
-                  filled: true,
-                  fillColor: AppColors.backgroundSecondary.withValues(
-                    alpha: 0.9,
-                  ),
-                  contentPadding: const EdgeInsets.symmetric(vertical: 11),
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.only(left: 14, right: 8),
-                    child: Icon(Icons.search_rounded, size: 25),
-                  ),
-                  prefixIconConstraints: const BoxConstraints(minWidth: 50),
-                  suffixIcon: value.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: 'Vymazat hledání',
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: onClear,
-                        ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: const BorderSide(
-                      color: AppColors.outline,
-                      width: 1.3,
-                    ),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(30),
-                    borderSide: const BorderSide(
-                      color: AppColors.copper,
-                      width: 1.6,
-                    ),
-                  ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(13),
+                borderSide: const BorderSide(
+                  color: AppColors.copper,
+                  width: 1.6,
                 ),
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 }
 
 /// Skupiny filtrů na hlavní obrazovce.
@@ -843,26 +791,26 @@ class _FilterButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.m),
           onTap: onTap,
           child: SizedBox(
-            height: 62,
+            height: 46,
             child: Stack(
               children: [
                 Center(
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          section.icon,
-                          size: 22,
-                          color: active
-                              ? AppColors.copperGold
-                              : AppColors.copper,
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            section.icon,
+                            size: 15,
+                            color: active
+                                ? AppColors.copperGold
+                                : AppColors.copper,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
                             section.label,
                             maxLines: 1,
                             style: TextStyle(
@@ -871,15 +819,16 @@ class _FilterButton extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                      ],
+                          if (active) const SizedBox(width: 12),
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 if (active)
                   Positioned(
-                    top: 6,
-                    right: 6,
+                    top: 3,
+                    right: 3,
                     child: Container(
                       constraints: const BoxConstraints(minWidth: 18),
                       height: 18,

@@ -56,6 +56,15 @@ Future<void> _loadFonts() async {
       ),
     );
   await caveat.load();
+  final editorial = FontLoader('NotoSerifHome')
+    ..addFont(
+      Future.value(
+        ByteData.sublistView(
+          File('assets/fonts/NotoSerifHome-Bold.ttf').readAsBytesSync(),
+        ),
+      ),
+    );
+  await editorial.load();
 }
 
 List<Recipe> _recipes() {
@@ -108,6 +117,7 @@ Future<void> _shot(
   double scrollBy = 0,
   List<Finder> taps = const [],
   String location = Routes.home,
+  List<Recipe>? recipes,
 }) async {
   tester.view.physicalSize = logical * dpr;
   tester.view.devicePixelRatio = dpr;
@@ -136,7 +146,9 @@ Future<void> _shot(
           docsRepositoryProvider.overrideWith(
             (ref) => Completer<DocsRepository>().future,
           ),
-          allRecipesProvider.overrideWith((ref) => Stream.value(_recipes())),
+          allRecipesProvider.overrideWith(
+            (ref) => Stream.value(recipes ?? _recipes()),
+          ),
           shoppingProvider.overrideWith((ref) => Stream.value(const [])),
         ],
         child: MaterialApp.router(
@@ -199,6 +211,34 @@ void main() {
       dpr: 2,
     );
     expect(find.text('Kategorie receptů'), findsOneWidget);
+  });
+
+  testWidgets('snímek: nová kuchařka a doporučený recept', (tester) async {
+    await _shot(
+      tester,
+      name: 'home_editorial_s24',
+      logical: const Size(412, 891),
+      dpr: 2,
+      recipes: [
+        Recipe(
+          id: 'kure',
+          title: 'Kuře s bramborami',
+          category: 'Drůbež',
+          prepMinutes: 15,
+          cookMinutes: 55,
+          createdAt: DateTime.utc(2026, 12, 9),
+          updatedAt: DateTime.utc(2026, 12, 9),
+          steps: const [
+            RecipeStep(
+              id: 's1',
+              instruction: 'Kuře osolte a pečte s bramborami.',
+            ),
+          ],
+        ),
+      ],
+    );
+    expect(find.text('Vaříme spolu'), findsOneWidget);
+    expect(find.text('Kuře s bramborami'), findsOneWidget);
   });
 
   testWidgets('snímek: Galaxy S24 Ultra – níž', (tester) async {
@@ -295,7 +335,7 @@ void main() {
       dpr: 2,
       location: Routes.recipe('id0'),
     );
-    expect(find.text('Začít vařit'), findsOneWidget);
+    expect(find.byKey(const Key('start-cooking')), findsOneWidget);
   });
 
   testWidgets('snímek: detail receptu – postup (iPhone 13 mini)', (

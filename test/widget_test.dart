@@ -16,8 +16,10 @@ import 'package:hinkredience/data/kitchen_docs.dart';
 import 'package:hinkredience/data/photo_store.dart';
 import 'package:hinkredience/data/recipe.dart';
 import 'package:hinkredience/data/recipe_repository.dart';
+import 'package:hinkredience/features/cooking/cooking_screen.dart';
 import 'package:hinkredience/features/kitchen/wishes.dart';
 import 'package:hinkredience/features/photos/photo_editor.dart';
+import 'package:hinkredience/features/recipes/recipe_detail_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -133,9 +135,9 @@ void main() {
     await pumpApp(tester, location: Routes.home);
 
     // Bez zadané přezdívky jen „Ahoj“ (host nemá vidět cizí jméno).
-    expect(find.text('Ahoj 👋'), findsOneWidget);
+    expect(find.text('Ahoj'), findsOneWidget);
     expect(find.textContaining('Pájo'), findsNothing);
-    expect(find.text('Co dobrého dnes uvaříme?'), findsOneWidget);
+    expect(find.text('Co dnes vaříme?'), findsOneWidget);
     expect(find.text('Hledat recept, surovinu nebo štítek…'), findsOneWidget);
     expect(find.text('HINKredience°'), findsOneWidget);
     expect(find.text('Moje kuchařka'), findsOneWidget);
@@ -164,7 +166,7 @@ void main() {
       location: Routes.home,
       preferences: {'greeting_name': 'Martinko'},
     );
-    expect(find.text('Ahoj Martinko 👋'), findsOneWidget);
+    expect(find.text('Ahoj Martinko'), findsOneWidget);
   });
 
   testWidgets('kategorie na hlavní obrazovce mají skutečné počty receptů', (
@@ -183,6 +185,12 @@ void main() {
         ).copyWith(isFavorite: true),
       ],
     );
+    await tester.dragUntilVisible(
+      find.text('Všechny kategorie'),
+      find.byKey(const Key('home-scroll')),
+      const Offset(0, -160),
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Vepřové maso'), findsOneWidget);
     expect(find.text('Hovězí maso'), findsOneWidget);
     expect(find.text('Polévky'), findsOneWidget);
@@ -205,6 +213,69 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Doporučujeme dnes'), findsOneWidget);
     expect(find.text('Přidej první recept'), findsNothing);
+  });
+
+  testWidgets('nový vzhled: tlačítko otevře Vaříme spolu a navigace zůstane', (
+    tester,
+  ) async {
+    final recipe = sampleRecipe().copyWith(
+      lastCookedAt: DateTime.utc(2026, 12, 9),
+    );
+    final router = await pumpApp(
+      tester,
+      location: Routes.home,
+      recipes: [recipe],
+    );
+    expect(find.text('Plánování'), findsOneWidget);
+    for (final section in ['prep', 'time', 'occasion']) {
+      expect(find.byKey(Key('filter-open-$section')), findsOneWidget);
+    }
+    await tester.tap(find.byKey(const Key('home-dish-action')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(
+      tester.widget<CookingScreen>(find.byType(CookingScreen)).recipeId,
+      recipe.id,
+    );
+    router.pop();
+    await tester.pumpAndSettle();
+    final onHome = find.byKey(const Key('home-scroll'));
+    final lastCooked = find.byKey(const Key('home-last-cooked'));
+    await tester.dragUntilVisible(lastCooked, onHome, const Offset(0, -160));
+    await tester.tap(lastCooked);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<RecipeDetailScreen>(find.byType(RecipeDetailScreen))
+          .recipeId,
+      recipe.id,
+    );
+  });
+
+  testWidgets('nová dlaždice Lahůdky používá skutečný filtr', (tester) async {
+    await pumpApp(
+      tester,
+      location: Routes.home,
+      recipes: [
+        sampleRecipe(),
+        sampleRecipe(
+          id: 'deli',
+          title: 'Pochoutkový salát',
+          category: 'Lahůdky',
+        ),
+      ],
+    );
+    final tile = find.byKey(const Key('home-highlight-deli'));
+    await tester.dragUntilVisible(
+      tile,
+      find.byKey(const Key('home-scroll')),
+      const Offset(0, -150),
+    );
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.text('Nalezeno: 1 recept'), findsOneWidget);
+    expect(find.text('Pochoutkový salát'), findsOneWidget);
+    expect(find.text('Žebra BBQ'), findsNothing);
   });
 
   testWidgets('hledání a filtry na hlavní obrazovce se kombinují', (
@@ -522,12 +593,14 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, location: Routes.home, recipes: [sampleRecipe()]);
-    await tester.dragUntilVisible(
-      find.text('Vepřové maso').first,
-      find.byKey(const Key('home-scroll')),
-      const Offset(0, -200),
-    );
-    await tester.tap(find.text('Vepřové maso').first);
+    final pork = find.text('Vepřové maso');
+    final scroll = find.byKey(const Key('home-scroll'));
+    for (var i = 0; i < 12 && pork.hitTestable().evaluate().isEmpty; i++) {
+      await tester.drag(scroll, const Offset(0, -130));
+      await tester.pumpAndSettle();
+    }
+    expect(pork.hitTestable(), findsOneWidget);
+    await tester.tap(pork.hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Aktivní filtry: 1'), findsOneWidget);
 
@@ -596,6 +669,64 @@ void main() {
     expect(find.text('3 h'), findsOneWidget);
   });
 
+  testWidgets('detail ukáže plech, seskupí suroviny a drží tlačítko dole', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      location: Routes.recipe('recipe-1'),
+      recipes: [
+        sampleRecipe().copyWith(
+          title: 'Zkušební řezy',
+          servings: 24,
+          yieldUnit: 'ks',
+          equipment: const ['Plech 42 × 32 cm', 'Trouba'],
+          ingredients: const [
+            Ingredient(
+              id: 'i1',
+              name: 'Vejce',
+              quantity: 6,
+              unit: 'ks',
+              note: 'Korpus',
+            ),
+            Ingredient(
+              id: 'i2',
+              name: 'Mouka',
+              quantity: 130,
+              unit: 'g',
+              note: 'Korpus',
+            ),
+            Ingredient(
+              id: 'i3',
+              name: 'Tvaroh',
+              quantity: 750,
+              unit: 'g',
+              note: 'Krém; pokojová teplota.',
+            ),
+          ],
+        ),
+      ],
+    );
+    expect(find.text('Plech 42 × 32 cm').hitTestable(), findsOneWidget);
+    expect(find.text('24 ks').hitTestable(), findsOneWidget);
+    expect(find.text('Korpus'), findsOneWidget);
+    expect(find.text('Krém'), findsOneWidget);
+    expect(find.text('pokojová teplota.'), findsOneWidget);
+    final cook = find.byKey(const Key('start-cooking'));
+    final y = tester.getCenter(cook).dy;
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -320),
+    );
+    await tester.pumpAndSettle();
+    expect(cook.hitTestable(), findsOneWidget);
+    expect(tester.getCenter(cook).dy, y);
+    await tester.tap(cook);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.byType(CookingScreen), findsOneWidget);
+  });
+
   testWidgets('detail přepíná varianty výnosu: 4 porce ↔ 1 l', (tester) async {
     await pumpApp(
       tester,
@@ -616,8 +747,7 @@ void main() {
     expect(find.text('2,5 kg'), findsOneWidget);
     expect(find.text('250 ml'), findsOneWidget);
 
-    // Zpět na porce: stejné množství = 5 porcí. (První „4 porce“ je
-    // v přehledu pod názvem, přepínač varianty je pod ním.)
+    // Zpět na porce: stejné množství = 5 porcí.
     await tester.tap(find.text('4 porce').last);
     await tester.pumpAndSettle();
     expect(find.text('Suroviny (5 porcí)'), findsOneWidget);

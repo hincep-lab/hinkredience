@@ -26,6 +26,7 @@ import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
 import '../hinkulin/hinkulin_widgets.dart';
+import '../home/home_editorial.dart' show homeEditorialSerif;
 import '../kitchen/diary_screen.dart' show diaryDate;
 import '../kitchen/add_to_shopping_sheet.dart';
 import 'personal_cards.dart';
@@ -336,6 +337,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final servings = _servings ?? recipe.servings;
     final aiEnabled = ref.watch(aiEnabledProvider);
     final shown = _mild ? withoutChilli(recipe) : recipe;
+    final useAlt = _altYield && recipe.hasAltYield;
+    final primaryYield = YieldUnit.normalize(recipe.yieldUnit);
+    final displayYield = useAlt
+        ? yieldLabel(
+            roundForDisplay(servings * recipe.altYield! / recipe.servings),
+            YieldUnit.normalizeVariant(recipe.altYieldUnit)!,
+          )
+        : yieldLabel(roundForDisplay(servings), primaryYield);
+    final pans = <String>{
+      for (final item in recipe.equipment)
+        if (_isSizedPan(item)) item.trim(),
+    };
+    final scaledYield = (servings - recipe.servings).abs() > 1e-9;
 
     return Scaffold(
       // Hlavní akce vždy po ruce dole, i když je recept dlouhý.
@@ -349,7 +363,14 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
         slivers: [
           SliverAppBar(
             pinned: true,
-            expandedHeight: 300,
+            titleSpacing: 0,
+            title: const Text(
+              'Recept',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            centerTitle: false,
+            scrolledUnderElevation: 0,
             backgroundColor: AppColors.background,
             leading: const _CircleBack(),
             actions: [
@@ -459,43 +480,59 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               ),
               const SizedBox(width: 4),
             ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: _PhotoHeader(
-                recipe: recipe,
-                index: _photoIndex,
-                onChanged: (index) => setState(() => _photoIndex = index),
-                onMakeMain: recipe.isDeleted
-                    ? null
-                    : (index) => _makeMainPhoto(recipe, index),
-                onAddPhoto: recipe.isDeleted
-                    ? null
-                    : () => context.push(Routes.recipePhotos(recipe.id)),
+          ),
+          SliverToBoxAdapter(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SizedBox(
+                height: recipe.photos.isEmpty
+                    ? 94
+                    : (constraints.maxWidth * 0.62).clamp(170.0, 286.0),
+                child: _PhotoHeader(
+                  recipe: recipe,
+                  index: _photoIndex,
+                  onChanged: (index) => setState(() => _photoIndex = index),
+                  onMakeMain: recipe.isDeleted
+                      ? null
+                      : (index) => _makeMainPhoto(recipe, index),
+                  onAddPhoto: recipe.isDeleted
+                      ? null
+                      : () => context.push(Routes.recipePhotos(recipe.id)),
+                ),
               ),
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+            padding: const EdgeInsets.fromLTRB(18, 15, 18, 32),
             sliver: SliverList.list(
               children: [
                 Text(
                   recipe.title,
-                  style: theme.textTheme.headlineMedium?.copyWith(fontSize: 30),
-                ),
-                if (recipe.description.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    recipe.description,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    fontFamily: homeEditorialSerif,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.5,
+                    fontSize: 34,
                   ),
-                ],
+                ),
                 const SizedBox(height: 12),
                 Wrap(
-                  spacing: 16,
-                  runSpacing: 8,
+                  spacing: 8,
+                  runSpacing: 7,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    _Meta(
+                      icon: Icons.restaurant_rounded,
+                      text: displayYield,
+                      pill: true,
+                      bold: true,
+                    ),
+                    for (final pan in pans)
+                      _Meta(
+                        icon: Icons.kitchen_outlined,
+                        text: scaledYield ? '$pan · původní dávka' : pan,
+                        pill: true,
+                        bold: true,
+                      ),
                     if (recipe.rating != null)
                       _Meta(
                         icon: Icons.star_rounded,
@@ -508,10 +545,6 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                         icon: Icons.schedule_rounded,
                         text: formatMinutes(recipe.effectiveTotalMinutes),
                       ),
-                    _Meta(
-                      icon: Icons.people_outline_rounded,
-                      text: yieldLabel(recipe.servings, recipe.yieldUnit),
-                    ),
                     if (recipe.category.isNotEmpty)
                       _Meta(
                         icon: Icons.local_dining_rounded,
@@ -519,6 +552,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       ),
                   ],
                 ),
+                if (recipe.description.isNotEmpty) ...[
+                  const SizedBox(height: 9),
+                  Text(
+                    recipe.description,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
                 if (!recipe.isDeleted) _CookedLine(recipe: recipe),
                 _ConflictBanner(recipe: recipe),
                 if (!recipe.isDeleted) ...[
@@ -559,7 +601,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       _Tab.recipe => _IngredientsTab(
                         recipe: shown,
                         servings: servings,
-                        useAlt: _altYield && shown.hasAltYield,
+                        useAlt: useAlt,
                         onVariant: (alt) => setState(() => _altYield = alt),
                         checked: _checked,
                         onServings: (value) =>
@@ -829,27 +871,23 @@ class _PhotoHeader extends StatelessWidget {
               ),
             ),
           ),
-        const IgnorePointer(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0x99000000),
-                  Colors.transparent,
-                  Colors.transparent,
-                  AppColors.background,
-                ],
-                stops: [0, 0.3, 0.62, 1],
+        if (photos.length > 1)
+          const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Colors.transparent, Color(0xAB100A06)],
+                  stops: [0.7, 1],
+                ),
               ),
             ),
           ),
-        ),
         if (photos.isEmpty && onAddPhoto != null)
           Positioned(
             right: 16,
-            bottom: 24,
+            bottom: 12,
             child: FilledButton.tonalIcon(
               key: const Key('add-main-photo'),
               style: _overPhoto,
@@ -899,40 +937,61 @@ class _PhotoHeader extends StatelessWidget {
   }
 }
 
+// Rozměr se zobrazuje jen tehdy, když jej recept pro plech skutečně uvádí.
+final _sizedPanPattern = RegExp(
+  r'^\s*plech\b.*?\d+(?:[.,]\d+)?\s*(?:cm\s*)?[×xX]\s*\d+(?:[.,]\d+)?\s*cm\b',
+  caseSensitive: false,
+);
+bool _isSizedPan(String equipment) => _sizedPanPattern.hasMatch(equipment);
+
 class _Meta extends StatelessWidget {
   const _Meta({
     required this.icon,
     required this.text,
     this.iconColor = AppColors.copperGold,
     this.bold = false,
+    this.pill = false,
   });
 
   final IconData icon;
   final String text;
   final Color iconColor;
   final bool bold;
+  final bool pill;
 
   @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 19, color: iconColor),
-        const SizedBox(width: 6),
-        Text(
-          text,
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: pill ? AppColors.card : Colors.transparent,
+      borderRadius: BorderRadius.circular(9),
+      border: pill ? Border.all(color: AppColors.outlineSoft) : null,
+    ),
+    child: Padding(
+      padding: pill
+          ? const EdgeInsets.symmetric(horizontal: 10, vertical: 8)
+          : const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 17, color: iconColor),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: pill ? 14 : 12.5,
+                color: pill ? AppColors.text : AppColors.textSecondary,
+                fontWeight: bold ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
           ),
-        ),
-      ],
-    );
-  }
+        ],
+      ),
+    ),
+  );
 }
 
-/// Záložky receptu jako dlaždice s ikonou (Suroviny, Postup, Poznámky,
-/// Galerie); vybraná je oranžová.
+/// Ploché záložky s měděným podtržením; všechny původní volby zůstávají.
 class _TabStrip extends StatelessWidget {
   const _TabStrip({required this.selected, required this.onSelected});
 
@@ -940,114 +999,105 @@ class _TabStrip extends StatelessWidget {
   final ValueChanged<_Tab> onSelected;
 
   static const _items = [
-    (_Tab.recipe, 'Suroviny', Icons.shopping_basket_outlined),
-    (_Tab.steps, 'Postup', Icons.format_list_numbered_rounded),
-    (_Tab.notes, 'Poznámky', Icons.sticky_note_2_outlined),
-    (_Tab.gallery, 'Galerie', Icons.photo_library_outlined),
+    (_Tab.recipe, 'Suroviny'),
+    (_Tab.steps, 'Postup'),
+    (_Tab.notes, 'Poznámky'),
+    (_Tab.gallery, 'Galerie'),
   ];
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpace.xs),
-      decoration: BoxDecoration(
-        color: AppColors.backgroundSecondary,
-        borderRadius: BorderRadius.circular(AppRadius.l),
-        border: Border.all(color: AppColors.outlineSoft),
-      ),
-      child: Row(
-        children: [
-          for (final (tab, label, icon) in _items)
-            Expanded(
-              child: Semantics(
-                button: true,
-                selected: tab == selected,
-                child: Material(
-                  color: tab == selected
-                      ? AppColors.copper
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(AppRadius.m),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(AppRadius.m),
-                    onTap: () => onSelected(tab),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 9),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            icon,
-                            size: 22,
-                            color: tab == selected
-                                ? AppColors.onAccent
-                                : AppColors.textSecondary,
-                          ),
-                          const SizedBox(height: 3),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              label,
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: tab == selected
-                                    ? AppColors.onAccent
-                                    : AppColors.text,
-                              ),
-                            ),
-                          ),
-                        ],
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final (tab, label) in _items)
+        Expanded(
+          child: Semantics(
+            button: true,
+            selected: tab == selected,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                onTap: () => onSelected(tab),
+                child: Container(
+                  alignment: Alignment.center,
+                  constraints: const BoxConstraints(minHeight: 46),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 2,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(
+                        width: 2,
+                        color: tab == selected
+                            ? const Color(0xFFDC9B6D)
+                            : AppColors.outlineSoft,
                       ),
+                    ),
+                  ),
+                  child: Text(
+                    label,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: tab == selected
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                      color: tab == selected
+                          ? AppColors.text
+                          : AppColors.textSecondary,
                     ),
                   ),
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
+          ),
+        ),
+    ],
+  );
 }
 
-/// Spodní lišta s hlavním tlačítkem „Začít vařit“.
+/// Pevné hlavní tlačítko nad systémovou navigací.
 class _CookBar extends StatelessWidget {
   const _CookBar({required this.onPressed});
 
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: const BoxDecoration(
-        color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.outlineSoft)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpace.page,
-            AppSpace.m,
-            AppSpace.page,
-            AppSpace.m,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CopperButton(
-                key: const Key('start-cooking'),
-                label: 'Začít vařit',
-                icon: Icons.soup_kitchen_outlined,
-                onPressed: onPressed,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: AppColors.background,
+      border: Border(top: BorderSide(color: AppColors.outlineSoft)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 9),
+        child: SizedBox(
+          width: double.infinity,
+          child: FilledButton.icon(
+            key: const Key('start-cooking'),
+            onPressed: onPressed,
+            icon: const Icon(Icons.soup_kitchen_outlined, size: 21),
+            label: const Text('Vaříme spolu'),
+            style: FilledButton.styleFrom(
+              foregroundColor: AppColors.onAccent,
+              backgroundColor: const Color(0xFFDC9B6D),
+              minimumSize: const Size(0, 52),
+              textStyle: const TextStyle(
+                fontFamily: 'Roboto',
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
               ),
-            ],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(13),
+              ),
+            ),
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 /// Fotografie receptu v mřížce; ťuknutím na celou obrazovku.
@@ -1102,6 +1152,34 @@ class _GalleryTab extends StatelessWidget {
   }
 }
 
+const _ingredientSectionNames = {
+  'korpus',
+  'krém',
+  'poleva',
+  'těsto',
+  'náplň',
+  'omáčka',
+  'zálivka',
+  'glazura',
+  'posyp',
+  'nálev',
+  'na potření',
+  'na podávání',
+};
+
+/// Některé recepty mají skupinu na začátku poznámky, např. „Krém; změklé“.
+({String? heading, String detail}) _ingredientAnnotation(String note) {
+  final divider = note.indexOf(';');
+  final before = (divider < 0 ? note : note.substring(0, divider)).trim();
+  if (!_ingredientSectionNames.contains(before.toLowerCase())) {
+    return (heading: null, detail: note);
+  }
+  return (
+    heading: before,
+    detail: divider < 0 ? '' : note.substring(divider + 1).trim(),
+  );
+}
+
 class _IngredientsTab extends StatelessWidget {
   const _IngredientsTab({
     required this.recipe,
@@ -1146,6 +1224,13 @@ class _IngredientsTab extends StatelessWidget {
     void setShown(double value) => onServings(value / ratio);
     final noun = YieldUnit.noun(unit);
     final time = recipe.timeBreakdown;
+    final annotations = [
+      for (final item in recipe.ingredients)
+        _ingredientAnnotation(
+          item.noteLabel(fromServings: recipe.servings, toServings: servings),
+        ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1244,78 +1329,110 @@ class _IngredientsTab extends StatelessWidget {
               style: TextStyle(color: AppColors.textSecondary),
             ),
           ),
-        for (final item in recipe.ingredients)
+        for (final (index, item) in recipe.ingredients.indexed) ...[
+          if (annotations[index].heading case final heading?
+              when index == 0 ||
+                  annotations[index - 1].heading?.toLowerCase() !=
+                      heading.toLowerCase())
+            Padding(
+              padding: const EdgeInsets.only(top: 11, bottom: 3),
+              child: Text(
+                heading,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
           InkWell(
             onTap: () => onToggle(item.id),
-            borderRadius: BorderRadius.circular(10),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
+            borderRadius: BorderRadius.circular(8),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 46),
               child: Row(
                 children: [
-                  Checkbox(
-                    value: checked.contains(item.id),
-                    onChanged: (_) => onToggle(item.id),
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.nameLabel(
-                            fromServings: recipe.servings,
-                            toServings: servings,
+                  SizedBox(
+                    width: 82,
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: InkWell(
+                        onTap: item.quantity == null
+                            ? null
+                            : () => onActual(item),
+                        borderRadius: BorderRadius.circular(8),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minHeight: 44,
+                            minWidth: 48,
                           ),
-                          style: TextStyle(
-                            fontSize: 15.5,
-                            color: checked.contains(item.id)
-                                ? AppColors.textSecondary
-                                : AppColors.text,
-                            decoration: checked.contains(item.id)
-                                ? TextDecoration.lineThrough
-                                : null,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            widthFactor: 1,
+                            child: Text(
+                              item.amountLabel(
+                                fromServings: recipe.servings,
+                                toServings: servings,
+                              ),
+                              style: TextStyle(
+                                color: checked.contains(item.id)
+                                    ? AppColors.textSecondary
+                                    : AppColors.text,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                                decoration: item.quantity == null
+                                    ? null
+                                    : TextDecoration.underline,
+                                decorationStyle: TextDecorationStyle.dotted,
+                              ),
+                            ),
                           ),
                         ),
-                        if (item.note.isNotEmpty)
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 5),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            item.noteLabel(
+                            item.nameLabel(
                               fromServings: recipe.servings,
                               toServings: servings,
                             ),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 12.5,
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              color: checked.contains(item.id)
+                                  ? AppColors.textSecondary
+                                  : AppColors.text,
+                              decoration: checked.contains(item.id)
+                                  ? TextDecoration.lineThrough
+                                  : null,
                             ),
                           ),
-                      ],
+                          if (annotations[index].detail.isNotEmpty)
+                            Text(
+                              annotations[index].detail,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                  const SizedBox(width: 12),
-                  InkWell(
-                    onTap: item.quantity == null ? null : () => onActual(item),
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 6,
-                      ),
-                      child: Text(
-                        item.amountLabel(
-                          fromServings: recipe.servings,
-                          toServings: servings,
-                        ),
-                        style: const TextStyle(
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
-                          decoration: TextDecoration.underline,
-                          decorationStyle: TextDecorationStyle.dotted,
-                        ),
-                      ),
-                    ),
+                  Checkbox(
+                    value: checked.contains(item.id),
+                    onChanged: (_) => onToggle(item.id),
                   ),
                 ],
               ),
             ),
           ),
+          const Divider(height: 1, color: AppColors.outlineSoft),
+        ],
         if (recipe.ingredients.isNotEmpty) ...[
           const SizedBox(height: 4),
           const Text(

@@ -284,17 +284,12 @@ class HinkulinRecipeButton extends ConsumerWidget {
               color: Color(0x99000000),
               shape: BoxShape.circle,
             ),
-            child: ClipOval(
-              child: OverflowBox(
-                maxWidth: 76,
-                maxHeight: 76,
-                alignment: const Alignment(0, 0.62),
-                child: Image.asset(
-                  hinkulinStill,
-                  width: 76,
-                  height: 76,
-                  excludeFromSemantics: true,
-                ),
+            child: Padding(
+              padding: const EdgeInsets.all(2),
+              child: Image.asset(
+                hinkulinStill,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
               ),
             ),
           ),
