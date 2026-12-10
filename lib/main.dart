@@ -27,10 +27,12 @@ Future<void> main() async {
     ),
   );
 
-  // Licence písma Caveat (SIL OFL) do přehledu licencí aplikace.
+  // Licence písem (SIL OFL) do přehledu licencí aplikace.
   LicenseRegistry.addLicense(() async* {
     final text = await rootBundle.loadString('assets/fonts/OFL-Caveat.txt');
     yield LicenseEntryWithLineBreaks(['Caveat'], text);
+    final serif = await rootBundle.loadString('assets/fonts/OFL-NotoSerif.txt');
+    yield LicenseEntryWithLineBreaks(['Noto Serif'], serif);
     yield const LicenseEntryWithLineBreaks(
       ['Ikony kategorií (game-icons.net)'],
       'Ikony kategorií receptů pocházejí z game-icons.net '
