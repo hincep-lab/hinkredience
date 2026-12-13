@@ -65,6 +65,12 @@ const recipeGroups = <RecipeGroup>[
     'assets/images/categories/omacky.webp',
   ),
   RecipeGroup(
+    'dipy',
+    'Dipy',
+    Icons.ramen_dining_rounded,
+    'assets/images/categories/omacky.webp',
+  ),
+  RecipeGroup(
     'testoviny',
     'Těstoviny a rýže',
     Icons.ramen_dining_rounded,
@@ -214,6 +220,7 @@ RecipeGroup groupOf(Recipe recipe) {
   // Snídaně, dietní jídla a lahůdky: nejdřív podle kategorie, pak podle
   // štítku „Snídaně“/„Dietní“/„Lahůdky“.
   final category = foldText(recipe.category);
+  if (category == 'dipy') return recipeGroupById('dipy');
   if (category.contains('snidan')) return recipeGroupById('snidane');
   if (category.contains('dietn')) return recipeGroupById('dietni');
   if (category.contains('lahud')) return recipeGroupById('lahudky');
@@ -253,6 +260,7 @@ RecipeGroup foodGroupOf(Recipe recipe) {
     return recipeGroupById('veprove');
   }
   if (_any(category, ['polev'])) return recipeGroupById('polevky');
+  if (category == 'dipy') return recipeGroupById('dipy');
   if (_any(category, ['omack'])) return recipeGroupById('omacky');
   if (_any(category, ['ryb'])) return recipeGroupById('ryby');
   if (_any(category, ['dezert', 'sladk', 'mouc', 'kolac', 'cukr'])) {
