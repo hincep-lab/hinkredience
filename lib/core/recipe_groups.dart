@@ -105,6 +105,13 @@ const recipeGroups = <RecipeGroup>[
 const applianceGroups = <RecipeGroup>[
   RecipeGroup('airfryer', 'Horkovzdušná fritéza', Icons.fastfood_rounded, null),
   RecipeGroup('elitecook-k70', 'EliteCook K70', Icons.rice_bowl_rounded, null),
+  RecipeGroup('slow-cook', 'Pomalé vaření', Icons.timelapse_rounded, null),
+  RecipeGroup(
+    'pressure-cook',
+    'Tlakový hrnec',
+    Icons.soup_kitchen_rounded,
+    null,
+  ),
 ];
 
 RecipeGroup recipeGroupById(String id) =>
@@ -126,6 +133,8 @@ Set<String> applianceGroupIdsOf(Recipe recipe) {
   return {
     if (_airFryerMention.hasMatch(text)) 'airfryer',
     if (_eliteCookMention.hasMatch(text)) 'elitecook-k70',
+    if (_slowCookMention.hasMatch(text)) 'slow-cook',
+    if (_pressureCookMention.hasMatch(text)) 'pressure-cook',
   };
 }
 
@@ -134,6 +143,14 @@ final _airFryerMention = RegExp(
 );
 final _eliteCookMention = RegExp(
   r'\belite\s*cook\b|\b(?:tesla\s+)?k[\s-]*70\b',
+);
+
+final _slowCookMention = RegExp(
+  r'\bpomal\w*\s+(?:varen\w*|hrn\w*)\b|\bslow[\s-]*cook(?:er|ing)?\b',
+);
+final _pressureCookMention = RegExp(
+  r'\btlakov\w*\s+hrn\w*\b|\bpapinak\w*\b|\bpapinov\w*\b|'
+  r'\bpressure[\s-]*cook(?:er|ing)?\b',
 );
 
 bool _any(String text, List<String> words) => words.any(text.contains);
@@ -581,6 +598,8 @@ const suggestedTags = [
   'Do mrazáku',
   'Horkovzdušná fritéza',
   'EliteCook K70',
+  'Pomalé vaření',
+  'Tlakový hrnec',
 ];
 
 /// Světové kuchyně nabízené v úpravě receptu. Ve filtrech se ukazují jen
