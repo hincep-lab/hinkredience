@@ -273,6 +273,33 @@ void main() {
     expect(find.text('Trhané vepřové'), findsNothing);
   });
 
+  testWidgets('Marinády nabízejí Hodí se k ve složce i detailu', (
+    tester,
+  ) async {
+    final marinade = sampleRecipe(
+      id: 'rub',
+      title: 'Memphis Dust',
+      category: 'Marinády',
+    ).copyWith(tags: ['Maso: Vepřové', 'Úprava: Pomalé pečení']);
+    await pumpApp(
+      tester,
+      location: Routes.recipesWith(group: 'marinady'),
+      recipes: [marinade],
+    );
+    await tester.tap(find.byKey(const Key('marinade-folder-picker')));
+    await tester.pumpAndSettle();
+    final result = find.byKey(const ValueKey('marinade-match-rub'));
+    await tester.ensureVisible(result);
+    await tester.tap(result);
+    await tester.pumpAndSettle();
+    final details = find.byKey(const Key('recipe-pairings'));
+    await tester.ensureVisible(details);
+    await tester.tap(details);
+    await tester.pumpAndSettle();
+    expect(find.text('Maso: Vepřové'), findsWidgets);
+    expect(find.text('Úprava: Pomalé pečení'), findsWidgets);
+  });
+
   testWidgets('Marináda na řízky otevře konkrétní uložený recept', (
     tester,
   ) async {
