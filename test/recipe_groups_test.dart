@@ -36,7 +36,7 @@ Recipe r(
 );
 
 void main() {
-  test('je přesně 14 skupin podle zadání', () {
+  test('je přesně 15 skupin podle zadání', () {
     expect(recipeGroups.map((g) => g.label), [
       'Snídaně',
       'Dietní jídla',
@@ -47,12 +47,24 @@ void main() {
       'Ryby',
       'Polévky',
       'Omáčky',
+      'Dipy',
       'Těstoviny a rýže',
       'Bezmasá jídla',
       'Přílohy',
       'Sladká jídla a dezerty',
       'Pečivo a těsta',
     ]);
+  });
+
+  test('dipy mají vlastní kategorii, omáčky se nepřesouvají', () {
+    final dip = r('Belgická omáčka', category: 'Dipy');
+    final omacka = r('Kuře na paprice', category: 'Omáčky');
+    expect(defaultCategories, contains('Dipy'));
+    expect(groupOf(dip).id, 'dipy');
+    expect(foodGroupOf(dip).id, 'dipy');
+    expect(RecipeFilters(groups: const {'dipy'}).matches(dip), isTrue);
+    expect(RecipeFilters(groups: const {'dipy'}).matches(omacka), isFalse);
+    expect(groupOf(omacka).id, 'omacky');
   });
 
   test('lahůdky: kategorie má přednost, štítek přidá další skupinu', () {

@@ -626,6 +626,7 @@ const defaultCategories = <String>[
   'Ryby',
   'Polévky',
   'Omáčky',
+  'Dipy',
   'Těstoviny a rýže',
   'Bezmasá jídla',
   'Přílohy',
