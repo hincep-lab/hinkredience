@@ -311,7 +311,7 @@ class GroupGrid extends StatelessWidget {
     for (final r in recipes) {
       if (r.isDeleted) continue;
       for (final id in groupIdsOf(r)) {
-        byGroup[id]!.add(r);
+        byGroup[id]?.add(r);
       }
     }
     return LayoutBuilder(

@@ -67,6 +67,30 @@ void main() {
     expect(groupOf(omacka).id, 'omacky');
   });
 
+  test('spotřebiče doplňují skupinu a nerozpoznají olejovou fritézu', () {
+    final strips = r(
+      'Kuřecí stripsy',
+      category: 'Drůbež',
+      steps: ['Připrav v horkovzdušné fritéze.'],
+    );
+    final stock = r(
+      'Hovězí vývar',
+      category: 'Polévky',
+    ).copyWith(equipment: ['Tesla EliteCook K70']);
+    final plain = r('Smaž hranolky v olejové fritéze');
+    expect(groupIdsOf(strips), {'drubez', 'airfryer'});
+    expect(groupIdsOf(stock), {'polevky', 'elitecook-k70'});
+    expect(applianceGroupIdsOf(plain), isEmpty);
+    expect(applianceGroupIdsOf(r('Hranolky', tags: ['Horkovzdušná fritéza'])), {
+      'airfryer',
+    });
+    expect(applianceGroupIdsOf(r('Rýže', tags: ['EliteCook K70'])), {
+      'elitecook-k70',
+    });
+    expect(RecipeFilters(groups: const {'airfryer'}).matches(strips), isTrue);
+    expect(RecipeFilters(groups: const {'airfryer'}).matches(stock), isFalse);
+  });
+
   test('lahůdky: kategorie má přednost, štítek přidá další skupinu', () {
     final pomazanka = r(
       'Vaječná pomazánka',
