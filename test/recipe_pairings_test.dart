@@ -63,4 +63,111 @@ void main() {
     expect(titles('Muffiny'), isEmpty);
     expect(titles('Svíčková se zeleninou'), isNot(contains('Belgická omáčka')));
   });
+
+  test('už uvedenou přílohu neopakuje, chybějící dip doplní', () {
+    final fish = sampleRecipe(
+      title: 'Pečený losos s bramborem',
+      category: 'Ryby',
+    );
+    final items = pairingsFor(fish, const []);
+    expect(items.map((p) => p.kind), everyElement(PairingKind.dip));
+    expect(items.single.title, 'Pažitkový dip s koprem');
+  });
+
+  test('stačí vlastní omáčka, při uvedené příloze bez dalších návrhů', () {
+    final dish =
+        sampleRecipe(
+          title: 'Kuřecí stehna na medu a hořčici',
+          category: 'Omáčky',
+        ).copyWith(
+          description: 'Hodí se k tomu: Bramborová kaše a vlastní omáčka, další dip není potřeba.',
+        );
+    expect(pairingsFor(dish, const []), isEmpty);
+  });
+
+  test('existující doporučení v popisu nabízí jen jako funkční odkaz', () {
+    final dish =
+        sampleRecipe(
+          id: 'n',
+          title: 'Kuřecí nugetky',
+          category: 'Drůbež',
+        ).copyWith(
+          description: 'Hodí se k tomu: Hranolky a lžíce belgické omáčky.',
+        );
+    final belgian = sampleRecipe(
+      id: 'b',
+      title: 'Belgická omáčka',
+      category: 'Dipy',
+    );
+    final fries = sampleRecipe(
+      id: 'f',
+      title: 'Domácí hranolky z fritézy',
+      category: 'Přílohy',
+    );
+    expect(pairingsFor(dish, [dish, fries, belgian]).map((p) => p.recipeId), [
+      'f',
+      'b',
+    ]);
+    expect(pairingsFor(dish, const []), isEmpty);
+  });
+
+  test('doplní běžná jídla, nezamění hlavní jídlo za přílohu', () {
+    final chicken = sampleRecipe(
+      id: 'm',
+      title: 'Jemné kung pao',
+      category: 'Drůbež',
+    );
+    final riceDish = sampleRecipe(
+      id: 'j',
+      title: 'Rýže s hovězím',
+      category: 'Těstoviny a rýže',
+    );
+    final riceSide = sampleRecipe(
+      id: 'r',
+      title: 'Dušená rýže',
+      category: 'Přílohy',
+    );
+    expect(pairingsFor(chicken, [riceDish, riceSide]).single.recipeId, 'r');
+    expect(pairingsFor(chicken, [riceDish]).single.recipeId, isNull);
+    expect(
+      pairingsFor(
+        sampleRecipe(title: 'Pochoutkový salát', category: 'Lahůdky'),
+        const [],
+      ).single.title,
+      'Veka nebo rohlík',
+    );
+    expect(
+      pairingsFor(
+        sampleRecipe(title: 'Bramborový guláš s klobásou'),
+        const [],
+      ).single.title,
+      'Čerstvý chléb',
+    );
+  });
+
+  test('nově přidaný recept získá tip podle kategorie bez ručního štítku', () {
+    final newDish = sampleRecipe(
+      title: 'Nedělní rolka s rozmarýnem',
+      category: 'Drůbež a králík',
+    );
+    final rice = sampleRecipe(
+      id: 'r',
+      title: 'Dušená rýže',
+      category: 'Přílohy',
+    );
+    final mustard = sampleRecipe(
+      id: 'h',
+      title: 'Medovo-hořčičný dip',
+      category: 'Dipy',
+    );
+    final choices = pairingsFor(newDish, [rice, mustard]);
+    expect(choices.map((p) => p.recipeId), containsAll(['r', 'h']));
+    final withNewDescription = newDish.copyWith(
+      description: 'Podává se s dušenou rýží.',
+    );
+    expect(
+      pairingsFor(withNewDescription, [rice, mustard]).single.recipeId,
+      'h',
+    );
+  });
 }
