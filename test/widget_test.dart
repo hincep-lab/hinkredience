@@ -285,7 +285,7 @@ void main() {
       title: 'Belgická omáčka',
       category: 'Dipy',
     );
-    final router = await pumpApp(
+    await pumpApp(
       tester,
       location: Routes.recipe(main.id),
       recipes: [main, dip],
@@ -308,9 +308,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Dipy a omáčky'), findsNothing);
     expect(find.text(dip.title), findsOneWidget);
-    router.pop();
+    await tester.tap(find.byTooltip('Zpět'));
     await tester.pumpAndSettle();
-    expect(find.text(main.title), findsOneWidget);
+    expect(
+      tester
+          .widget<RecipeDetailScreen>(find.byType(RecipeDetailScreen))
+          .recipeId,
+      main.id,
+    );
   });
 
   testWidgets('nový vzhled: tlačítko otevře Vaříme spolu a navigace zůstane', (
