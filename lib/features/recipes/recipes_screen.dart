@@ -12,6 +12,7 @@ import '../../core/widgets.dart';
 import '../home/home_widgets.dart' show GroupGrid, RecipePhotoCard;
 import '../sync/sync_status.dart';
 import '../../data/recipe.dart';
+import 'marinade_picker_sheet.dart';
 
 enum RecipeFilter { categories, all, favorites, newest }
 
@@ -329,6 +330,29 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   label: Text(_category!),
                   onDeleted: () => _change(() => _category = null),
                   deleteButtonTooltipMessage: 'Zrušit kategorii',
+                ),
+              ),
+            ),
+          if (_group == 'marinady' || _category == 'Marinády')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  key: const Key('marinade-folder-picker'),
+                  onPressed: recipes.value == null
+                      ? null
+                      : () async {
+                          final recipeId = await showMarinadePickerSheet(
+                            context,
+                            recipes.value!,
+                          );
+                          if (context.mounted && recipeId != null) {
+                            context.push(Routes.recipe(recipeId));
+                          }
+                        },
+                  icon: const Icon(Icons.tune_rounded),
+                  label: const Text('Hodí se k'),
                 ),
               ),
             ),

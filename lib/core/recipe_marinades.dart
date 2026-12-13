@@ -33,3 +33,57 @@ Recipe? schnitzelMarinadeFor(Recipe dish, Iterable<Recipe> catalog) {
       });
   return candidates.firstOrNull;
 }
+
+bool isMarinade(Recipe recipe) =>
+    !recipe.isDeleted && foldText(recipe.category) == 'marinady';
+
+List<String> marinadeMeats(Recipe recipe) => _useTags(recipe, 'maso');
+List<String> marinadeMethods(Recipe recipe) => _useTags(recipe, 'uprava');
+
+List<String> _useTags(Recipe recipe, String prefix) {
+  final values = <String, String>{};
+  for (final tag in recipe.tags) {
+    final colon = tag.indexOf(':');
+    if (colon < 0 || foldText(tag.substring(0, colon).trim()) != prefix) {
+      continue;
+    }
+    final value = tag.substring(colon + 1).trim();
+    if (value.isNotEmpty) values.putIfAbsent(foldText(value), () => value);
+  }
+  return values.values.toList(growable: false);
+}
+
+List<String> marinadeChoices(
+  Iterable<Recipe> recipes,
+  List<String> Function(Recipe) tags,
+) {
+  final values = <String, String>{};
+  for (final recipe in recipes.where(isMarinade)) {
+    for (final value in tags(recipe)) {
+      values.putIfAbsent(foldText(value), () => value);
+    }
+  }
+  return values.values.toList()
+    ..sort((a, b) => foldText(a).compareTo(foldText(b)));
+}
+
+List<Recipe> selectMarinades(
+  Iterable<Recipe> recipes, {
+  String? meat,
+  String? method,
+}) {
+  bool matches(List<String> labels, String? chosen) =>
+      chosen == null ||
+      labels.any((label) => foldText(label) == foldText(chosen));
+  return [
+    for (final recipe in recipes)
+      if (isMarinade(recipe) &&
+          matches(marinadeMeats(recipe), meat) &&
+          matches(marinadeMethods(recipe), method))
+        recipe,
+  ]..sort((a, b) {
+    final favorite = (b.isFavorite ? 1 : 0).compareTo(a.isFavorite ? 1 : 0);
+    if (favorite != 0) return favorite;
+    return foldText(a.title).compareTo(foldText(b.title));
+  });
+}

@@ -416,6 +416,8 @@ class RecipePhotoCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final group = foodGroupOf(recipe);
+    final fallbackAsset = group.asset;
     return Material(
       color: AppColors.card,
       clipBehavior: Clip.antiAlias,
@@ -432,12 +434,21 @@ class RecipePhotoCard extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  recipe.photos.isEmpty
-                      ? Image.asset(
-                          foodGroupOf(recipe).asset!,
-                          fit: BoxFit.cover,
-                        )
-                      : RecipeCover(recipe: recipe),
+                  if (recipe.photos.isNotEmpty)
+                    RecipeCover(recipe: recipe)
+                  else if (fallbackAsset != null)
+                    Image.asset(fallbackAsset, fit: BoxFit.cover)
+                  else
+                    ColoredBox(
+                      color: AppColors.card,
+                      child: Center(
+                        child: Icon(
+                          group.icon,
+                          color: AppColors.copperGold,
+                          size: 48,
+                        ),
+                      ),
+                    ),
                   Positioned(
                     top: 6,
                     right: 6,
