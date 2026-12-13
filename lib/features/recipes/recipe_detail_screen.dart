@@ -22,6 +22,7 @@ import '../../core/recipe_groups.dart'
     show PrepMethod, inferPrepMethods, isCuisineTag, savedPrepMethods;
 import '../../core/screen_wake.dart';
 import '../../core/recipe_time.dart';
+import '../../core/recipe_pairings.dart';
 import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
@@ -31,6 +32,7 @@ import '../kitchen/diary_screen.dart' show diaryDate;
 import '../kitchen/add_to_shopping_sheet.dart';
 import 'personal_cards.dart';
 import 'recipe_tag_picker.dart';
+import 'recipe_pairings_sheet.dart';
 import '../cooking/actual_amount.dart';
 import '../kitchen/wishes.dart';
 import '../photos/photo_editor.dart';
@@ -91,6 +93,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     if (!mounted || copy == null) return;
     showMessage(context, 'Uloženo jako „${copy.title}“.');
     context.push(Routes.recipe(copy.id));
+  }
+
+  Future<void> _showPairings(Recipe recipe) async {
+    final catalog = ref.read(recipesProvider).value ?? const <Recipe>[];
+    final id = await showRecipePairingsSheet(
+      context,
+      pairingsFor(recipe, catalog),
+    );
+    if (mounted && id != null) context.push(Routes.recipe(id));
   }
 
   Future<void> _toShopping(Recipe recipe) => showAddRecipeToShopping(
@@ -561,6 +572,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     ),
                   ),
                 ],
+                if (!recipe.isDeleted)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: const Key('recipe-pairings'),
+                      onPressed: () => _showPairings(recipe),
+                      icon: const Icon(Icons.restaurant_menu_rounded, size: 18),
+                      label: const Text('Hodí se k tomu'),
+                    ),
+                  ),
                 if (!recipe.isDeleted) _CookedLine(recipe: recipe),
                 _ConflictBanner(recipe: recipe),
                 if (!recipe.isDeleted) ...[
