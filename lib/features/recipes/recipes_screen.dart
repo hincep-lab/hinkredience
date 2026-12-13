@@ -458,48 +458,60 @@ class _ApplianceFolders extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final (index, group) in applianceGroups.indexed) ...[
-                  if (index > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: HkCard(
-                      key: Key('appliance-folder-${group.id}'),
-                      padding: const EdgeInsets.all(10),
-                      onTap: () => onSelected(group),
-                      child: Row(
-                        children: [
-                          Icon(
-                            group.icon,
-                            color: AppColors.copperGold,
-                            size: 20,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  group.label,
-                                  style: Theme.of(context).textTheme.labelLarge,
-                                ),
-                                Text(
-                                  receptyCount(counts[group.id]!),
-                                  style: Theme.of(context).textTheme.bodySmall,
-                                ),
-                              ],
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final scaled = MediaQuery.textScalerOf(context).scale(14);
+              final columns = constraints.maxWidth >= 260 && scaled <= 20
+                  ? 2
+                  : 1;
+              final width =
+                  (constraints.maxWidth - 8 * (columns - 1)) / columns;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final group in applianceGroups)
+                    SizedBox(
+                      width: width,
+                      child: HkCard(
+                        key: Key('appliance-folder-${group.id}'),
+                        padding: const EdgeInsets.all(10),
+                        onTap: () => onSelected(group),
+                        child: Row(
+                          children: [
+                            Icon(
+                              group.icon,
+                              color: AppColors.copperGold,
+                              size: 20,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    group.label,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge,
+                                  ),
+                                  Text(
+                                    receptyCount(counts[group.id]!),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
                 ],
-              ],
-            ),
+              );
+            },
           ),
         ],
       ),

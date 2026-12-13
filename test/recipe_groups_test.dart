@@ -91,6 +91,35 @@ void main() {
     expect(RecipeFilters(groups: const {'airfryer'}).matches(stock), isFalse);
   });
 
+  test('pomalé vaření a tlak jsou samostatné a mohou patřit i ke K70', () {
+    final slow = r(
+      'Trhané vepřové',
+      category: 'Vepřové maso',
+      steps: ['Připrav v pomalém hrnci.'],
+    );
+    final pressure = r(
+      'Hovězí vývar',
+      category: 'Polévky',
+      steps: ['Vař hodinu v papiňáku.'],
+    ).copyWith(equipment: ['Tesla EliteCook K70']);
+    final plain = r('Guláš', steps: ['V obyčejném hrnci dus pomalu.']);
+    expect(applianceGroupIdsOf(slow), {'slow-cook'});
+    expect(groupIdsOf(pressure), {'polevky', 'pressure-cook', 'elitecook-k70'});
+    expect(applianceGroupIdsOf(plain), isEmpty);
+    expect(
+      applianceGroupIdsOf(r('Rýže', tags: ['Pomalé vaření', 'Tlakový hrnec'])),
+      {'slow-cook', 'pressure-cook'},
+    );
+    expect(
+      RecipeFilters(groups: const {'slow-cook'}).matches(pressure),
+      isFalse,
+    );
+    expect(
+      RecipeFilters(groups: const {'pressure-cook'}).matches(pressure),
+      isTrue,
+    );
+  });
+
   test('lahůdky: kategorie má přednost, štítek přidá další skupinu', () {
     final pomazanka = r(
       'Vaječná pomazánka',

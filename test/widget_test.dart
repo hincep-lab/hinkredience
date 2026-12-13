@@ -245,6 +245,33 @@ void main() {
     expect(find.text('Horkovzdušná fritéza'), findsOneWidget);
   });
 
+  testWidgets('metody otevřou správné přehledy a prázdná složka zůstane', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      location: Routes.recipes,
+      recipes: [
+        sampleRecipe(
+          id: 'slow-1',
+          title: 'Trhané vepřové',
+        ).copyWith(tags: ['Pomalé vaření']),
+      ],
+    );
+    final slow = find.byKey(const Key('appliance-folder-slow-cook'));
+    expect(slow, findsOneWidget);
+    expect(find.byKey(const Key('appliance-folder-airfryer')), findsOneWidget);
+    await tester.tap(slow);
+    await tester.pumpAndSettle();
+    expect(find.text('Trhané vepřové'), findsOneWidget);
+    await tester.tap(find.text('Kategorie'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('appliance-folder-pressure-cook')));
+    await tester.pumpAndSettle();
+    expect(find.text('Tady zatím nic není'), findsOneWidget);
+    expect(find.text('Trhané vepřové'), findsNothing);
+  });
+
   testWidgets('nový vzhled: tlačítko otevře Vaříme spolu a navigace zůstane', (
     tester,
   ) async {
@@ -574,6 +601,8 @@ void main() {
         ),
       ],
     );
+    await tester.ensureVisible(find.text('Vepřové maso'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vepřové maso'));
     await tester.pumpAndSettle();
     expect(find.text('Žebra BBQ'), findsOneWidget);
@@ -593,6 +622,8 @@ void main() {
         ),
       ],
     );
+    await tester.ensureVisible(find.text('Vepřové maso'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Vepřové maso'));
     await tester.pumpAndSettle();
     expect(find.text('Žebra BBQ'), findsOneWidget);
