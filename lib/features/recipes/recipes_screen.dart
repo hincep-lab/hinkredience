@@ -458,18 +458,46 @@ class _ApplianceFolders extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 8),
-          HkCard(
-            child: Column(
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final group in applianceGroups)
-                  ListTile(
-                    key: Key('appliance-folder-${group.id}'),
-                    leading: Icon(group.icon, color: AppColors.copperGold),
-                    title: Text(group.label),
-                    subtitle: Text(receptyCount(counts[group.id]!)),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => onSelected(group),
+                for (final (index, group) in applianceGroups.indexed) ...[
+                  if (index > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: HkCard(
+                      key: Key('appliance-folder-${group.id}'),
+                      padding: const EdgeInsets.all(10),
+                      onTap: () => onSelected(group),
+                      child: Row(
+                        children: [
+                          Icon(
+                            group.icon,
+                            color: AppColors.copperGold,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  group.label,
+                                  style: Theme.of(context).textTheme.labelLarge,
+                                ),
+                                Text(
+                                  receptyCount(counts[group.id]!),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
+                ],
               ],
             ),
           ),
