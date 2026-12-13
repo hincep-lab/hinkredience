@@ -344,6 +344,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   return ListView(
                     padding: const EdgeInsets.only(top: 8, bottom: 96),
                     children: [
+                      _ApplianceFolders(
+                        recipes: all,
+                        onSelected: (group) => _change(() => _group = group.id),
+                      ),
                       GroupGrid(
                         recipes: all,
                         onSelected: (group) => _change(() => _group = group.id),
@@ -397,6 +401,19 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
         message: 'Recept přidáte mezi oblíbené srdíčkem v jeho detailu.',
       );
     }
+    for (final group in applianceGroups) {
+      if (_group == group.id) {
+        return EmptyState(
+          icon: group.icon,
+          title: 'Tady zatím nic není',
+          message:
+              'V úpravě receptu přidej štítek „${group.label}“. '
+              'Recept zůstane i ve své kategorii.',
+          actionLabel: 'Zpět na kategorie',
+          onAction: () => _change(() => _group = null),
+        );
+      }
+    }
     return EmptyState(
       icon: Icons.menu_book_rounded,
       title: _category == null ? 'Kuchařka je prázdná' : 'Tady zatím nic není',
@@ -415,3 +432,49 @@ typedef _FilterState = ({
   String? group,
   String? tag,
 });
+
+class _ApplianceFolders extends StatelessWidget {
+  const _ApplianceFolders({required this.recipes, required this.onSelected});
+
+  final List<Recipe> recipes;
+  final ValueChanged<RecipeGroup> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final counts = <String, int>{for (final g in applianceGroups) g.id: 0};
+    for (final recipe in recipes) {
+      if (recipe.isDeleted) continue;
+      for (final id in applianceGroupIdsOf(recipe)) {
+        counts[id] = counts[id]! + 1;
+      }
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Podle spotřebiče',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 8),
+          HkCard(
+            child: Column(
+              children: [
+                for (final group in applianceGroups)
+                  ListTile(
+                    key: Key('appliance-folder-${group.id}'),
+                    leading: Icon(group.icon, color: AppColors.copperGold),
+                    title: Text(group.label),
+                    subtitle: Text(receptyCount(counts[group.id]!)),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => onSelected(group),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

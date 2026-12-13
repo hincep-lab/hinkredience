@@ -216,6 +216,35 @@ void main() {
     expect(find.text('Přidej první recept'), findsNothing);
   });
 
+  testWidgets('složky spotřebičů ukazují jen vhodné recepty', (tester) async {
+    await pumpApp(
+      tester,
+      location: Routes.recipes,
+      recipes: [
+        sampleRecipe(
+          id: 'friteza-1',
+          title: 'Křupavé stripsy',
+          category: 'Drůbež',
+        ).copyWith(equipment: const ['Horkovzdušná fritéza']),
+        sampleRecipe(
+          id: 'hrnec-1',
+          title: 'Silný vývar',
+          category: 'Polévky',
+        ).copyWith(equipment: const ['Tesla EliteCook K70']),
+      ],
+    );
+    expect(find.text('Podle spotřebiče'), findsOneWidget);
+    expect(
+      find.byKey(const Key('appliance-folder-elitecook-k70')),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('appliance-folder-airfryer')));
+    await tester.pumpAndSettle();
+    expect(find.text('Křupavé stripsy'), findsOneWidget);
+    expect(find.text('Silný vývar'), findsNothing);
+    expect(find.text('Horkovzdušná fritéza'), findsOneWidget);
+  });
+
   testWidgets('nový vzhled: tlačítko otevře Vaříme spolu a navigace zůstane', (
     tester,
   ) async {

@@ -102,9 +102,38 @@ const recipeGroups = <RecipeGroup>[
   ),
 ];
 
-RecipeGroup recipeGroupById(String id) => recipeGroups.firstWhere(
-  (g) => g.id == id,
-  orElse: () => recipeGroups.firstWhere((g) => g.id == 'bezmasa'),
+const applianceGroups = <RecipeGroup>[
+  RecipeGroup('airfryer', 'Horkovzdušná fritéza', Icons.fastfood_rounded, null),
+  RecipeGroup('elitecook-k70', 'EliteCook K70', Icons.rice_bowl_rounded, null),
+];
+
+RecipeGroup recipeGroupById(String id) =>
+    [...recipeGroups, ...applianceGroups].firstWhere(
+      (g) => g.id == id,
+      orElse: () => recipeGroups.firstWhere((g) => g.id == 'bezmasa'),
+    );
+
+/// Spotřebič je druhé zařazení, původní kategorie receptu se nemění.
+Set<String> applianceGroupIdsOf(Recipe recipe) {
+  final text = foldText(
+    [
+      recipe.title,
+      ...recipe.equipment,
+      ...recipe.tags,
+      for (final step in recipe.steps) step.instruction,
+    ].join(' | '),
+  );
+  return {
+    if (_airFryerMention.hasMatch(text)) 'airfryer',
+    if (_eliteCookMention.hasMatch(text)) 'elitecook-k70',
+  };
+}
+
+final _airFryerMention = RegExp(
+  r'horkovzdusn\w*\s+frit[eé]z|\bair[\s-]*fryer\b|\brohnson\s+r[\s-]*2844\b',
+);
+final _eliteCookMention = RegExp(
+  r'\belite\s*cook\b|\b(?:tesla\s+)?k[\s-]*70\b',
 );
 
 bool _any(String text, List<String> words) => words.any(text.contains);
@@ -238,6 +267,7 @@ Set<String> groupIdsOf(Recipe recipe) {
   final tags = [for (final t in recipe.tags) foldText(t)];
   return {
     groupOf(recipe).id,
+    ...applianceGroupIdsOf(recipe),
     if (tags.contains('snidane')) 'snidane',
     if (tags.contains('dietni')) 'dietni',
     if (tags.contains('lahudky')) 'lahudky',
@@ -545,7 +575,13 @@ const occasionTags = [
 
 /// Štítky nabízené v úpravě receptu jedním klepnutím (kromě způsobů
 /// přípravy a kuchyní, které mají vlastní řadu).
-const suggestedTags = [...occasionTags, 'Nepálivé', 'Do mrazáku'];
+const suggestedTags = [
+  ...occasionTags,
+  'Nepálivé',
+  'Do mrazáku',
+  'Horkovzdušná fritéza',
+  'EliteCook K70',
+];
 
 /// Světové kuchyně nabízené v úpravě receptu. Ve filtrech se ukazují jen
 /// ty, které nějaký recept opravdu má (i vlastní, např. „Gruzínská kuchyně“).
@@ -853,7 +889,9 @@ class RecipeFilters {
 
 /// Počet receptů v každé skupině.
 Map<String, int> groupCounts(List<Recipe> recipes) {
-  final out = {for (final g in recipeGroups) g.id: 0};
+  final out = {
+    for (final g in [...recipeGroups, ...applianceGroups]) g.id: 0,
+  };
   for (final r in recipes) {
     if (r.isDeleted) continue;
     for (final id in groupIdsOf(r)) {
