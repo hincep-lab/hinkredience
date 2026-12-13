@@ -220,7 +220,9 @@ List<_Choice> _choices(String title, String category) {
   bool has(List<String> terms) => _mentions(title, terms);
   bool inCat(List<String> terms) => _mentions(category, terms);
 
-  if (inCat(['dipy']) || has(['pizza testo', 'predtesto']) || title == 'biga') {
+  if (inCat(['dipy', 'marinady']) ||
+      has(['pizza testo', 'predtesto']) ||
+      title == 'biga') {
     return const [];
   }
   if (has(['drstk', 'bramborack', 'zelnack', 'gulasov', 'cockova polevk'])) {

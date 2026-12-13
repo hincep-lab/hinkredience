@@ -196,7 +196,8 @@ void main() {
     expect(find.text('Polévky'), findsOneWidget);
     expect(find.text('1 recept'), findsNWidgets(3));
     expect(find.text('Dipy'), findsOneWidget);
-    expect(find.text('0 receptů'), findsNWidgets(12));
+    expect(find.text('Marinády'), findsOneWidget);
+    expect(find.text('0 receptů'), findsNWidgets(13));
 
     await tester.dragUntilVisible(
       find.text('Oblíbené recepty'),
@@ -270,6 +271,41 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Tady zatím nic není'), findsOneWidget);
     expect(find.text('Trhané vepřové'), findsNothing);
+  });
+
+  testWidgets('Marináda na řízky otevře konkrétní uložený recept', (
+    tester,
+  ) async {
+    final dish = sampleRecipe(
+      id: 'rizky',
+      title: 'Kuřecí řízky s bramborovým salátem',
+      category: 'Drůbež a králík',
+    );
+    final marinade = sampleRecipe(
+      id: 'smetana',
+      title: 'Smetanová marináda na řízky',
+      category: 'Marinády',
+    );
+    await pumpApp(
+      tester,
+      location: Routes.recipe(dish.id),
+      recipes: [dish, marinade],
+    );
+    final button = find.byKey(const Key('recipe-marinade'));
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text(marinade.title), findsOneWidget);
+    expect(button, findsNothing);
+    await tester.tap(find.byTooltip('Zpět'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<RecipeDetailScreen>(find.byType(RecipeDetailScreen))
+          .recipeId,
+      dish.id,
+    );
+    expect(button, findsOneWidget);
   });
 
   testWidgets('Hodí se k tomu otevře uložený dip a odliší neuložený tip', (

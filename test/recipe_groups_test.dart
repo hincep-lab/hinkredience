@@ -36,7 +36,7 @@ Recipe r(
 );
 
 void main() {
-  test('je přesně 15 skupin podle zadání', () {
+  test('je přesně 16 skupin podle zadání', () {
     expect(recipeGroups.map((g) => g.label), [
       'Snídaně',
       'Dietní jídla',
@@ -48,6 +48,7 @@ void main() {
       'Polévky',
       'Omáčky',
       'Dipy',
+      'Marinády',
       'Těstoviny a rýže',
       'Bezmasá jídla',
       'Přílohy',
@@ -65,6 +66,15 @@ void main() {
     expect(RecipeFilters(groups: const {'dipy'}).matches(dip), isTrue);
     expect(RecipeFilters(groups: const {'dipy'}).matches(omacka), isFalse);
     expect(groupOf(omacka).id, 'omacky');
+  });
+
+  test('složka Marinády je v nabídce a neobsahuje hotová jídla', () {
+    final marinade = r('Marináda na kuře', category: 'Marinády');
+    final dish = r('Kuře v marinádě', category: 'Drůbež a králík');
+    expect(defaultCategories, contains('Marinády'));
+    expect(foodGroupOf(marinade).id, 'marinady');
+    expect(RecipeFilters(groups: const {'marinady'}).matches(marinade), isTrue);
+    expect(RecipeFilters(groups: const {'marinady'}).matches(dish), isFalse);
   });
 
   test('spotřebiče doplňují skupinu a nerozpoznají olejovou fritézu', () {

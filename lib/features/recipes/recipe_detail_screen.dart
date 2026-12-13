@@ -23,6 +23,7 @@ import '../../core/recipe_groups.dart'
 import '../../core/screen_wake.dart';
 import '../../core/recipe_time.dart';
 import '../../core/recipe_pairings.dart';
+import '../../core/recipe_marinades.dart';
 import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
@@ -347,6 +348,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final theme = Theme.of(context);
     final servings = _servings ?? recipe.servings;
     final aiEnabled = ref.watch(aiEnabledProvider);
+    final marinade = schnitzelMarinadeFor(
+      recipe,
+      ref.watch(recipesProvider).value ?? const <Recipe>[],
+    );
     final shown = _mild ? withoutChilli(recipe) : recipe;
     final useAlt = _altYield && recipe.hasAltYield;
     final primaryYield = YieldUnit.normalize(recipe.yieldUnit);
@@ -572,6 +577,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     ),
                   ),
                 ],
+                if (marinade != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: const Key('recipe-marinade'),
+                      onPressed: () => context.push(Routes.recipe(marinade.id)),
+                      icon: const Icon(Icons.water_drop_outlined, size: 18),
+                      label: const Text('Marináda na řízky'),
+                    ),
+                  ),
                 if (!recipe.isDeleted)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
