@@ -391,8 +391,9 @@ List<_Choice> _choices(String title, String category) {
   if (inCat(['drubez']) || has(['kure', 'kruti', 'stehna'])) {
     return const [_wedges, _rice, _mustard];
   }
-  if (inCat(['hovezi']) || has(['hovezi steak', 'teleci steak']))
+  if (inCat(['hovezi']) || has(['hovezi steak', 'teleci steak'])) {
     return const [_mash];
+  }
   if (inCat(['veprove', 'mlete maso'])) return const [_boiled, _apple];
   return const [];
 }
