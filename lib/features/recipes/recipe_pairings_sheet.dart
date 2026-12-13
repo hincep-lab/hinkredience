@@ -27,7 +27,7 @@ Future<String?> showRecipePairingsSheet(
             ),
             const SizedBox(height: 8),
             if (pairings.isEmpty)
-              const Text('K tomuhle receptu zatím nemám konkrétní kombinaci.'),
+              const Text('Další přílohu ani dip k tomuhle receptu nenavrhuju.'),
             for (final (kind, label) in [
               (PairingKind.side, 'Přílohy'),
               (PairingKind.dip, 'Dipy a omáčky'),
