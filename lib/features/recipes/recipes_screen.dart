@@ -392,11 +392,12 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 return GridView.builder(
                   key: const PageStorageKey('recipes-grid'),
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 260,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    childAspectRatio: 0.74,
+                    childAspectRatio:
+                        0.74 / MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
                   ),
                   itemCount: visible.length,
                   itemBuilder: (context, index) =>

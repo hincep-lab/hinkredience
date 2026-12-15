@@ -37,9 +37,9 @@ abstract final class AppTheme {
       outlineVariant: AppColors.outlineSoft,
       shadow: Colors.black,
       scrim: Colors.black,
-      inverseSurface: AppColors.text,
-      onInverseSurface: AppColors.background,
-      inversePrimary: AppColors.copper,
+      inverseSurface: AppColors.cardRaised,
+      onInverseSurface: AppColors.text,
+      inversePrimary: AppColors.copperGold,
     );
 
     final base = ThemeData(colorScheme: scheme, brightness: Brightness.dark);
@@ -91,7 +91,7 @@ abstract final class AppTheme {
         );
 
     final fieldBorder = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.m),
+      borderRadius: BorderRadius.circular(AppRadius.l),
       borderSide: const BorderSide(color: AppColors.outline),
     );
     final selectedOrange = WidgetStateProperty.resolveWith<Color?>(
@@ -129,7 +129,7 @@ abstract final class AppTheme {
       ),
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: AppColors.backgroundSecondary,
+        fillColor: AppColors.card,
         hintStyle: const TextStyle(color: AppColors.textSecondary),
         labelStyle: const TextStyle(color: AppColors.textSecondary),
         floatingLabelStyle: const TextStyle(color: AppColors.copperGold),

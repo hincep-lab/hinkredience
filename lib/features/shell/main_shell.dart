@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/kitchen_providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/cook_timer.dart';
@@ -79,7 +80,7 @@ class _MainShellState extends ConsumerState<MainShell> {
                   padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
                   child: Row(
                     children: [
-                      const Icon(Icons.alarm_rounded, color: Colors.white),
+                      const Icon(Icons.alarm_rounded, color: AppColors.onAccent),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -87,14 +88,14 @@ class _MainShellState extends ConsumerState<MainShell> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            color: Colors.white,
+                            color: AppColors.onAccent,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
                       TextButton(
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.onAccent,
                         ),
                         onPressed: () =>
                             ref.read(quickTimersProvider.notifier).stop(timer),
@@ -105,7 +106,15 @@ class _MainShellState extends ConsumerState<MainShell> {
                 ),
               ),
             ),
-          HkBottomNav(currentIndex: shell.currentIndex, onSelected: _select),
+          HkBottomNav(
+            currentIndex: shell.currentIndex,
+            onSelected: _select,
+            remaining: ref.watch(
+              shoppingProvider.select(
+                (items) => items.value?.where((item) => !item.checked).length ?? 0,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -149,10 +158,12 @@ class HkBottomNav extends StatelessWidget {
     super.key,
     required this.currentIndex,
     required this.onSelected,
+    this.remaining = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onSelected;
+  final int remaining;
 
   @override
   Widget build(BuildContext context) {
@@ -165,13 +176,14 @@ class HkBottomNav extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.only(bottom: bottom),
         child: SizedBox(
-          height: 66,
+          height: 70 + (MediaQuery.textScalerOf(context).scale(11.5) - 11.5).clamp(0, 20) * 2.2,
           child: Row(
             children: [
               for (final (index, item) in _navItems.indexed)
                 Expanded(
                   child: _NavButton(
                     item: item,
+                    remaining: index == 2 ? remaining : 0,
                     selected: index == currentIndex,
                     onTap: () => onSelected(index),
                   ),
@@ -187,11 +199,13 @@ class HkBottomNav extends StatelessWidget {
 class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.item,
+    required this.remaining,
     required this.selected,
     required this.onTap,
   });
 
   final _NavItem item;
+  final int remaining;
   final bool selected;
   final VoidCallback onTap;
 
@@ -201,7 +215,7 @@ class _NavButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: item.label,
+      label: remaining == 0 ? item.label : '${item.label}, zbývá $remaining',
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,
@@ -213,7 +227,7 @@ class _NavButton extends StatelessWidget {
               // Oranžová značka nad aktivní položkou.
               AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: selected ? 26 : 0,
+                width: selected ? 30 : 0,
                 height: 3,
                 margin: const EdgeInsets.only(bottom: 6),
                 decoration: BoxDecoration(
@@ -221,10 +235,16 @@ class _NavButton extends StatelessWidget {
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              Icon(
-                selected ? item.activeIcon : item.icon,
-                color: color,
-                size: 25,
+              Badge(
+                isLabelVisible: remaining > 0,
+                label: Text(remaining > 99 ? '99+' : '$remaining'),
+                backgroundColor: AppColors.copper,
+                textColor: AppColors.onAccent,
+                child: Icon(
+                  selected ? item.activeIcon : item.icon,
+                  color: color,
+                  size: 25,
+                ),
               ),
               const SizedBox(height: 3),
               Text(

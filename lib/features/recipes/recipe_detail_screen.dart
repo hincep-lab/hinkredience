@@ -1073,13 +1073,10 @@ class _TabStrip extends StatelessWidget {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(
-                        width: 2,
-                        color: tab == selected
-                            ? const Color(0xFFDC9B6D)
-                            : AppColors.outlineSoft,
-                      ),
+                    color: tab == selected ? AppColors.accentTint : null,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(
+                      color: tab == selected ? AppColors.copper : Colors.transparent,
                     ),
                   ),
                   child: Text(
@@ -1091,7 +1088,7 @@ class _TabStrip extends StatelessWidget {
                           ? FontWeight.w700
                           : FontWeight.w600,
                       color: tab == selected
-                          ? AppColors.text
+                          ? AppColors.copperGold
                           : AppColors.textSecondary,
                     ),
                   ),
@@ -1129,15 +1126,15 @@ class _CookBar extends StatelessWidget {
             label: const Text('Vaříme spolu'),
             style: FilledButton.styleFrom(
               foregroundColor: AppColors.onAccent,
-              backgroundColor: const Color(0xFFDC9B6D),
-              minimumSize: const Size(0, 52),
+              backgroundColor: AppColors.copper,
+              minimumSize: const Size(0, 54),
               textStyle: const TextStyle(
                 fontFamily: 'Roboto',
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(19),
               ),
             ),
           ),

@@ -37,9 +37,10 @@ double hinkulinSize(
 /// Hinkulín řízený [HinkulinDirector]em: přehraje aktuální animaci
 /// a po dohrání jednorázové reakce se vrátí do trvalého stavu.
 class HinkulinStage extends ConsumerStatefulWidget {
-  const HinkulinStage({super.key, required this.director, required this.size});
+  const HinkulinStage({super.key, required this.director, required this.size, this.portrait = false});
 
   final HinkulinDirector director;
+  final bool portrait;
   final double size;
 
   @override
@@ -56,6 +57,7 @@ class _HinkulinStageState extends ConsumerState<HinkulinStage> {
       take: d.take,
       size: widget.size,
       animate: settings.moves,
+      portrait: widget.portrait,
       onFinish: () {
         if (!mounted) return;
         setState(d.finished);
@@ -197,7 +199,11 @@ class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
           showHinkulinChat(context);
         },
         onLongPress: _hide,
-        child: HinkulinStage(director: _director, size: widget.size),
+        child: HinkulinStage(
+          director: _director,
+          size: widget.size,
+          portrait: settings.portrait,
+        ),
       ),
     );
   }

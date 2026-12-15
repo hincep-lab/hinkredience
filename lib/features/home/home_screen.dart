@@ -193,6 +193,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final cuisines = cuisinesIn(recipes);
     final now = DateTime.now();
     final featured = results == null ? recommendFor(recipes, now) : null;
+    final picks = results == null
+        ? recommend(
+            recipes: recipes,
+            diary: ref.watch(diaryProvider).value ?? const [],
+            profile: ref.watch(tasteProfileProvider),
+          )
+        : null;
     final cooked = [
       for (final recipe in recipes)
         if (recipe.lastCookedAt != null) recipe,
@@ -248,11 +255,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               ),
               if (featured != null) ...[
                 const SizedBox(height: 6),
-                HomeDishCard(
-                  recipe: featured,
-                  caption: 'TIP Z KUCHAŘKY',
-                  onOpen: () => context.push(Routes.recipe(featured.id)),
-                  onCook: () => context.push(Routes.cook(featured.id)),
+                HomeDishDeck(
+                  recipes: [
+                    featured,
+                    ...picks!.map((p) => p.recipe)
+                        .where((r) => r.id != featured.id).take(3),
+                  ],
                 ),
               ],
               HomeSectionHeader(
@@ -268,6 +276,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   onSunday: () =>
                       _startFromTile(() => _toggleOccasion('Nedělní oběd')),
                   onDeli: () => _startFromTile(() => _toggleGroup('lahudky')),
+                ),
+              if (recipes.isNotEmpty)
+                QuickChoices(
+                  recipes: recipes,
+                  select: (filter) => _startFromTile(() => _setFilters(filter)),
+                  onPantry: () => context.push(Routes.pantry),
                 ),
               if (cooked.isNotEmpty) HomeLastCooked(recipe: cooked.first),
               if (recipesAsync.isLoading && recipes.isEmpty)
@@ -305,11 +319,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
                   child: _Recommended(
-                    items: recommend(
-                      recipes: recipes,
-                      diary: ref.watch(diaryProvider).value ?? const [],
-                      profile: ref.watch(tasteProfileProvider),
-                    ),
+                    items: picks!,
                   ),
                 ),
               const HomeSectionHeader(
@@ -574,7 +584,7 @@ class _RoundButton extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Icon(icon, size: 24, color: Colors.white),
+                Icon(icon, size: 24, color: AppColors.text),
                 if (dot)
                   Positioned(
                     top: 10,
@@ -618,38 +628,71 @@ class _Hero extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
+        DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            image: const DecorationImage(
+              image: AssetImage('assets/images/hero.webp'),
+              fit: BoxFit.cover,
+              opacity: .25,
+            ),
+          ),
+          child: DecoratedBox(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [AppColors.background, Color(0xAA120D09), Color(0x28120D09)],
+                stops: [0, .48, 1],
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
                     name.trim().isEmpty ? 'Ahoj' : 'Ahoj ${name.trim()}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  const SizedBox(height: 1),
-                  const Text(
-                    'Co dnes vaříme?',
-                    style: TextStyle(
-                      fontFamily: homeEditorialSerif,
-                      color: AppColors.text,
-                      fontSize: 31,
-                      height: 1.16,
+                      color: AppColors.copperGold,
+                      fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
+                  ),
+                  const SizedBox(height: 3),
+                  const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Co dnes vaříme?',
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: AppText.scriptFamily,
+                        color: AppColors.text,
+                        fontSize: 37,
+                        height: 1.18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  const FractionallySizedBox(
+                    widthFactor: .66,
+                    child: CustomPaint(painter: _Swoosh(), child: SizedBox(height: 9)),
                   ),
                 ],
               ),
             ),
-            const HinkulinHeroFigure(size: 60),
+            HinkulinHeroFigure(
+              size: hinkulinSize(
+                context, base: 114, widthShare: .28, heightShare: .17,
+              ),
+            ),
           ],
         ),
-        const SizedBox(height: 9),
+       ),
+      ),
         ValueListenableBuilder(
           valueListenable: search,
           builder: (context, value, _) => TextField(
@@ -663,7 +706,7 @@ class _Hero extends StatelessWidget {
               hintText: 'Hledat recept, surovinu nebo štítek…',
               hintStyle: const TextStyle(color: AppColors.textSecondary),
               filled: true,
-              fillColor: AppColors.backgroundSecondary.withValues(alpha: 0.9),
+              fillColor: AppColors.card,
               contentPadding: const EdgeInsets.symmetric(vertical: 11),
               prefixIcon: const Padding(
                 padding: EdgeInsets.only(left: 14, right: 8),
@@ -678,14 +721,14 @@ class _Hero extends StatelessWidget {
                       onPressed: onClear,
                     ),
               enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(21),
                 borderSide: const BorderSide(
                   color: AppColors.outline,
                   width: 1.3,
                 ),
               ),
               focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(13),
+                borderRadius: BorderRadius.circular(21),
                 borderSide: const BorderSide(
                   color: AppColors.copper,
                   width: 1.6,
@@ -697,6 +740,23 @@ class _Hero extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _Swoosh extends CustomPainter {
+  const _Swoosh();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final path = Path()
+      ..moveTo(size.width * .11, 6)
+      ..quadraticBezierTo(size.width * .55, -3, size.width, 3)
+      ..quadraticBezierTo(size.width * .48, 2, size.width * .11, 9)
+      ..close();
+    canvas.drawPath(path, Paint()..color = AppColors.copper);
+  }
+
+  @override
+  bool shouldRepaint(_Swoosh oldDelegate) => false;
 }
 
 /// Skupiny filtrů na hlavní obrazovce.
@@ -1011,7 +1071,7 @@ class _FilterRow extends StatelessWidget {
               Text(
                 title,
                 maxLines: 1,
-                style: const TextStyle(fontSize: 14.5, color: Colors.white),
+                style: const TextStyle(fontSize: 14.5, color: AppColors.text),
               ),
             ],
           ),

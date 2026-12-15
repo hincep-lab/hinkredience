@@ -2,6 +2,8 @@ import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/services.dart' show rootBundle;
+
 import '../../core/material.dart';
 import 'hinkulin_clip_store.dart';
 import 'hinkulin_clips.dart';
@@ -19,6 +21,7 @@ class HinkulinPlayer extends StatefulWidget {
     required this.size,
     this.take = 0,
     this.animate = true,
+    this.portrait = false,
     this.onFinish,
   });
 
@@ -29,6 +32,9 @@ class HinkulinPlayer extends StatefulWidget {
   /// Změna čísla spustí animaci znovu od začátku (i stejnou).
   final int take;
   final bool animate;
+  /// Velký portrét patří pouze do záhlaví. Ostatní scény a galerie
+  /// nadále používají celý původní katalog animací.
+  final bool portrait;
   final VoidCallback? onFinish;
 
   @override
@@ -68,6 +74,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.clip != widget.clip ||
         oldWidget.take != widget.take ||
+        oldWidget.portrait != widget.portrait ||
         oldWidget.animate != widget.animate) {
       _start();
     }
@@ -90,14 +97,27 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
     unawaited(_load(generation));
   }
 
+  static const _portraits = {
+    'idle': 'idle',
+    'greeting': 'welcome',
+    'thinking': 'think',
+    'sleep': 'rest',
+    'celebrate': 'joy',
+  };
+
   Future<void> _load(int generation) async {
     final clip = _clip;
     try {
-      var bytes = _bytes[clip.asset];
+      final portrait = widget.portrait ? _portraits[clip.id] : null;
+      final asset = portrait == null ? clip.asset : 'assets/images/portrait-$portrait.webp';
+      var bytes = _bytes[asset];
       if (bytes == null) {
-        bytes = await store.load(clip);
+        bytes = portrait == null
+            ? await store.load(clip)
+            : Uint8List.sublistView(await rootBundle.load(asset));
+        if (!mounted || generation != _generation) return;
         if (_bytes.length >= _cacheLimit) _bytes.remove(_bytes.keys.first);
-        _bytes[clip.asset] = bytes;
+        _bytes[asset] = bytes;
       }
       final codec = await ui.instantiateImageCodec(bytes);
       if (!mounted || generation != _generation) {
@@ -159,7 +179,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
     final frame = _frame;
     if (_static || frame == null) {
       return Image.asset(
-        hinkulinStill,
+        widget.portrait ? 'assets/images/portrait-still.webp' : hinkulinStill,
         width: size,
         height: size,
         fit: BoxFit.contain,

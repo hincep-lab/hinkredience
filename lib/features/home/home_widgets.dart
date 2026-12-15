@@ -12,7 +12,7 @@ import '../../data/recipe.dart';
 
 /// Sdílené prvky nového vzhledu (domovská obrazovka, Recepty, Štítky).
 
-const _cardRadius = 16.0;
+const _cardRadius = 19.0;
 const _cardBorder = AppColors.outlineSoft;
 
 /// Nadpis sekce s ikonou a odkazem „Zobrazit všechny →“.
@@ -267,7 +267,7 @@ class GroupCard extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.text,
                               fontWeight: FontWeight.w800,
                               fontSize: 15,
                               height: 1.15,
@@ -386,11 +386,11 @@ class NoPhotoBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.no_photography_outlined, size: 13, color: Colors.white),
+            Icon(Icons.no_photography_outlined, size: 13, color: AppColors.text),
             SizedBox(width: 4),
             Text(
               'Bez fotky',
-              style: TextStyle(fontSize: 11, color: Colors.white),
+              style: TextStyle(fontSize: 11, color: AppColors.text),
             ),
           ],
         ),
@@ -452,7 +452,7 @@ class RecipePhotoCard extends ConsumerWidget {
                   Positioned(
                     top: 6,
                     right: 6,
-                    child: _HeartButton(recipe: recipe),
+                    child: RecipeHeartButton(recipe: recipe),
                   ),
                   if (recipe.photos.isEmpty)
                     const Positioned(left: 6, top: 6, child: NoPhotoBadge()),
@@ -534,8 +534,8 @@ class RecipePhotoCard extends ConsumerWidget {
   }
 }
 
-class _HeartButton extends ConsumerWidget {
-  const _HeartButton({required this.recipe});
+class RecipeHeartButton extends ConsumerWidget {
+  const RecipeHeartButton({super.key, required this.recipe});
 
   final Recipe recipe;
 
@@ -563,7 +563,7 @@ class _HeartButton extends ConsumerWidget {
             ),
             child: Icon(
               on ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
-              color: on ? AppColors.favorite : Colors.white,
+              color: on ? AppColors.favorite : AppColors.text,
               size: 21,
             ),
           ),
@@ -635,7 +635,8 @@ class RecipeResultsGrid extends StatelessWidget {
             crossAxisCount: columns,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 0.78,
+            childAspectRatio:
+                0.78 / MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
           ),
           itemCount: recipes.length,
           itemBuilder: (context, index) =>

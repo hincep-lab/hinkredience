@@ -100,6 +100,13 @@ class HinkulinSettingsScreen extends ConsumerWidget {
                 ),
                 divider,
                 SwitchListTile(
+                  title: const Text('3D portrét na úvodní stránce'),
+                  subtitle: const Text('Po vypnutí tě přivítá původní Hinkulín.'),
+                  value: s.portrait,
+                  onChanged: s.visible ? (v) => set(s.copyWith(portrait: v)) : null,
+                ),
+                divider,
+                SwitchListTile(
                   title: const Text('Hlas'),
                   subtitle: const Text(
                     'Hlas Jan: hlášky při vaření, tipy, vtipy a doporučení. Odpovědi AI jen píše.',
