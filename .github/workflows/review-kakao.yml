@@ -1,0 +1,84 @@
+name: Kontrola vzhledu HINKredience
+on:
+  push:
+    branches: [codex/hinkredience-kakao-346]
+
+# Zkušební větev. Žádné vydání, přístup k produkčnímu účtu ani zápis do git.
+permissions:
+  contents: read
+concurrency:
+  group: review-kakao-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-dev
+      - run: flutter pub get
+      - name: Zformátovat pracovní kopii pro kontrolu
+        run: dart format lib test
+      - name: Analýza
+        id: analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Testy
+        if: success() || failure()
+        run: flutter test -r expanded
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kontrola-obrazovek
+          path: build/screenshots/
+          retention-days: 10
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: format-kontrola
+          path: |
+            lib/
+            test/
+          retention-days: 3
+  phone:
+    if: contains(github.event.head_commit.message, '[review]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Připravit samostatné místní sestavení
+        run: python3 tool/review/prepare.py
+      - name: Sestavit pro 64bitový Android
+        run: flutter build apk --release --target-platform android-arm64 --build-number=${{ github.run_number }}
+      - name: Ověřit identitu balíčku
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/identity"
+          grep "^package: name='cz.hink.hinkredience.kakao'" "$RUNNER_TEMP/identity"
+          grep "^application-label:'HINK • Náhled'" "$RUNNER_TEMP/identity"
+          cp "$APK" HINKredience-Nahled.apk
+          sha256sum HINKredience-Nahled.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-nahled
+          path: HINKredience-Nahled.apk
+          retention-days: 10
