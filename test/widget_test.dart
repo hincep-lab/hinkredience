@@ -991,6 +991,13 @@ void main() {
       find.text('Vypnuto – připojení k Supabase není nastavené.'),
       findsOneWidget,
     );
+    // Více je záložka: spodní lišta zabere část výšky, položka může být
+    // až pod okrajem seznamu.
+    await tester.dragUntilVisible(
+      find.text('Propojení s ChatGPT'),
+      find.byType(ListView),
+      const Offset(0, -250),
+    );
     expect(find.text('Propojení s ChatGPT'), findsOneWidget);
     await tester.dragUntilVisible(
       find.text('Koš'),
@@ -1457,7 +1464,10 @@ void main() {
     final router = await pumpApp(tester, location: Routes.recipes);
     String path() => router.routerDelegate.currentConfiguration.uri.path;
 
-    await tester.tap(find.widgetWithText(ActionChip, 'Štítky'));
+    final tags = find.widgetWithText(ActionChip, 'Štítky');
+    await tester.ensureVisible(tags);
+    await tester.pumpAndSettle();
+    await tester.tap(tags);
     await tester.pumpAndSettle();
     expect(path(), Routes.tags);
     expect(await tester.binding.handlePopRoute(), isTrue);

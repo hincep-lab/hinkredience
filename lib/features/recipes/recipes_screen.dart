@@ -301,9 +301,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 children: [
                   for (final (filter, label) in const [
                     (RecipeFilter.categories, 'Kategorie'),
-                    (RecipeFilter.all, 'Vše'),
                     (RecipeFilter.favorites, 'Oblíbené'),
-                    (RecipeFilter.newest, 'Nové'),
                   ])
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
@@ -331,6 +329,26 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     label: const Text('Štítky'),
                     onPressed: () => context.push(Routes.tags),
                   ),
+                  const SizedBox(width: 8),
+                  for (final (filter, label) in const [
+                    (RecipeFilter.all, 'Vše'),
+                    (RecipeFilter.newest, 'Nové'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: ChoiceChip(
+                        label: Text(label),
+                        selected: _filter == filter,
+                        showCheckmark: false,
+                        onSelected: (_) => _change(() {
+                          _filter = filter;
+                          if (filter == RecipeFilter.categories) {
+                            _category = null;
+                            _group = null;
+                          }
+                        }),
+                      ),
+                    ),
                 ],
               ),
             ),
