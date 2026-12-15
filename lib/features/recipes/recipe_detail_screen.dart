@@ -36,6 +36,7 @@ import 'recipe_tag_picker.dart';
 import 'marinade_picker_sheet.dart';
 import 'recipe_pairings_sheet.dart';
 import '../cooking/actual_amount.dart';
+import '../kitchen/serving_time.dart';
 import '../kitchen/wishes.dart';
 import '../photos/photo_editor.dart';
 import '../ai/ai_common.dart';
@@ -116,6 +117,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     context,
     recipe: recipe,
     servings: _servings ?? recipe.servings,
+    atHomeIds: _checked,
   );
 
   Future<void> _toPlan(Recipe recipe) async {
@@ -145,23 +147,28 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     );
     if (meal == null) return;
     final docs = await ref.read(docsRepositoryProvider.future);
-    await docs.saveMeal(
-      MealPlanEntry(
-        id: docs.newId(),
-        day: dayKey(day),
-        mealType: meal,
-        recipeId: recipe.id,
-        title: recipe.title,
-        servings: _servings ?? recipe.servings,
-        updatedAt: docs.now(),
-      ),
+    final entry = MealPlanEntry(
+      id: docs.newId(),
+      day: dayKey(day),
+      mealType: meal,
+      recipeId: recipe.id,
+      title: recipe.title,
+      servings: _servings ?? recipe.servings,
+      updatedAt: docs.now(),
     );
-    if (mounted) {
-      showMessage(
-        context,
-        'Naplánováno: ${MealType.label(meal)} ${day.day}. ${day.month}.',
-      );
-    }
+    await docs.saveMeal(entry);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('Naplánováno: ${MealType.label(meal)} ${day.day}. ${day.month}.'),
+        action: SnackBarAction(
+          label: 'Zadat čas',
+          onPressed: () {
+            if (mounted) pickServingTime(context, ref, entry, recipe);
+          },
+        ),
+      ));
   }
 
   Future<void> _toggleFavorite(Recipe recipe) async {

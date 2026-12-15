@@ -14,6 +14,7 @@ import '../../core/widgets.dart';
 import '../../data/recipe.dart';
 import '../hinkulin/hinkulin_logic.dart';
 import '../hinkulin/hinkulin_widgets.dart';
+import '../kitchen/serving_time.dart';
 import '../sync/sync_status.dart';
 import 'home_editorial.dart';
 import 'home_widgets.dart';
@@ -253,6 +254,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ),
+              TodayTable(recipes: recipes),
               if (featured != null) ...[
                 const SizedBox(height: 6),
                 HomeDishDeck(
@@ -263,6 +265,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   ],
                 ),
               ],
+              if (cooked.isNotEmpty) HomeLastCooked(recipe: cooked.first),
               HomeSectionHeader(
                 icon: Icons.grid_view_rounded,
                 title: 'Kategorie receptů',
@@ -283,7 +286,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   select: (filter) => _startFromTile(() => _setFilters(filter)),
                   onPantry: () => context.push(Routes.pantry),
                 ),
-              if (cooked.isNotEmpty) HomeLastCooked(recipe: cooked.first),
               if (recipesAsync.isLoading && recipes.isEmpty)
                 const Padding(
                   padding: EdgeInsets.all(24),

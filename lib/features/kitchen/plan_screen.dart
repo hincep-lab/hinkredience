@@ -14,6 +14,7 @@ import '../../data/recipe.dart';
 import 'recipe_picker.dart';
 import 'add_to_shopping_sheet.dart';
 import 'shopping_screen.dart';
+import 'serving_time.dart';
 import 'wishes.dart';
 
 const _dayNames = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
@@ -118,11 +119,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   }
 
   Future<void> _mealOptions(MealPlanEntry entry, Recipe? recipe) async {
+    final at = servingTime(entry, ref.read(servingTimesProvider));
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             if (recipe != null)
               ListTile(
@@ -143,6 +147,21 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   'Počet: ${yieldLabel(entry.servings ?? recipe.servings, recipe.yieldUnit)}',
                 ),
                 onTap: () => Navigator.of(context).pop('servings'),
+              ),
+            if (recipe != null)
+              ListTile(
+                key: const Key('serve-meal'),
+                leading: const Icon(Icons.schedule_rounded),
+                title: Text(at == null ? 'Kdy začít vařit?' : 'Na stole v ${clockText(at)}'),
+                subtitle: Text(at == null
+                  ? 'Vyber čas podávání. Uloží se v tomto zařízení.'
+                  : '${startCaption(at, recipe.effectiveTotalMinutes)} · změnit čas'),
+                trailing: at == null ? null : IconButton(
+                  tooltip: 'Zrušit čas podávání',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => Navigator.of(context).pop('forgetTime'),
+                ),
+                onTap: () => Navigator.of(context).pop('serve'),
               ),
             ListTile(
               leading: const Icon(Icons.sticky_note_2_outlined),
@@ -166,6 +185,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       ),
     );
     if (!mounted || action == null) return;
+    if (action == 'serve' && recipe != null) {
+      await pickServingTime(context, ref, entry, recipe);
+      return;
+    }
+    if (action == 'forgetTime') {
+      await ref.read(servingTimesProvider.notifier).put(entry.id, null);
+      return;
+    }
     final docs = await ref.read(docsRepositoryProvider.future);
     switch (action) {
       case 'open':
@@ -188,6 +215,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         if (note != null) await docs.saveMeal(entry.copyWith(note: note));
       case 'remove':
         await docs.deleteMeal(entry.id);
+        if (mounted) await ref.read(servingTimesProvider.notifier).put(entry.id, null);
     }
   }
 
@@ -234,6 +262,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final sunday = _monday.add(const Duration(days: 6));
     final today = dayKey(DateTime.now());
     final shared = ref.watch(householdProvider).value != null;
+    final times = ref.watch(servingTimesProvider);
     final aiEnabled = ref.watch(aiEnabledProvider);
 
     return Scaffold(
@@ -317,6 +346,16 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                           for (final e in entries)
                             if (e.day == key && e.mealType == meal) e,
                         ], recipes),
+                      for (final e in entries.where((e) => e.day == key))
+                        if (servingTime(e, times) case final at?)
+                          if (recipes.firstWhereOrNull((r) => r.id == e.recipeId) case final r?)
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: const Icon(Icons.schedule_rounded, color: AppColors.copperGold),
+                              title: Text('${clockText(at)} · ${r.title}'),
+                              subtitle: Text(startCaption(at, r.effectiveTotalMinutes)),
+                              onTap: () => _mealOptions(e, r),
+                            ),
                     ],
                   ),
                 ),

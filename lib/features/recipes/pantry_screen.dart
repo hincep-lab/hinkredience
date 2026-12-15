@@ -6,6 +6,10 @@ import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/material.dart';
 import '../../core/pantry.dart';
+import '../../core/recipe_groups.dart';
+import '../../data/kitchen_docs.dart' show dayKey;
+import '../../data/recipe.dart' show Recipe;
+import '../kitchen/add_to_shopping_sheet.dart';
 import '../../core/widgets.dart';
 
 /// „Co mám doma“: zadáte suroviny, které máte, a aplikace najde recepty,
@@ -22,12 +26,49 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
   final _input = TextEditingController();
   late List<String> _items;
   bool _staples = true;
+  bool _children = false;
+  TimeFilter? _limit;
+  final _dates = <String, String>{};
+
+  String _dateKey(String item) => 'pantry.expiry.v1.${item.toLowerCase()}';
+
+  void _forgetDate(String item) {
+    _dates.remove(item);
+    ref.read(sharedPreferencesProvider).remove(_dateKey(item));
+  }
+
+  Future<void> _expiry(String item) async {
+    final today = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      helpText: 'Spotřebovat do · $item',
+      initialDate: DateTime.tryParse(_dates[item] ?? '') ?? today,
+      firstDate: DateTime(2000), lastDate: DateTime(2150),
+    );
+    if (!mounted || picked == null || !_items.contains(item)) return;
+    setState(() => _dates[item] = dayKey(picked));
+    await ref.read(sharedPreferencesProvider).setString(_dateKey(item), dayKey(picked));
+  }
+
+  String _label(String item, String today) {
+    final key = _dates[item];
+    if (key == null) return item;
+    if (key.compareTo(today) < 0) return '$item · po datu';
+    if (key == today) return '$item · dnes';
+    final d = DateTime.parse(key);
+    return '$item · ${d.day}. ${d.month}.';
+  }
 
   @override
   void initState() {
     super.initState();
     try {
-      _items = ref.read(sharedPreferencesProvider).getStringList(_key) ?? [];
+      final prefs = ref.read(sharedPreferencesProvider);
+      _items = List.of(prefs.getStringList(_key) ?? const <String>[]);
+      for (final item in _items) {
+        final date = DateTime.tryParse(prefs.getString(_dateKey(item)) ?? '');
+        if (date != null) _dates[item] = dayKey(date);
+      }
     } catch (_) {
       _items = [];
     }
@@ -64,8 +105,24 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final recipes = ref.watch(allRecipesProvider).value ?? const [];
-    final matches = matchPantry(recipes, _items, withStaples: _staples);
+    final now = DateTime.now();
+    final today = dayKey(now);
+    final soon = dayKey(DateTime(now.year, now.month, now.day + 2));
+    final valid = _items.where((s) => (_dates[s] ?? today).compareTo(today) >= 0).toList();
+    final urgent = valid.where((s) => (_dates[s] ?? '9999').compareTo(soon) <= 0);
+    final all = ref.watch(recipesProvider).value ?? const <Recipe>[];
+    final recipes = RecipeFilters(
+      times: {if (_limit case final limit?) limit},
+      occasions: {if (_children) 'Pro děti'},
+    ).apply(all);
+    final matches = matchPantry(recipes, valid, withStaples: _staples);
+    bool usesSoon(PantryMatch m) => urgent.any((s) => m.have.any((i) => pantryHas(s, i.name)));
+    final ordered = [
+      for (final ready in [true, false])
+        for (final priority in [true, false])
+          for (final m in matches)
+            if (m.missing.isEmpty == ready && usesSoon(m) == priority) m,
+    ];
     final ready = matches.where((m) => m.missing.isEmpty).length;
 
     return Scaffold(
@@ -77,7 +134,12 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
               tooltip: 'Vymazat vše',
               icon: const Icon(Icons.delete_sweep_outlined),
               onPressed: () {
-                setState(_items.clear);
+                setState(() {
+                  for (final item in _items) {
+                    _forgetDate(item);
+                  }
+                  _items.clear();
+                });
                 _save();
               },
             ),
@@ -107,14 +169,58 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             children: [
               for (final item in _items)
                 InputChip(
-                  label: Text(item),
+                  label: Text(_label(item, today)),
+                  onPressed: () => _expiry(item),
+                  avatar: Icon(
+                    Icons.calendar_month_outlined,
+                    size: 18,
+                    color: valid.contains(item) ? AppColors.copperGold : AppColors.danger,
+                  ),
                   onDeleted: () {
-                    setState(() => _items.remove(item));
+                    setState(() {
+                      _items.remove(item);
+                      _forgetDate(item);
+                    });
                     _save();
                   },
                 ),
             ],
           ),
+          if (_items.isNotEmpty) ...[
+            const Text('Klepnutím na surovinu nastavíš datum spotřeby. Položky po tomto datu vynechám.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            if (_dates.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => showModalBottomSheet<void>(
+                    context: context,
+                    builder: (context) => SafeArea(child: ListView(shrinkWrap: true, children: [
+                      for (final item in _dates.keys)
+                        ListTile(
+                          title: Text(_label(item, today)),
+                          trailing: const Icon(Icons.event_busy_rounded),
+                          onTap: () {
+                            Navigator.of(context).pop();
+                            if (mounted) setState(() => _forgetDate(item));
+                          },
+                        ),
+                    ])),
+                  ),
+                  child: const Text('Odebrat datum spotřeby'),
+                ),
+              ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 7, children: [
+              for (final limit in [TimeFilter.upTo15, TimeFilter.upTo40, TimeFilter.upTo60])
+                ChoiceChip(
+                  label: Text(limit.label),selected: _limit == limit,
+                  onSelected: (yes) => setState(() => _limit = yes ? limit : null),
+                ),
+              FilterChip(label: const Text('Pro děti'), selected: _children,
+                onSelected: (yes) => setState(() => _children = yes)),
+            ]),
+          ],
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Sůl, pepř, olej a vodu mám vždy'),
@@ -133,7 +239,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             const EmptyState(
               icon: Icons.search_off_rounded,
               title: 'Žádný recept se nenašel',
-              message: 'Zkuste přidat další suroviny.',
+              message: 'Zkus změnit čas, zkontrolovat data spotřeby nebo přidat surovinu.',
             )
           else ...[
             SectionTitle(
@@ -141,7 +247,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                   ? 'Uvaříte hned: $ready · další s nákupem'
                   : 'Recepty, ke kterým něco dokoupíte',
             ),
-            for (final m in matches.take(40))
+            for (final m in ordered.take(40))
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: HkCard(
@@ -167,6 +273,10 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
+                            Text(timeLabelOf(m.recipe),
+                              style: const TextStyle(color: AppColors.textSecondary)),
+                            if (usesSoon(m))
+                              const Text('Spotřebuj brzy', style: TextStyle(color: AppColors.copperGold)),
                             Text(
                               m.missing.isEmpty
                                   ? 'Máte všechno (${m.total} surovin)'
@@ -179,10 +289,19 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                           ],
                         ),
                       ),
-                      Text(
-                        '${m.have.length}/${m.total}',
-                        style: const TextStyle(color: AppColors.copperGold),
-                      ),
+                      Column(mainAxisSize: MainAxisSize.min, children: [
+                        Text('${m.have.length}/${m.total}',
+                          style: const TextStyle(color: AppColors.copperGold)),
+                        if (m.missing.isNotEmpty)
+                          IconButton(
+                            tooltip: 'Nakoupit chybějící suroviny',
+                            onPressed: () => showAddRecipeToShopping(
+                              context, recipe: m.recipe,
+                              atHomeIds: {for (final i in m.have) i.id},
+                            ),
+                            icon: const Icon(Icons.add_shopping_cart_rounded, color: AppColors.copperGold),
+                          ),
+                      ]),
                     ],
                   ),
                 ),

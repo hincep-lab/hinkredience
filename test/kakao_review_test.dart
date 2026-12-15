@@ -1,0 +1,104 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:hinkredience/app/router.dart';
+import 'package:hinkredience/core/app_colors.dart';
+import 'package:hinkredience/core/material.dart';
+import 'package:hinkredience/core/recipe_groups.dart';
+import 'package:hinkredience/data/kitchen_docs.dart';
+import 'package:hinkredience/data/recipe.dart';
+import 'package:hinkredience/features/hinkulin/hinkulin_settings.dart';
+import 'package:hinkredience/features/kitchen/serving_time.dart';
+
+import 'support.dart';
+import 'widget_test.dart' show pumpApp;
+
+void main() {
+  test('Čas podávání odečte práci i čekání', () {
+    final at = DateTime(2026, 12, 14, 18);
+    expect(startCaption(at, 80), 'Začni v 16:40');
+    expect(cookingStart(at, 80), DateTime(2026, 12, 14, 16, 40));
+  });
+
+  test('Přes půlnoc ukáže i den začátku', () {
+    final at = DateTime(2027, 1, 1, 0, 10);
+    expect(cookingStart(at, 50), DateTime(2026, 12, 31, 23, 20));
+    expect(startCaption(at, 50), contains('31.'));
+    expect(startCaption(at, 50), endsWith('23:20'));
+    expect(cookingStart(at, 2880), DateTime(2026, 12, 30, 0, 10));
+  });
+
+  test('Neznámá délka nevyrobí vymyšlený čas začátku', () {
+    expect(cookingStart(DateTime(2026), 0), isNull);
+    expect(cookingStart(DateTime(2026), -1), isNull);
+  });
+
+  test('Hodiny patří ke konkrétnímu jídlu a nemění poznámku', () {
+    final entry = MealPlanEntry(
+      id: 'm1', day: '2026-12-19', mealType: MealType.lunch,
+      note: 'přidat knedlík', updatedAt: DateTime(2026),
+    );
+    expect(servingTime(entry, {'m1': 729}), DateTime(2026, 12, 19, 12, 9));
+    expect(servingTime(entry, {'m1': 0}), DateTime(2026, 12, 19));
+    expect(servingTime(entry, {'m2': 60}), isNull);
+    expect(servingTime(entry, {'m1': 1440}), isNull);
+    expect(servingTime(entry, {'m1': -1}), isNull);
+    expect(entry.note, 'přidat knedlík');
+  });
+
+  test('Běžné písmo na všech čtyřech podkladech má kontrast aspoň 4,5 ku 1', () {
+    double ratio(Color lighter, Color darker) =>
+        (lighter.computeLuminance()+.05)/(darker.computeLuminance()+.05);
+    for(final bg in [AppColors.background, AppColors.backgroundSecondary, AppColors.card, AppColors.cardRaised]){
+      for(final fg in [AppColors.text, AppColors.textSecondary, AppColors.textMuted, AppColors.copperGold]){
+        expect(ratio(fg, bg), greaterThanOrEqualTo(4.5));
+      }
+    }
+    expect(ratio(AppColors.copper, AppColors.onAccent), greaterThanOrEqualTo(4.5));
+  });
+
+  test('Původní Hinkulín nemění stupně aktivity, hlas ani vypnutí pohybu', () {
+    const current = HinkulinSettings(motion:false, voice:false);
+    final old = current.copyWith(portrait:false);
+    expect(old.portrait, isFalse);
+    expect(old.mode, current.mode);
+    expect(old.copyWith(jokes:false).portrait, isFalse);
+    expect(old.copyWith(portrait:true).moves, isFalse);
+    expect(old.voice, isFalse);
+  });
+
+  test('Po práci končí na čtyřiceti minutách a vynechá koš i neznámou délku', () {
+    const f = RecipeFilters(times: {TimeFilter.upTo40});
+    final r = Recipe(id:'a',title:'Rychlý oběd',createdAt:DateTime(2026),updatedAt:DateTime(2026));
+    expect(f.matches(r.copyWith(totalMinutes:40)), isTrue);
+    expect(f.matches(r.copyWith(totalMinutes:41)), isFalse);
+    expect(f.matches(r), isFalse);
+    expect(f.matches(r.copyWith(totalMinutes:23,deletedAt:DateTime(2026))), isFalse);
+  });
+
+  testWidgets('Zkratka Po práci přímo z domů vybere krátké jídlo', (tester) async {
+    final quick = Recipe(id:'a', title:'Krátký oběd',totalMinutes:28,createdAt:DateTime(2026),updatedAt:DateTime(2026));
+    await pumpApp(tester, location:Routes.home, recipes:[quick, sampleRecipe()]);
+    final tile = find.byKey(const Key('quick-Po práci'));
+    await tester.dragUntilVisible(tile,find.byKey(const Key('home-scroll')),const Offset(0,-160));
+    await tester.ensureVisible(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(find.text('Nalezeno: 1 recept'),findsOneWidget);
+    expect(find.text('Krátký oběd'),findsOneWidget);
+    expect(find.text('Žebra BBQ'),findsNothing);
+  });
+
+  testWidgets('Po datu se surovina neztratí, ale není započítaná jako doma', (tester) async {
+    await pumpApp(tester, location:Routes.pantry, recipes:[sampleRecipe()],preferences:{
+      'pantry_items': <String>['žebra'],
+      'pantry.expiry.v1.žebra':'2000-01-01',
+    });
+    expect(find.text('žebra · po datu'),findsOneWidget);
+    expect(find.text('Žádný recept se nenašel'), findsOneWidget);
+    await tester.tap(find.text('Odebrat datum spotřeby'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('žebra · po datu').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Žebra BBQ'),findsOneWidget);
+  });
+}

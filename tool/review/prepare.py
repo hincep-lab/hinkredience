@@ -8,6 +8,11 @@ if Path("android/key.properties").exists():
     raise SystemExit("Testovací sestavení nepoužívá produkční klíč.")
 
 
+original = os.environ.get("VARIANT") == "puvodni"
+package = "cz.hink.hinkredience." + ("puvodni" if original else "kakao")
+label = "HINK • 346" if original else "HINK • Náhled"
+
+
 def change(filename, old, new):
     p = Path(filename)
     s = p.read_text()
@@ -17,10 +22,14 @@ def change(filename, old, new):
 
 
 change("android/app/build.gradle.kts", 'applicationId = "cz.hink.hinkredience"',
-       'applicationId = "cz.hink.hinkredience.kakao"')
+       f'applicationId = "{package}"')
 change("android/app/src/main/AndroidManifest.xml", 'android:label="HINKredience°"',
-       'android:label="HINK • Náhled"')
+       f'android:label="{label}"')
+for component in ("MainActivity", "UpdateFileProvider"):
+    change("android/app/src/main/AndroidManifest.xml", f'android:name=".{component}"',
+           f'android:name="cz.hink.hinkredience.{component}"')
 change("lib/main.dart", "final config = AppConfig.load(prefs);",
+       "if (!prefs.containsKey('greeting_name')) await prefs.setString('greeting_name', 'Pájo');\n"
        "const config = AppConfig(supabaseUrl: '', supabaseAnonKey: '', fromBuild: true);")
 change("lib/features/more/connection_screen.dart",
        "'Připojení je pevně nastavené při sestavení aplikace '",
@@ -36,7 +45,14 @@ change("lib/app/providers.dart", "  return repository;\n});\n\n/// Kuchařský d
     if ((await repository.getAll()).isEmpty) {
       for (final dish in allSaleDishes) {
         final recipe = dishToRecipe(dish, newId: repository.newId, now: repository.now());
-        await repository.create(recipe);
+        await repository.create(recipe.copyWith(
+          isFavorite: const {'kure-paprika', 'carbonara', 'kureci-rizoto'}.contains(dish.id),
+          tags: [
+            if (const {'kure-paprika', 'kureci-rizoto', 'kureci-stehna-pecena', 'bolonske-spagety'}.contains(dish.id)) 'Pro děti',
+            if (dish.id == 'kureci-stehna-pecena') 'Nedělní oběd',
+            if (dish.temperature != null) 'Trouba',
+          ],
+        ));
       }
     }
     await prefs.setBool('kakao_initialized', true);

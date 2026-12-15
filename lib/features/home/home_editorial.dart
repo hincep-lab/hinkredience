@@ -207,7 +207,7 @@ class HomeDishCard extends StatelessWidget {
                         label: Text(recipe.steps.isEmpty ? 'Otevřít recept' : 'Vaříme spolu'),
                         style: FilledButton.styleFrom(
                           backgroundColor: _copper, foregroundColor: AppColors.onAccent,
-                          textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                          textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14, fontWeight: FontWeight.w700),
                           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                           minimumSize: const Size(0, 46), shape: const StadiumBorder(),
                         ),
