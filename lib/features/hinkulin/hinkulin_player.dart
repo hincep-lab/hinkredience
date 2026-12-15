@@ -268,20 +268,101 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     );
     if (!widget.portrait || _codec?.frameCount != 1) return photo;
     final id = _clip.id;
-    // Jednosnímkové doplňkové reakce. Vlastní klipy již dostaly
-    // přednost výše a přehrávají se bez překryvu.
-    final steam = id == 'grill';
+    final steam = const {
+      'stir',
+      'grill',
+      'oven',
+      'taste',
+      'serve',
+      'hot_sauce',
+      'delicious',
+      'sneak_taste',
+    }.contains(id);
+    final motion = poseMotionFor(id);
+    // Nehybná 3D póza dostane pohyb podle činnosti (krájení, radost,
+    // smutek…). Kreslí se jen po dobu reakce a končí v klidové poloze.
     return TweenAnimationBuilder<double>(
       key: ValueKey((_generation, id)),
       tween: Tween<double>(begin: 0, end: 1),
       duration: Duration(milliseconds: (_clip.duration * 1000).round()),
-      builder: (context, t, child) => CustomPaint(
-        foregroundPainter: _ChefEffect(t, steam: steam),
-        child: child,
+      builder: (context, t, child) => Transform(
+        alignment: Alignment.bottomCenter,
+        transform: poseTransform(motion, t, size),
+        child: CustomPaint(
+          foregroundPainter: _ChefEffect(t, steam: steam),
+          child: child,
+        ),
       ),
       child: photo,
     );
   }
+}
+
+/// Druh pohybu nehybné 3D pózy.
+enum PoseMotion { work, cheer, sad, surprise, ring, lean }
+
+PoseMotion poseMotionFor(String clipId) => switch (clipId) {
+  'chop' ||
+  'stir' ||
+  'salt' ||
+  'pepper' ||
+  'dough' ||
+  'flour_cloud' ||
+  'grill' => PoseMotion.work,
+  'sad' || 'sorry' || 'burnt_toast' => PoseMotion.sad,
+  'pepper_sneeze' ||
+  'hot_sauce' ||
+  'hat_over_eyes' ||
+  'doze_startle' ||
+  'dropped_tool' ||
+  'runaway_tomato' ||
+  'butter_escape' ||
+  'surprise' => PoseMotion.surprise,
+  'timer' || 'timer_done' || 'oven' => PoseMotion.ring,
+  'point_left' => PoseMotion.lean,
+  _ => PoseMotion.cheer,
+};
+
+/// Posun, natočení a měřítko pózy v čase [t] (0–1). Na začátku i na konci
+/// je vždy výchozí poloha, takže navazující smyčka neposkočí.
+Matrix4 poseTransform(PoseMotion motion, double t, double size) {
+  final fade = 1 - t;
+  final arc = math.sin(math.pi * t);
+  double dx = 0, dy = 0, turn = 0, scale = 1;
+  switch (motion) {
+    case PoseMotion.work:
+      // Rytmické pracovní pohyby: krátké přikývnutí v taktu.
+      final beat = math.sin(t * math.pi * 8);
+      dy = -size * .018 * beat.abs() * arc;
+      turn = .025 * beat * arc;
+    case PoseMotion.cheer:
+      // Radostný poskok s mírným zhoupnutím.
+      final hop = math.sin(math.pi * math.min(t * 2.2, 1));
+      dy = -size * .06 * hop;
+      scale = 1 + .05 * hop;
+      turn = .035 * math.sin(t * math.pi * 4) * fade;
+    case PoseMotion.sad:
+      // Svěšení a pomalý návrat.
+      dy = size * .03 * arc;
+      turn = -.04 * arc;
+      scale = 1 - .03 * arc;
+    case PoseMotion.surprise:
+      // Leknutí: rychlý výskok a dozvuk.
+      final jump = math.sin(math.pi * math.min(t * 3.5, 1));
+      dy = -size * .08 * jump;
+      turn = .05 * math.sin(t * math.pi * 10) * fade;
+    case PoseMotion.ring:
+      // Zvonění minutky: rychlé kmitání.
+      turn = .06 * math.sin(t * math.pi * 14) * fade * arc;
+      dy = -size * .015 * arc;
+    case PoseMotion.lean:
+      dx = -size * .04 * arc;
+      turn = -.04 * arc;
+  }
+  return Matrix4.identity()
+    ..translateByDouble(dx, dy, 0, 1)
+    ..rotateZ(turn)
+    ..scaleByDouble(scale, scale, 1, 1);
 }
 
 /// Portrét se nikdy nevrátí ke kreslené variantě, ani při nové neznámé reakci.
