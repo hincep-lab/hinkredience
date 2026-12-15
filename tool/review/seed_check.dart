@@ -1,4 +1,4 @@
-// Kopíruje se do test/ až po přípravě izolovaného sestavení pro Android.
+// Sdílená zkouška dat obou izolovaných sestavení pro Android.
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,11 +9,10 @@ import 'package:hinkredience/data/app_database.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-void main() {
+void checkSeed(Future<SharedPreferences> Function() setup) {
   test('Náhled naplní jen prázdnou databázi, po restartu udrží změny', () async {
     sqfliteFfiInit();
-    SharedPreferences.setMockInitialValues({});
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = await setup();
     final dir = await Directory.systemTemp.createTemp('hink-preview-');
     addTearDown(() => dir.delete(recursive: true));
     final path = '${dir.path}/nakuk.db';

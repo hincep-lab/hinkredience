@@ -130,7 +130,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: cp tool/review/compare.py tool/review/prepare.py tool/review/seed_check.dart "$RUNNER_TEMP/"
+      - run: cp tool/review/compare.py tool/review/prepare.py tool/review/seed_check.dart test/review_start.dart "$RUNNER_TEMP/"
       - uses: actions/checkout@v4
         if: matrix.version == 'puvodni'
         with:
@@ -157,5 +157,7 @@ jobs:
           VARIANT: ${{ matrix.version }}
         run: |
           python3 "$RUNNER_TEMP/prepare.py"
-          cp "$RUNNER_TEMP/seed_check.dart" test/review_seed_test.dart
+          mkdir -p tool/review
+          cp "$RUNNER_TEMP/seed_check.dart" tool/review/
+          cp "$RUNNER_TEMP/review_start.dart" test/review_seed_test.dart
           flutter test -r expanded test/review_seed_test.dart
