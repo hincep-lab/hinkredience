@@ -1,6 +1,9 @@
 import 'dart:io';
-import 'package:hinkredience/features/home/home_editorial.dart' show HomeDishCard;
-import 'package:hinkredience/features/hinkulin/hinkulin_clips.dart' show hinkulinClips;
+
+import 'package:hinkredience/features/home/home_editorial.dart'
+    show HomeDishCard;
+import 'package:hinkredience/features/hinkulin/hinkulin_clips.dart'
+    show hinkulinClips;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hinkredience/app/router.dart';
 import 'package:hinkredience/core/app_colors.dart';
@@ -512,7 +515,7 @@ void main() {
       expect(file, startsWith('assets/images/'));
       expect(File(file).existsSync(), isTrue, reason: clip.id);
       if (clip.id != 'idle') {
-        expect(file, isNot(endsWith('portrait-idle.webp')), reason:clip.id);
+        expect(file, isNot(endsWith('portrait-idle.webp')), reason: clip.id);
       }
     }
   });
@@ -520,17 +523,25 @@ void main() {
   test('Všechna jídla mají platný vlastní WebP včetně bramborového guláše', () {
     var id = 0;
     for (final dish in allSaleDishes) {
-      final r = dishToRecipe(dish,newId:()=>'${id++}',now:DateTime(2026));
+      final r = dishToRecipe(dish, newId: () => '${id++}', now: DateTime(2026));
       final file = dishIllustration(r)!;
       expect(file, 'assets/images/dish-${dish.id}.webp');
-      expect(String.fromCharCodes(File(file).readAsBytesSync().sublist(8,12)), 'WEBP');
+      expect(
+        String.fromCharCodes(File(file).readAsBytesSync().sublist(8, 12)),
+        'WEBP',
+      );
     }
   });
 
-  testWidgets('Domácí recept bez fotky nepoužije obrázek celé kategorie', (tester) async {
-    await pumpApp(tester,location:Routes.home,recipes:[sampleRecipe()]);
+  testWidgets('Domácí recept bez fotky nepoužije obrázek celé kategorie', (
+    tester,
+  ) async {
+    await pumpApp(tester, location: Routes.home, recipes: [sampleRecipe()]);
     final card = find.byType(HomeDishCard);
     expect(card, findsOneWidget);
-    expect(find.descendant(of:card,matching:find.byType(Image)),findsNothing);
+    expect(
+      find.descendant(of: card, matching: find.byType(Image)),
+      findsNothing,
+    );
   });
 }

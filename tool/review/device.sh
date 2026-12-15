@@ -40,8 +40,8 @@ abis=$(adb shell getprop ro.product.cpu.abilist)
 echo "$abis"
 apk="$RUNNER_TEMP/armcheck/HINKredience-nahled.apk"
 if [[ -f "$apk" && "$abis" == *arm64-v8a* ]]; then
-  echo "c78b9ccd6fefa4ff9576e979c9613e67124f9298a985fce4030a5d2984e6ec13  $apk" | sha256sum -c -
-  echo "Zkouška balíčku telefonu 2017"
+  echo "76bf99054249694ec13e161dee6e7533052053062c46a7ac2ced957438c168fe  $apk" | sha256sum -c -
+  echo "Zkouška balíčku telefonu 2019"
 else
 flutter pub get
 python3 tool/review/prepare.py

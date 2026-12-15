@@ -214,10 +214,10 @@ jobs:
           channel: stable
           cache: true
       - uses: actions/download-artifact@v4
-        if: contains(github.event.head_commit.message, '[apk2017]')
+        if: contains(github.event.head_commit.message, '[apk2019]')
         with:
           github-token: ${{ github.token }}
-          run-id: 49614039908
+          run-id: 49620738435
           name: android-nahled
           path: ${{ runner.temp }}/armcheck
       - name: Zkouška v emulátoru Androidu s ukázkovými daty

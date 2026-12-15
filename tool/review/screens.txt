@@ -17,7 +17,7 @@ detail_steps_iphone13mini|Menší displej|Postup vaření|Záložky zůstávají
 newrecipe|Recepty|Nový recept|Vyzkoušej popisky i zadávání údajů při otevřené klávesnici.|Přidej vlastní testovací recept na kusy. Zadej množství, krok a fotku. Po uložení recept znovu otevři.
 editrecipe|Recepty|Úprava receptu|Při přepisu receptu porovnej rozlišení nadpisů, hodnot a pomocných popisků.|Uprav jednu surovinu a poznámku. Ověř historii verzí a pořadí obrázků v galerii.
 trash|Recepty|Koš|Zobrazení prázdného koše v kontrolní kopii.|Pouze ve zkušební aplikaci přesuň vlastní zkušební recept do koše a zase ho obnov.
-hinkulin|Hinkulín|Nastavení pomocníka|3D portrét Hinkulína je teď i v receptu, při vaření a v chatu. Zvláštní pohyby dál používají původní animace.|Přepni portrét, vrať se na Domů a zopakuj s vypnutou animací. Prohlédni si původní galerii pohybů.
+hinkulin|Hinkulín|Nastavení pomocníka|3D portrét Hinkulína je teď i v receptu, při vaření a v chatu. Pro všechny původní animace můžeš přepnout na kreslenou podobu.|Přepni portrét, vrať se na Domů a zopakuj s vypnutou animací. Prohlédni si původní galerii pohybů.
 hinkulin_home_hero|Hinkulín|Postavička zblízka|Samostatná zkouška, zda se Hinkulín vejde do malého záhlaví. Prázdná plocha okolo je součástí tohoto testu.|Zkontroluj čepici a mávnutí rukou. Na úvodu otevři Hinkulína klepnutím.
 hinkulin_cooking_s24|Hinkulín|Pomoc při vaření|Zjednodušená zkouška druhého kroku s časovačem a Hinkulínem.|V režimu Vaříme spolu spusť minutku a přejdi na další krok. Ověř, že je vidět čas.
 hinkulin_chat_s24|Hinkulín|Rozhovor nad receptem|Ukázka rozvržení panelu s receptem. Online odpovědi v těchto kopiích nejsou zapnuté.|Otevři pomocníka z detailu receptu, ověř název jídla a panel zavři.
