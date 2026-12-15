@@ -190,3 +190,31 @@ jobs:
             HINKredience-Domu.png
             testdesk*.jpg
           retention-days: 10
+
+  device:
+    if: contains(github.event.head_commit.message, '[device]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VARIANT: nahled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Zkouška v emulátoru Androidu s ukázkovými daty
+        run: bash tool/review/device.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zkouska-android
+          path: build/device/
+          retention-days: 3

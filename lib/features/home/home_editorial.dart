@@ -127,7 +127,9 @@ class HomeDishCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final minutes = minutesOf(recipe, TimeMode.total);
     final group = groupOf(recipe);
-    final image = dishIllustration(recipe) ?? (group.id == 'drubez' ? homeRoastPhoto : group.asset);
+    final image =
+        dishIllustration(recipe) ??
+        (group.id == 'drubez' ? homeRoastPhoto : group.asset);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
       child: Material(
@@ -648,7 +650,9 @@ class HomeLastCooked extends StatelessWidget {
                   child: SizedBox(
                     width: 76,
                     height: 53,
-                    child: recipe.photos.isNotEmpty || dishIllustration(recipe) != null
+                    child:
+                        recipe.photos.isNotEmpty ||
+                            dishIllustration(recipe) != null
                         ? RecipeCover(recipe: recipe)
                         : groupOf(recipe).asset != null
                         ? Image.asset(groupOf(recipe).asset!, fit: BoxFit.cover)

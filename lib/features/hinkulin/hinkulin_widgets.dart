@@ -254,17 +254,21 @@ class HinkulinHeroTip extends ConsumerWidget {
 
 // ------------------------------------------------------------ recept
 
-
 /// Krátké gesto na místě stávající ikony, bez dalšího hlasu a bez smyčky.
 /// Nové pořadové číslo přeruší staré gesto i při rychlém odškrtávání.
 class HinkulinReaction extends ConsumerStatefulWidget {
-  const HinkulinReaction({super.key,required this.cue,required this.size, this.fallback});
+  const HinkulinReaction({
+    super.key,
+    required this.cue,
+    required this.size,
+    this.fallback,
+  });
   final (int, String)? cue;
   final double size;
   final Widget? fallback;
 
   @override
-  ConsumerState<HinkulinReaction> createState()=>_HinkulinReactionState();
+  ConsumerState<HinkulinReaction> createState() => _HinkulinReactionState();
 }
 
 class _HinkulinReactionState extends ConsumerState<HinkulinReaction> {
@@ -273,21 +277,38 @@ class _HinkulinReactionState extends ConsumerState<HinkulinReaction> {
   Widget build(BuildContext context) {
     final prefs = ref.watch(hinkulinSettingsProvider);
     final cue = widget.cue;
-    final fallback = widget.fallback ?? (prefs.visible ? Image.asset(
-      prefs.portrait ? 'assets/images/portrait-still.webp' : hinkulinStill,
-      fit:BoxFit.contain,excludeFromSemantics:true,
-      width:widget.size,height:widget.size,
-    ) : const SizedBox.shrink());
-    if (cue==null || cue==_finished || !prefs.talks || !prefs.moves ||
-        prefs.hiddenToday(DateTime.now()) || MediaQuery.disableAnimationsOf(context)) {
+    final fallback =
+        widget.fallback ??
+        (prefs.visible
+            ? Image.asset(
+                prefs.portrait
+                    ? 'assets/images/portrait-still.webp'
+                    : hinkulinStill,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+                width: widget.size,
+                height: widget.size,
+              )
+            : const SizedBox.shrink());
+    if (cue == null ||
+        cue == _finished ||
+        !prefs.talks ||
+        !prefs.moves ||
+        prefs.hiddenToday(DateTime.now()) ||
+        MediaQuery.disableAnimationsOf(context)) {
       return fallback;
     }
-    return RepaintBoundary(child:HinkulinPlayer(
-      clip:cue.$2, take:cue.$1, size:widget.size,portrait:prefs.portrait,
-      onFinish:(){
-        if(mounted && widget.cue==cue) setState(()=>_finished=cue);
-      },
-    ));
+    return RepaintBoundary(
+      child: HinkulinPlayer(
+        clip: cue.$2,
+        take: cue.$1,
+        size: widget.size,
+        portrait: prefs.portrait,
+        onFinish: () {
+          if (mounted && widget.cue == cue) setState(() => _finished = cue);
+        },
+      ),
+    );
   }
 }
 
@@ -296,7 +317,8 @@ class HinkulinRecipeButton extends ConsumerWidget {
   const HinkulinRecipeButton({
     super.key,
     required this.recipe,
-    required this.servings, this.cue,
+    required this.servings,
+    this.cue,
   });
 
   final Recipe recipe;
@@ -325,7 +347,7 @@ class HinkulinRecipeButton extends ConsumerWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.all(2),
-              child: HinkulinReaction(cue:cue,size:36),
+              child: HinkulinReaction(cue: cue, size: 36),
             ),
           ),
         ),

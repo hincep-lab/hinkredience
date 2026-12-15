@@ -42,7 +42,8 @@ class HinkulinPlayer extends StatefulWidget {
   State<HinkulinPlayer> createState() => _HinkulinPlayerState();
 }
 
-class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObserver {
+class _HinkulinPlayerState extends State<HinkulinPlayer>
+    with WidgetsBindingObserver {
   /// Odkud se animace načítají (přibalené / v budoucnu stažené).
   static HinkulinClipStore store = HinkulinClips();
 
@@ -63,16 +64,18 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObse
   bool _started = false;
 
   @override
-  void initState(){
+  void initState() {
     super.initState();
-    final binding=WidgetsBinding.instance;
+    final binding = WidgetsBinding.instance;
     binding.addObserver(this);
-    _foreground = binding.lifecycleState == null || binding.lifecycleState == AppLifecycleState.resumed;
+    _foreground =
+        binding.lifecycleState == null ||
+        binding.lifecycleState == AppLifecycleState.resumed;
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state){
-    _foreground=state==AppLifecycleState.resumed;
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _foreground = state == AppLifecycleState.resumed;
     _syncPlayback();
   }
 
@@ -80,17 +83,17 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObse
   // Při návratu pokračuje dalším snímkem, bez opakování pozdravu.
   bool get _paused => !_routeVisible || !_foreground;
 
-  void _syncPlayback(){
+  void _syncPlayback() {
     if (_paused) {
       if (_next?.isActive ?? false) {
         _next?.cancel();
-        _next=null;
-        _waitingForResume=true;
+        _next = null;
+        _waitingForResume = true;
       }
     } else if (_waitingForResume) {
-      _waitingForResume=false;
-      final generation=_generation;
-      _next=Timer(Duration.zero,()=>_advance(generation));
+      _waitingForResume = false;
+      final generation = _generation;
+      _next = Timer(Duration.zero, () => _advance(generation));
     }
   }
 
@@ -103,7 +106,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObse
   void didChangeDependencies() {
     super.didChangeDependencies();
     final wantStatic = !widget.animate || _reduced;
-    _routeVisible=TickerMode.of(context);
+    _routeVisible = TickerMode.of(context);
     if (!_started || wantStatic != _static) {
       _start();
     } else {
@@ -123,7 +126,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObse
   }
 
   void _start() {
-    _started=true;
+    _started = true;
     _stop();
     final generation = ++_generation;
     _static = !widget.animate || _reduced;
@@ -167,8 +170,11 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObse
         if (_bytes.length >= _cacheLimit) _bytes.remove(_bytes.keys.first);
         _bytes[asset] = bytes;
       }
-      final codec = await ui.instantiateImageCodec(bytes,
-        targetWidth:widget.size<=48?168:null,allowUpscaling:false);
+      final codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: widget.size <= 48 ? 168 : null,
+        allowUpscaling: false,
+      );
       if (!mounted || generation != _generation) {
         codec.dispose();
         return;
@@ -189,7 +195,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObse
     final codec = _codec;
     if (codec == null || generation != _generation) return;
     if (_paused) {
-      _waitingForResume=true;
+      _waitingForResume = true;
       return;
     }
     final clip = _clip;
@@ -199,12 +205,12 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObse
     }
     late final ui.FrameInfo info;
     try {
-      info=await codec.getNextFrame();
+      info = await codec.getNextFrame();
     } on Object {
-      if (!mounted || generation!=_generation) return;
+      if (!mounted || generation != _generation) return;
       _stop();
-      setState(()=>_static=true);
-      if(!clip.loop) widget.onFinish?.call();
+      setState(() => _static = true);
+      if (!clip.loop) widget.onFinish?.call();
       return;
     }
     if (!mounted || generation != _generation) {
@@ -218,14 +224,14 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> with WidgetsBindingObse
     var wait = info.duration;
     if (wait <= Duration.zero) wait = const Duration(milliseconds: 33);
     if (_paused) {
-      _waitingForResume=true;
+      _waitingForResume = true;
     } else {
       _next = Timer(wait, () => _advance(generation));
     }
   }
 
   void _stop() {
-    _waitingForResume=false;
+    _waitingForResume = false;
     _next?.cancel();
     _next = null;
     _codec?.dispose();

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Jednorázové ověření startu a dotyků v čistém emulátoru bez přihlášení.
+set -euo pipefail
+test "$GITHUB_REF" = 'refs/heads/codex/hinkredience-kakao-346'
+test "$VARIANT" = nahled
+test -e /dev/kvm
+if ! test -w /dev/kvm; then command -v setfacl >/dev/null || sudo apt-get install -y acl; sudo setfacl -m "u:$(id -un):rw" /dev/kvm; fi
+sdk="$ANDROID_HOME"
+export PATH="$sdk/emulator:$sdk/platform-tools:$sdk/cmdline-tools/latest/bin:$PATH"
+sys='system-images;android-35;default;x86_64'
+sdkmanager --install 'emulator' "$sys" > "$RUNNER_TEMP/emulator-install.log" 2>&1 || {
+  tail -c 1500 "$RUNNER_TEMP/emulator-install.log"
+  exit 1
+}
+echo no | avdmanager create avd --name testhink --package "$sys" --device pixel_6 --force
+flutter pub get
+python3 tool/review/prepare.py
+flutter build apk --release --target-platform android-x64 --split-per-abi --build-number="$GITHUB_RUN_NUMBER"
+emulator -avd testhink -no-snapshot -no-boot-anim -no-window -no-audio -no-metrics -gpu swiftshader_indirect -memory 2048 -cores 2 -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
+emu=$!
+trap 'tail -c 1000 "$RUNNER_TEMP/emulator.log"; kill "$emu" || true' EXIT
+timeout 240 adb wait-for-device
+timeout 200 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+adb shell input keyevent 82
+adb shell wm size 1080x2340
+adb shell wm density 420
+adb install build/app/outputs/flutter-apk/app-x86_64-release.apk
+mkdir -p build/device
+app=cz.hink.hinkredience.kakao4
+start_app() {
+  adb shell am start -W -n "$app/cz.hink.hinkredience.MainActivity"
+  sleep 12
+}
+shot() {
+  sleep 3
+  adb exec-out screencap -p > "build/device/$1.png"
+  adb shell pidof "$app"
+  adb shell dumpsys window | grep -F 'mCurrentFocus' | grep -F "$app"
+}
+start_app
+shot start
+adb shell am force-stop "$app"
+start_app
+shot restart
+# Otevřít doporučené jídlo, postup a první krok.
+adb shell input tap 425 1050
+shot recipe
+adb shell uiautomator dump /sdcard/recipe.xml
+adb exec-out cat /sdcard/recipe.xml > build/device/recipe.xml
+python3 - <<'PY'
+import re, subprocess, xml.etree.ElementTree as ET
+for n in ET.parse("build/device/recipe.xml").iter("node"):
+    if "Postup" in n.get("content-desc", "") or "Postup" in n.get("text", ""):
+        x,y,u,v = map(int,re.findall(r'\d+',n.get("bounds")))
+        subprocess.run(["adb","shell","input","tap",str((x+u)//2),str((y+v)//2)],check=True)
+        break
+else:
+    raise SystemExit('Záložka Postup nebyla dostupná.')
+PY
+shot procedure
+adb shell input swipe 465 1780 465 700 650
+shot scrolled
+adb shell input tap 465 760
+shot checked

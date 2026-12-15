@@ -386,7 +386,9 @@ class RecipeArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (recipe.photos.isNotEmpty || dishIllustration(recipe) != null) { return RecipeCover(recipe: recipe); }
+    if (recipe.photos.isNotEmpty || dishIllustration(recipe) != null) {
+      return RecipeCover(recipe: recipe);
+    }
     final words = recipe.title
         .trim()
         .split(RegExp(r'\s+'))
@@ -677,11 +679,14 @@ class RecipeHeartButton extends ConsumerWidget {
               shape: BoxShape.circle,
               color: Color(0x99120C08),
             ),
-            child: StatusMark(selected:on,child: Icon(
-              on ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
-              color: on ? AppColors.favorite : AppColors.text,
-              size: 21,
-            )),
+            child: StatusMark(
+              selected: on,
+              child: Icon(
+                on ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
+                color: on ? AppColors.favorite : AppColors.text,
+                size: 21,
+              ),
+            ),
           ),
         ),
       ),

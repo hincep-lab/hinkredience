@@ -307,20 +307,21 @@ class RecipeCover extends StatelessWidget {
       if (image == null) return const PhotoPlaceholder();
       return Image.asset(
         image,
-        fit:BoxFit.cover,
-        semanticLabel:'Ilustrační obrázek',
-        frameBuilder:(context,child,frame,sync){
-          if(sync) return child;
-          if(frame==null) return const PhotoPlaceholder();
-          if(MediaQuery.disableAnimationsOf(context)) return child;
+        fit: BoxFit.cover,
+        semanticLabel: 'Ilustrační obrázek',
+        frameBuilder: (context, child, frame, sync) {
+          if (sync) return child;
+          if (frame == null) return const PhotoPlaceholder();
+          if (MediaQuery.disableAnimationsOf(context)) return child;
           return TweenAnimationBuilder<double>(
-            tween:Tween<double>(begin:0,end:1),
-            duration:const Duration(milliseconds:160),
-            child:child,
-            builder:(context,opacity,photo)=>Opacity(opacity:opacity,child:photo),
+            tween: Tween<double>(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 160),
+            child: child,
+            builder: (context, opacity, photo) =>
+                Opacity(opacity: opacity, child: photo),
           );
         },
-        errorBuilder:(context,error,stack)=>const PhotoPlaceholder(),
+        errorBuilder: (context, error, stack) => const PhotoPlaceholder(),
       );
     }
     // První fotka je hlavní.
@@ -586,11 +587,15 @@ Future<bool> confirm(
   return result ?? false;
 }
 
-
 /// Stejná odezva pro nákup, suroviny i jednotlivé kroky.
 class ChecklistBar extends StatelessWidget {
-  const ChecklistBar({super.key,required this.value,required this.color,
-      required this.background,required this.height});
+  const ChecklistBar({
+    super.key,
+    required this.value,
+    required this.color,
+    required this.background,
+    required this.height,
+  });
   final double value;
   final Color color;
   final Color background;
@@ -599,7 +604,9 @@ class ChecklistBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget bar(double fraction) => LinearProgressIndicator(
-      value: fraction, minHeight: height, color: color,
+      value: fraction,
+      minHeight: height,
+      color: color,
       backgroundColor: background,
     );
     if (MediaQuery.disableAnimationsOf(context)) return bar(value);
@@ -627,14 +634,21 @@ class StatusMark extends StatelessWidget {
       transitionBuilder: (icon, animation) => FadeTransition(
         opacity: animation,
         child: ScaleTransition(
-          scale: Tween<double>(begin: .68, end: 1).chain(CurveTween(curve: Curves.easeOutBack)).animate(animation),
+          scale: Tween<double>(
+            begin: .68,
+            end: 1,
+          ).chain(CurveTween(curve: Curves.easeOutBack)).animate(animation),
           child: icon,
         ),
       ),
-      layoutBuilder: (current, previous) => Stack(alignment: Alignment.center,children:[
-        for(final old in previous) ExcludeSemantics(child:IgnorePointer(child:old)),
-        ?current,
-      ]),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final old in previous)
+            ExcludeSemantics(child: IgnorePointer(child: old)),
+          ?current,
+        ],
+      ),
       child: KeyedSubtree(key: ValueKey(selected), child: child),
     );
   }

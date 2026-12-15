@@ -165,7 +165,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
               loyaltyChains: prefs.cards,
             )?.offer;
       return _ItemTile(
-        key:ValueKey(item.id),item: item,
+        key: ValueKey(item.id),
+        item: item,
         onToggle: () => _toggle(ref, item),
         onEdit: () => _edit(context, ref, item),
         onRemove: () => _remove(context, ref, item),
@@ -394,10 +395,17 @@ class _Progress extends StatelessWidget {
                     ),
                   )
                 else if (complete)
-                  const SizedBox.square(dimension:44, child: HinkulinReaction(
-                    cue:(1,'celebrate'),size:44,
-                    fallback:Icon(Icons.check_circle_rounded,color:AppColors.success),
-                  )),
+                  const SizedBox.square(
+                    dimension: 44,
+                    child: HinkulinReaction(
+                      cue: (1, 'celebrate'),
+                      size: 44,
+                      fallback: Icon(
+                        Icons.check_circle_rounded,
+                        color: AppColors.success,
+                      ),
+                    ),
+                  ),
               ],
             ),
             if (total > 0) ...[
