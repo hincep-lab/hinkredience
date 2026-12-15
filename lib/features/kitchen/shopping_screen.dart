@@ -20,10 +20,19 @@ String shoppingAmount(ShoppingItem item) =>
 
 /// Jeden nákupní seznam: položky po kategoriích, velká zaškrtávátka,
 /// koupené zešednou (jdou vrátit), přidávání tlačítkem dole.
-class ShoppingScreen extends ConsumerWidget {
+class ShoppingScreen extends ConsumerStatefulWidget {
   const ShoppingScreen({super.key, required this.listId});
 
   final String listId;
+
+  @override
+  ConsumerState<ShoppingScreen> createState() => _ShoppingScreenState();
+}
+
+class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
+  String get listId => widget.listId;
+  bool _onlyMissing = false;
+
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     while (context.mounted) {
@@ -109,7 +118,7 @@ class ShoppingScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final listAsync = ref.watch(shoppingListProvider(listId));
     final itemsAsync = ref.watch(shoppingItemsProvider(listId));
     final list = listAsync.value;
@@ -130,6 +139,7 @@ class ShoppingScreen extends ConsumerWidget {
 
     final remaining = items.where((i) => !i.checked).length;
     final checked = items.length - remaining;
+    final hideDone = _onlyMissing && remaining > 0 && checked > 0;
     final prefs = ref.watch(bestBuyPrefsProvider);
     final offers = ref.watch(priceOffersProvider).value ?? const <PriceOffer>[];
     final best = prefs.enabled ? ref.watch(bestBuyProvider(listId)) : null;
@@ -205,19 +215,23 @@ class ShoppingScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'add-shopping-item',
-        onPressed: () => _add(context, ref),
-        icon: const Icon(Icons.add_rounded, size: 28),
-        label: const Text('Přidat položku', style: TextStyle(fontSize: 16)),
-      ),
+      bottomNavigationBar: SafeArea(top:false,child: Padding(
+        padding: const EdgeInsets.fromLTRB(16,6,16,10),
+        child: FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: () => _add(context, ref),
+          icon: const Icon(Icons.add_rounded, size: 26),
+          label: const Text('Přidat položku', style: TextStyle(fontSize: 16)),
+        ),
+      )),
       body: Column(
         children: [
           _Progress(
             remaining: remaining,
             total: items.length,
             shared: list.shared,
+            hideDone: hideDone,
+            onToggle: () => setState(() => _onlyMissing = !_onlyMissing),
           ),
           if (items.isNotEmpty) BestBuyPanel(listId: listId),
           Expanded(
@@ -231,7 +245,7 @@ class ShoppingScreen extends ConsumerWidget {
                         'suroviny se samy sečtou.',
                   )
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(8, 0, 8, 120),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
                     children: [
                       if (byStore) ...[
                         // Varianta „více obchodů“: položky podle prodejen.
@@ -258,7 +272,7 @@ class ShoppingScreen extends ConsumerWidget {
                                 case final item?)
                               tile(item),
                         ],
-                        if (checked > 0) ...[
+                        if (checked > 0 && !hideDone) ...[
                           const _StoreHeader(title: 'Nakoupeno'),
                           for (final item in items)
                             if (item.checked) tile(item),
@@ -266,7 +280,7 @@ class ShoppingScreen extends ConsumerWidget {
                       ] else
                         for (final category in ShoppingCategory.all)
                           if (items
-                                  .where((i) => categoryOf(i) == category)
+                                  .where((i) => (!hideDone || !i.checked) && categoryOf(i) == category)
                                   .toList()
                               case final group when group.isNotEmpty) ...[
                             _CategoryHeader(
@@ -279,7 +293,7 @@ class ShoppingScreen extends ConsumerWidget {
                             ])
                               tile(item),
                           ],
-                      if (checked > 0)
+                      if (checked > 0 && !hideDone)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(8, 20, 8, 0),
                           child: OutlinedButton.icon(
@@ -314,63 +328,41 @@ class _Progress extends StatelessWidget {
   const _Progress({
     required this.remaining,
     required this.total,
-    required this.shared,
+    required this.shared, required this.hideDone, required this.onToggle,
   });
 
   final int remaining;
   final int total;
   final bool shared;
+  final bool hideDone;
+  final VoidCallback onToggle;
 
   @override
   Widget build(BuildContext context) {
     if (total == 0 && !shared) return const SizedBox.shrink();
+    final complete = remaining == 0 && total > 0;
+    final accent = complete ? AppColors.success : AppColors.copperGold;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
+      child: HkCard(padding: const EdgeInsets.fromLTRB(14,8,10,12),child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  remainingLabel(remaining, total),
-                  style: const TextStyle(
-                    color: AppColors.copperGold,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (shared) ...[
-                const Icon(
-                  Icons.group_outlined,
-                  size: 16,
-                  color: AppColors.textSecondary,
-                ),
-                const SizedBox(width: 4),
-                const Text(
-                  'Rodinný',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12.5,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          if (total > 0) ...[
+          Row(children: [
+            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children: [
+              if (shared) const Text('Rodinný seznam',style: TextStyle(color:AppColors.textSecondary,fontSize:12)),
+              Text(remainingLabel(remaining,total),style:TextStyle(color:accent,fontWeight: FontWeight.w700,fontSize:16)),
+            ])),
+            if (remaining > 0 && remaining < total)
+              TextButton(onPressed: onToggle,child:Text(hideDone ? 'Ukázat vše' : 'Jen chybějící',style: const TextStyle(fontSize:13)))
+            else if (complete) const Icon(Icons.check_circle_rounded,color:AppColors.success),
+          ]),
+          if(total>0)...[
             const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: (total - remaining) / total,
-                minHeight: 6,
-                backgroundColor: AppColors.outline,
-                color: AppColors.copper,
-              ),
-            ),
+            ClipRRect(borderRadius:BorderRadius.circular(6),child: LinearProgressIndicator(
+              value:(total-remaining)/total,minHeight:6,backgroundColor:AppColors.outline,color:accent)),
           ],
         ],
-      ),
+      )),
     );
   }
 }
@@ -392,7 +384,7 @@ class _CategoryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 4),
+      padding: const EdgeInsets.fromLTRB(5, 14, 8, 6),
       child: Row(
         children: [
           Icon(icon(category), size: 20, color: AppColors.copperGold),
@@ -400,7 +392,7 @@ class _CategoryHeader extends StatelessWidget {
           Expanded(
             child: Text(
               ShoppingCategory.label(category),
-              style: Theme.of(context).textTheme.titleSmall,
+              style: const TextStyle(fontSize:15,fontWeight:FontWeight.w700, fontFamily: 'NotoSerifHome'),
             ),
           ),
           if (remaining > 0)
@@ -424,7 +416,7 @@ class _StoreHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 18, 12, 4),
+      padding: const EdgeInsets.fromLTRB(5, 14, 8, 6),
       child: Row(
         children: [
           const Icon(
@@ -485,9 +477,12 @@ class _ItemTile extends StatelessWidget {
         child: const Icon(Icons.delete_outline_rounded),
       ),
       onDismissed: (_) => onRemove(),
-      child: Opacity(
-        opacity: done ? 0.55 : 1,
-        child: InkWell(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Material(
+          color: done ? AppColors.backgroundSecondary : AppColors.card,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
           borderRadius: BorderRadius.circular(12),
           onTap: onToggle,
           onLongPress: onEdit,
@@ -498,9 +493,10 @@ class _ItemTile extends StatelessWidget {
                 Semantics(
                   label: done ? 'Koupeno' : 'Koupit',
                   child: Transform.scale(
-                    scale: 1.4,
+                    scale: 1.2,
                     child: Checkbox(
                       value: done,
+                      shape: const CircleBorder(),
                       onChanged: (_) => onToggle(),
                       activeColor: AppColors.success,
                       side: const BorderSide(
@@ -542,7 +538,9 @@ class _ItemTile extends StatelessWidget {
                     ),
                   ),
                 ),
-                InkWell(
+                ConstrainedBox(
+                  constraints:BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .31),
+                  child:InkWell(
                   borderRadius: BorderRadius.circular(20),
                   onTap: onEdit,
                   child: Padding(
@@ -551,7 +549,7 @@ class _ItemTile extends StatelessWidget {
                       vertical: 14,
                     ),
                     child: Text(
-                      amount.isEmpty ? '✎' : amount,
+                      amount.isEmpty ? 'Upravit' : amount,
                       style: TextStyle(
                         fontSize: 15.5,
                         color: done
@@ -561,13 +559,13 @@ class _ItemTile extends StatelessWidget {
                       ),
                     ),
                   ),
-                ),
+                )),
               ],
             ),
           ),
         ),
       ),
-    );
+    ),);
   }
 }
 

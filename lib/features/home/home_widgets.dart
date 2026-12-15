@@ -239,8 +239,8 @@ class GroupCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    stops: [0.35, 1],
-                    colors: [Color(0x00000000), Color(0xF0120C08)],
+                    stops: [0.22, .7, 1],
+                    colors: [Color(0x00000000), Color(0xA6120C08),Color(0xFA120C08)],
                   ),
                 ),
               ),
@@ -251,12 +251,7 @@ class GroupCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    ImageIcon(
-                      AssetImage(group.iconAsset),
-                      color: AppColors.copperGold,
-                      size: 30,
-                    ),
-                    const SizedBox(width: 10),
+
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -268,9 +263,10 @@ class GroupCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppColors.text,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 15,
-                              height: 1.15,
+                              fontFamily: 'NotoSerifHome',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              height: 1.14,
                               shadows: [
                                 Shadow(blurRadius: 6, color: Colors.black),
                               ],
@@ -298,7 +294,7 @@ class GroupCard extends StatelessWidget {
   }
 }
 
-/// Mřížka 11 skupin – na telefonu dvě karty vedle sebe.
+/// Mřížka skupin – na telefonu dvě karty vedle sebe.
 class GroupGrid extends StatelessWidget {
   const GroupGrid({super.key, required this.recipes, required this.onSelected});
 
@@ -324,7 +320,8 @@ class GroupGrid extends StatelessWidget {
         const gap = 12.0;
         final width = constraints.maxWidth - 32;
         final cardWidth = (width - gap * (columns - 1)) / columns;
-        final height = cardWidth / 1.32;
+        final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
+        final height = (cardWidth / 1.32).clamp(112.0 * scale.clamp(1.0,2.0), 300.0).toDouble();
         final rows = <List<RecipeGroup>>[
           for (var i = 0; i < recipeGroups.length; i += columns)
             recipeGroups.sublist(

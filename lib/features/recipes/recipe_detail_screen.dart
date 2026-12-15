@@ -73,6 +73,16 @@ enum _Tab { recipe, steps, notes, gallery }
 
 class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   _Tab _tab = _Tab.recipe;
+  final _contentStart = GlobalKey();
+
+  void _switchTab(_Tab next) {
+    // Po přečtení dlouhého postupu přepni na začátek nové záložky.
+    final anchor = _contentStart.currentContext;
+    if (anchor != null) {
+      Scrollable.ensureVisible(anchor, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+    }
+    setState(() => _tab = next);
+  }
   double? _servings;
 
   /// Zobrazit výnos ve druhé variantě (kusy, litry…) místo hlavní.
@@ -391,6 +401,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       bottomNavigationBar: recipe.isDeleted
           ? null
           : _CookBar(
+              onShopping: shown.ingredients.isEmpty ? null : () => _toShopping(shown),
               onPressed: () =>
                   context.push(Routes.cook(recipe.id, servings: _servings)),
             ),
@@ -537,7 +548,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(18, 15, 18, 32),
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 0),
             sliver: SliverList.list(
               children: [
                 Text(
@@ -546,7 +557,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     fontFamily: homeEditorialSerif,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.5,
-                    fontSize: 34,
+                    fontSize: recipe.title.length > 32 ? 27 : 32,
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -646,12 +657,25 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     ),
                   ),
                 ],
-                const SizedBox(height: 16),
-                _TabStrip(
+                const SizedBox(height: 6),
+              ],
+            ),
+          ),
+          PinnedHeaderSliver(
+            child: ColoredBox(color: AppColors.background,
+              child: Padding(padding: const EdgeInsets.fromLTRB(14,6,14,8),
+                child: _TabStrip(
                   selected: _tab,
-                  onSelected: (tab) => setState(() => _tab = tab),
+                  onSelected: _switchTab,
                 ),
-                const SizedBox(height: 16),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(child: SizedBox(key: _contentStart,height: 6)),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
+            sliver: SliverList.list(
+              children: [
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 220),
                   child: KeyedSubtree(
@@ -1132,7 +1156,8 @@ class _TabStrip extends StatelessWidget {
 
 /// Pevné hlavní tlačítko nad systémovou navigací.
 class _CookBar extends StatelessWidget {
-  const _CookBar({required this.onPressed});
+  const _CookBar({required this.onPressed,required this.onShopping});
+  final VoidCallback? onShopping;
 
   final VoidCallback onPressed;
 
@@ -1146,8 +1171,18 @@ class _CookBar extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 9),
-        child: SizedBox(
-          width: double.infinity,
+        child: Row(children:[
+          if(onShopping!=null)...[
+            IconButton(
+              key: const Key('quick-shopping'),
+              tooltip: 'Vybrat suroviny k nákupu',
+              onPressed:onShopping,
+              style:IconButton.styleFrom(backgroundColor:AppColors.cardRaised, foregroundColor:AppColors.copperGold, minimumSize:const Size(54,54),shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
+              icon:const Icon(Icons.add_shopping_cart_rounded,size:24),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
           child: FilledButton.icon(
             key: const Key('start-cooking'),
             onPressed: onPressed,
@@ -1167,7 +1202,7 @@ class _CookBar extends StatelessWidget {
               ),
             ),
           ),
-        ),
+        ),]),
       ),
     ),
   );
@@ -1251,6 +1286,28 @@ const _ingredientSectionNames = {
     heading: before,
     detail: divider < 0 ? '' : note.substring(divider + 1).trim(),
   );
+}
+
+class _RecipeProgress extends StatelessWidget {
+  const _RecipeProgress({required this.label, required this.count, required this.total});
+  final String label;
+  final int count;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = count == total ? AppColors.success : AppColors.copperGold;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(children:[
+        Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(4),
+          child:LinearProgressIndicator(value:count/total, color:color,
+            backgroundColor:AppColors.outlineSoft,minHeight:5))),
+        const SizedBox(width:12),
+        Flexible(child:Text('$label $count z $total', style:TextStyle(color:color,fontSize:13,fontWeight:FontWeight.w600))),
+      ]),
+    );
+  }
 }
 
 class _IngredientsTab extends StatelessWidget {
@@ -1393,7 +1450,8 @@ class _IngredientsTab extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: 8),
+        if (recipe.ingredients.isNotEmpty)
+          _RecipeProgress(label: 'Doma', count:recipe.ingredients.where((i) => checked.contains(i.id)).length,total:recipe.ingredients.length),
         if (recipe.ingredients.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
@@ -1850,10 +1908,11 @@ class _StepsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        _RecipeProgress(label: 'Hotovo',count:recipe.steps.where((s)=>done.contains(s.id)).length,total:recipe.steps.length),
         const Padding(
           padding: EdgeInsets.only(bottom: 10),
           child: Text(
-            'Klepnutím na krok ho odškrtnete jako hotový.',
+            'Hotový krok odškrtni klepnutím.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
         ),

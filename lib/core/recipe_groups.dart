@@ -17,17 +17,16 @@ class RecipeGroup {
   final String label;
   final IconData icon;
 
-  /// Záložní fotografie, když ve skupině není recept s fotkou. Snídaně a
-  /// dietní jídla vlastní nemají – dlaždice pak ukáže jen ikonu.
+  /// Záložní fotografie kategorie, když ve skupině není recept s fotkou.
   final String? asset;
 
   String get iconAsset => 'assets/images/icons/$id.webp';
 }
 
 const recipeGroups = <RecipeGroup>[
-  RecipeGroup('snidane', 'Snídaně', Icons.free_breakfast_rounded, null),
-  RecipeGroup('dietni', 'Dietní jídla', Icons.spa_rounded, null),
-  RecipeGroup('lahudky', 'Lahůdky', Icons.lunch_dining_rounded, null),
+  RecipeGroup('snidane', 'Snídaně', Icons.free_breakfast_rounded, 'assets/images/categories/snidane.webp'),
+  RecipeGroup('dietni', 'Dietní jídla', Icons.spa_rounded, 'assets/images/categories/dietni.webp'),
+  RecipeGroup('lahudky', 'Lahůdky', Icons.lunch_dining_rounded, 'assets/images/categories/lahudky.webp'),
   RecipeGroup(
     'hovezi',
     'Hovězí maso',
@@ -68,9 +67,9 @@ const recipeGroups = <RecipeGroup>[
     'dipy',
     'Dipy',
     Icons.ramen_dining_rounded,
-    'assets/images/categories/omacky.webp',
+    'assets/images/categories/dipy.webp',
   ),
-  RecipeGroup('marinady', 'Marinády', Icons.water_drop_outlined, null),
+  RecipeGroup('marinady', 'Marinády', Icons.water_drop_outlined, 'assets/images/categories/marinady.webp'),
   RecipeGroup(
     'testoviny',
     'Těstoviny a rýže',
