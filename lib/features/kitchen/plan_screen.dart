@@ -353,10 +353,16 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                         ),
                       ),
                       for (final meal in MealType.all)
-                        _mealRow(day, meal, [
-                          for (final e in entries)
-                            if (e.day == key && e.mealType == meal) e,
-                        ], recipes, times),
+                        _mealRow(
+                          day,
+                          meal,
+                          [
+                            for (final e in entries)
+                              if (e.day == key && e.mealType == meal) e,
+                          ],
+                          recipes,
+                          times,
+                        ),
                     ],
                   ),
                 ),
@@ -396,7 +402,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final entry in planned)
-                _plannedMeal(entry, recipes.firstWhereOrNull((r) => r.id == entry.recipeId), servingTime(entry,times)),
+                _plannedMeal(
+                  entry,
+                  recipes.firstWhereOrNull((r) => r.id == entry.recipeId),
+                  servingTime(entry, times),
+                ),
               IconButton(
                 tooltip:
                     'Přidat: ${MealType.label(meal)} ${day.day}. ${day.month}.',
@@ -425,21 +435,43 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(recipe?.title ?? entry.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                Text(
+                  recipe?.title ?? entry.title,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
                 if (recipe != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(yieldLabel(entry.servings ?? recipe.servings,recipe.yieldUnit),
-                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                    child: Text(
+                      yieldLabel(
+                        entry.servings ?? recipe.servings,
+                        recipe.yieldUnit,
+                      ),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 if (timed) ...[
                   const SizedBox(height: 8),
-                  Text(startCaption(at, recipe.effectiveTotalMinutes),
-                    style: const TextStyle(color: AppColors.copperGold,fontWeight: FontWeight.w700)),
-                  Text('Podávej v ${clockText(at)}',style: const TextStyle(fontSize: 13)),
+                  Text(
+                    startCaption(at, recipe.effectiveTotalMinutes),
+                    style: const TextStyle(
+                      color: AppColors.copperGold,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Podávej v ${clockText(at)}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
                 ],
                 if (entry.note.trim().isNotEmpty)
-                  Padding(padding: const EdgeInsets.only(top: 6), child: Text(entry.note)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(entry.note),
+                  ),
               ],
             ),
           ),

@@ -104,6 +104,9 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
     'thinking': 'think',
     'sleep': 'rest',
     'celebrate': 'joy',
+    'excited': 'joy',
+    'cookbook': 'think',
+    'waiting': 'think',
   };
 
   Future<void> _load(int generation) async {

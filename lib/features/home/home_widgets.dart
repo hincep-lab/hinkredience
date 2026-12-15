@@ -385,9 +385,18 @@ class RecipeArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (recipe.photos.isNotEmpty) return RecipeCover(recipe: recipe);
-    final words = recipe.title.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
-    final initials = words.take(2).map((w) => w.characters.first.toUpperCase()).join();
-    final tone = recipe.title.runes.fold<int>(0, (a,b) => (a * 31 + b) % _inks.length);
+    final words = recipe.title
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty);
+    final initials = words
+        .take(2)
+        .map((w) => w.characters.first.toUpperCase())
+        .join();
+    final tone = recipe.title.runes.fold<int>(
+      0,
+      (a, b) => (a * 31 + b) % _inks.length,
+    );
     return Semantics(
       label: 'Bez fotky',
       excludeSemantics: true,
@@ -410,10 +419,13 @@ class RecipeArtwork extends StatelessWidget {
               ),
               child: Center(
                 child: FractionallySizedBox(
-                  widthFactor: .64, heightFactor: .64,
+                  widthFactor: .64,
+                  heightFactor: .64,
                   child: FittedBox(
-                    child: Text(initials.isEmpty ? '°' : initials,
-                      style: AppText.script.copyWith(fontSize: 44)),
+                    child: Text(
+                      initials.isEmpty ? '°' : initials,
+                      style: AppText.script.copyWith(fontSize: 44),
+                    ),
                   ),
                 ),
               ),
@@ -432,7 +444,8 @@ class RecipeListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 360 ||
+    final compact =
+        MediaQuery.sizeOf(context).width < 360 ||
         MediaQuery.textScalerOf(context).scale(16) > 20;
     final side = compact ? 58.0 : 82.0;
     return Material(
@@ -445,29 +458,50 @@ class RecipeListRow extends StatelessWidget {
       child: InkWell(
         onTap: () => context.push(Routes.recipe(recipe.id)),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(9,9,5,9),
+          padding: const EdgeInsets.fromLTRB(9, 9, 5, 9),
           child: Row(
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: SizedBox.square(dimension: side, child: RecipeArtwork(recipe: recipe)),
+                child: SizedBox.square(
+                  dimension: side,
+                  child: RecipeArtwork(recipe: recipe),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(groupOf(recipe).label, style: const TextStyle(
-                      color: AppColors.copperGold,fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text(
+                      groupOf(recipe).label,
+                      style: const TextStyle(
+                        color: AppColors.copperGold,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const SizedBox(height: 3),
-                    Text(recipe.title, style: const TextStyle(
-                      fontFamily: 'NotoSerifHome',fontSize: 16,height: 1.24,fontWeight: FontWeight.w700)),
+                    Text(
+                      recipe.title,
+                      style: const TextStyle(
+                        fontFamily: 'NotoSerifHome',
+                        fontSize: 16,
+                        height: 1.24,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Wrap(spacing: 10,runSpacing: 4,children: [
-                      _fact(Icons.schedule_rounded,timeLabelOf(recipe)),
-                      _fact(Icons.restaurant_rounded,recipe.yieldText),
-                      if (recipe.rating case final stars?) _fact(Icons.star_rounded,formatQuantity(stars)),
-                    ]),
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 4,
+                      children: [
+                        _fact(Icons.schedule_rounded, timeLabelOf(recipe)),
+                        _fact(Icons.restaurant_rounded, recipe.yieldText),
+                        if (recipe.rating case final stars?)
+                          _fact(Icons.star_rounded, formatQuantity(stars)),
+                      ],
+                    ),
                   ],
                 ),
               ),
@@ -484,7 +518,15 @@ class RecipeListRow extends StatelessWidget {
     children: [
       Icon(icon, size: 15, color: AppColors.copperGold),
       const SizedBox(width: 4),
-      Flexible(child: Text(label,style: const TextStyle(fontSize: 12.5,color: AppColors.textSecondary))),
+      Flexible(
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12.5,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ),
     ],
   );
 }
@@ -663,7 +705,9 @@ class FavoritesStrip extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: 196 + (MediaQuery.textScalerOf(context).scale(15) - 15).clamp(0, 60) * 2.5,
+      height:
+          196 +
+          (MediaQuery.textScalerOf(context).scale(15) - 15).clamp(0, 60) * 2.5,
       child: ListView.separated(
         key: const PageStorageKey('home-favorites-row'),
         scrollDirection: Axis.horizontal,

@@ -9,13 +9,16 @@ import '../../core/formatters.dart';
 import '../../core/material.dart';
 import '../../core/recipe_groups.dart';
 import '../../core/widgets.dart';
-import '../home/home_widgets.dart' show GroupGrid, RecipePhotoCard, RecipeListRow;
+import '../home/home_widgets.dart'
+    show GroupGrid, RecipePhotoCard, RecipeListRow;
 import '../sync/sync_status.dart';
 import '../../data/recipe.dart';
 import 'marinade_picker_sheet.dart';
 
 // Stejná volba v receptech i oblíbených, pouze v tomto zařízení.
-final _layoutProvider = NotifierProvider<_RecipeLayout,bool>(_RecipeLayout.new);
+final _layoutProvider = NotifierProvider<_RecipeLayout, bool>(
+  _RecipeLayout.new,
+);
 
 class _RecipeLayout extends Notifier<bool> {
   static const _key = 'recipes.grid.v1';
@@ -25,7 +28,7 @@ class _RecipeLayout extends Notifier<bool> {
 
   Future<void> toggle() async {
     state = !state;
-    await ref.read(sharedPreferencesProvider).setBool(_key,state);
+    await ref.read(sharedPreferencesProvider).setBool(_key, state);
   }
 }
 
@@ -236,21 +239,31 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
     return Scaffold(
       appBar: AppBar(
         centerTitle: false,
-        title: Text(widget.favoritesOnly ? 'Oblíbené' : 'Recepty',maxLines: 1,overflow: TextOverflow.ellipsis),
+        title: Text(
+          widget.favoritesOnly ? 'Oblíbené' : 'Recepty',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           if (!_showCategoryGrid)
             IconButton(
               tooltip: grid ? 'Zobrazit seznam' : 'Zobrazit mřížku',
-              icon: Icon(grid ? Icons.view_list_rounded : Icons.grid_view_rounded),
+              icon: Icon(
+                grid ? Icons.view_list_rounded : Icons.grid_view_rounded,
+              ),
               onPressed: ref.read(_layoutProvider.notifier).toggle,
             ),
           const SyncStatusButton(),
-          Padding(padding: const EdgeInsets.only(right: 10),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
             child: IconButton(
               tooltip: 'Nový recept',
-              style: IconButton.styleFrom(backgroundColor: AppColors.copper,foregroundColor: AppColors.onAccent),
+              style: IconButton.styleFrom(
+                backgroundColor: AppColors.copper,
+                foregroundColor: AppColors.onAccent,
+              ),
               onPressed: () => context.push(Routes.newRecipeIn(_category)),
-              icon: const Icon(Icons.add_rounded,size: 25),
+              icon: const Icon(Icons.add_rounded, size: 25),
             ),
           ),
         ],
@@ -419,17 +432,21 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                 if (!grid) {
                   return ListView.separated(
                     key: const PageStorageKey('recipes-list'),
-                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
                     padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
                     itemCount: visible.length,
-                    separatorBuilder: (context,index) => const SizedBox(height: 10),
-                    itemBuilder: (context,index) => RecipeListRow(recipe: visible[index]),
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 10),
+                    itemBuilder: (context, index) =>
+                        RecipeListRow(recipe: visible[index]),
                   );
                 }
                 // Karty s dominantní fotkou, na telefonu dvě vedle sebe.
                 return GridView.builder(
                   key: const PageStorageKey('recipes-grid'),
-                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 260,

@@ -37,11 +37,7 @@ double hinkulinSize(
 /// Hinkulín řízený [HinkulinDirector]em: přehraje aktuální animaci
 /// a po dohrání jednorázové reakce se vrátí do trvalého stavu.
 class HinkulinStage extends ConsumerStatefulWidget {
-  const HinkulinStage({
-    super.key,
-    required this.director,
-    required this.size,
-  });
+  const HinkulinStage({super.key, required this.director, required this.size});
 
   final HinkulinDirector director;
   final double size;
@@ -202,10 +198,7 @@ class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
           showHinkulinChat(context);
         },
         onLongPress: _hide,
-        child: HinkulinStage(
-          director: _director,
-          size: widget.size,
-        ),
+        child: HinkulinStage(director: _director, size: widget.size),
       ),
     );
   }
@@ -295,7 +288,9 @@ class HinkulinRecipeButton extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(2),
               child: Image.asset(
-                settings.portrait ? 'assets/images/portrait-still.webp' : hinkulinStill,
+                settings.portrait
+                    ? 'assets/images/portrait-still.webp'
+                    : hinkulinStill,
                 fit: BoxFit.contain,
                 excludeFromSemantics: true,
               ),

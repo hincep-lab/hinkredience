@@ -6,6 +6,7 @@ import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/formatters.dart';
+import '../../core/kitchen_math.dart' show yieldLabel;
 import '../../core/material.dart';
 import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
@@ -166,6 +167,8 @@ class TodayTable extends ConsumerWidget {
                 final at = servingTime(entry, times);
                 final caption = [
                   MealType.label(entry.mealType),
+                  if (r != null)
+                    yieldLabel(entry.servings ?? r.servings, r.yieldUnit),
                   if (at != null) clockText(at),
                   if (at != null && r != null)
                     startCaption(at, r.effectiveTotalMinutes),

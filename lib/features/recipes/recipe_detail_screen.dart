@@ -29,6 +29,7 @@ import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
 import '../hinkulin/hinkulin_widgets.dart';
 import '../home/home_editorial.dart' show homeEditorialSerif;
+import '../home/home_widgets.dart' show RecipeArtwork;
 import '../kitchen/diary_screen.dart' show diaryDate;
 import '../kitchen/add_to_shopping_sheet.dart';
 import 'personal_cards.dart';
@@ -519,7 +520,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) => SizedBox(
                 height: recipe.photos.isEmpty
-                    ? 94
+                    ? 80
                     : (constraints.maxWidth * 0.62).clamp(170.0, 286.0),
                 child: _PhotoHeader(
                   recipe: recipe,
@@ -913,26 +914,49 @@ class _PhotoHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final photos = recipe.photos;
+    if (photos.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: SizedBox.square(
+                dimension: 68,
+                child: RecipeArtwork(recipe: recipe),
+              ),
+            ),
+            const SizedBox(width: 14),
+            if (onAddPhoto != null)
+              Flexible(
+                child: OutlinedButton.icon(
+                  key: const Key('add-main-photo'),
+                  onPressed: onAddPhoto,
+                  icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+                  label: const Text('Přidat fotku'),
+                ),
+              ),
+          ],
+        ),
+      );
+    }
     return Stack(
       fit: StackFit.expand,
       children: [
-        if (photos.isEmpty)
-          const PhotoPlaceholder()
-        else
-          PageView.builder(
-            // Po změně hlavní fotky začne galerie znovu od první fotky.
-            key: ValueKey(photos.first.id),
-            itemCount: photos.length,
-            onPageChanged: onChanged,
-            itemBuilder: (context, i) => GestureDetector(
-              onTap: () => openPhotoViewer(context, photos, initialIndex: i),
-              child: Semantics(
-                button: true,
-                label: 'Zobrazit fotku přes celou obrazovku',
-                child: RecipePhotoView(photo: photos[i]),
-              ),
+        PageView.builder(
+          // Po změně hlavní fotky začne galerie znovu od první fotky.
+          key: ValueKey(photos.first.id),
+          itemCount: photos.length,
+          onPageChanged: onChanged,
+          itemBuilder: (context, i) => GestureDetector(
+            onTap: () => openPhotoViewer(context, photos, initialIndex: i),
+            child: Semantics(
+              button: true,
+              label: 'Zobrazit fotku přes celou obrazovku',
+              child: RecipePhotoView(photo: photos[i]),
             ),
           ),
+        ),
         if (photos.length > 1)
           const IgnorePointer(
             child: DecoratedBox(
@@ -944,18 +968,6 @@ class _PhotoHeader extends StatelessWidget {
                   stops: [0.7, 1],
                 ),
               ),
-            ),
-          ),
-        if (photos.isEmpty && onAddPhoto != null)
-          Positioned(
-            right: 16,
-            bottom: 12,
-            child: FilledButton.tonalIcon(
-              key: const Key('add-main-photo'),
-              style: _overPhoto,
-              onPressed: onAddPhoto,
-              icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-              label: const Text('Bez fotky – přidat'),
             ),
           ),
         if (index > 0 && index < photos.length && onMakeMain != null)

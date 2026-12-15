@@ -140,16 +140,8 @@ const _navItems = [
     Icons.restaurant_menu_rounded,
     Icons.restaurant_menu_rounded,
   ),
-  _NavItem(
-    'Nákup',
-    Icons.shopping_cart_outlined,
-    Icons.shopping_cart_rounded,
-  ),
-  _NavItem(
-    'Plán',
-    Icons.calendar_month_outlined,
-    Icons.calendar_month_rounded,
-  ),
+  _NavItem('Nákup', Icons.shopping_cart_outlined, Icons.shopping_cart_rounded),
+  _NavItem('Plán', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
   _NavItem('Oblíbené', Icons.favorite_outline_rounded, Icons.favorite_rounded),
   _NavItem('Štítky', Icons.sell_outlined, Icons.sell_rounded),
 ];
@@ -236,7 +228,10 @@ class _NavButton extends StatelessWidget {
             children: [
               AnimatedContainer(
                 duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: selected ? AppColors.accentTint : Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
@@ -254,19 +249,23 @@ class _NavButton extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              FittedBox(fit: BoxFit.scaleDown, child:
-              Text(
-                item.label,
-                maxLines: 1,
-                textAlign: TextAlign.center,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: selected ? AppColors.copper : AppColors.textSecondary,
-                  fontSize: 11.5,
-                  height: 1.05,
-                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: selected
+                        ? AppColors.copper
+                        : AppColors.textSecondary,
+                    fontSize: 11.5,
+                    height: 1.05,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
-              )),
+              ),
             ],
           ),
         ),
