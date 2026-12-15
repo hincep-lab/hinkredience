@@ -33,8 +33,11 @@ void main() {
 
   test('Hodiny patří ke konkrétnímu jídlu a nemění poznámku', () {
     final entry = MealPlanEntry(
-      id: 'm1', day: '2026-12-19', mealType: MealType.lunch,
-      note: 'přidat knedlík', updatedAt: DateTime(2026),
+      id: 'm1',
+      day: '2026-12-19',
+      mealType: MealType.lunch,
+      note: 'přidat knedlík',
+      updatedAt: DateTime(2026),
     );
     expect(servingTime(entry, {'m1': 729}), DateTime(2026, 12, 19, 12, 9));
     expect(servingTime(entry, {'m1': 0}), DateTime(2026, 12, 19));
@@ -44,61 +47,138 @@ void main() {
     expect(entry.note, 'přidat knedlík');
   });
 
-  test('Běžné písmo na všech čtyřech podkladech má kontrast aspoň 4,5 ku 1', () {
-    double ratio(Color lighter, Color darker) =>
-        (lighter.computeLuminance()+.05)/(darker.computeLuminance()+.05);
-    for(final bg in [AppColors.background, AppColors.backgroundSecondary, AppColors.card, AppColors.cardRaised]){
-      for(final fg in [AppColors.text, AppColors.textSecondary, AppColors.textMuted, AppColors.copperGold]){
-        expect(ratio(fg, bg), greaterThanOrEqualTo(4.5));
+  test(
+    'Běžné písmo na všech čtyřech podkladech má kontrast aspoň 4,5 ku 1',
+    () {
+      double ratio(Color lighter, Color darker) =>
+          (lighter.computeLuminance() + .05) /
+          (darker.computeLuminance() + .05);
+      for (final bg in [
+        AppColors.background,
+        AppColors.backgroundSecondary,
+        AppColors.card,
+        AppColors.cardRaised,
+      ]) {
+        for (final fg in [
+          AppColors.text,
+          AppColors.textSecondary,
+          AppColors.textMuted,
+          AppColors.copperGold,
+        ]) {
+          expect(ratio(fg, bg), greaterThanOrEqualTo(4.5));
+        }
       }
-    }
-    expect(ratio(AppColors.copper, AppColors.onAccent), greaterThanOrEqualTo(4.5));
-  });
+      expect(
+        ratio(AppColors.copper, AppColors.onAccent),
+        greaterThanOrEqualTo(4.5),
+      );
+    },
+  );
 
   test('Původní Hinkulín nemění stupně aktivity, hlas ani vypnutí pohybu', () {
-    const current = HinkulinSettings(motion:false, voice:false);
-    final old = current.copyWith(portrait:false);
+    const current = HinkulinSettings(motion: false, voice: false);
+    final old = current.copyWith(portrait: false);
     expect(old.portrait, isFalse);
     expect(old.mode, current.mode);
-    expect(old.copyWith(jokes:false).portrait, isFalse);
-    expect(old.copyWith(portrait:true).moves, isFalse);
+    expect(old.copyWith(jokes: false).portrait, isFalse);
+    expect(old.copyWith(portrait: true).moves, isFalse);
     expect(old.voice, isFalse);
   });
 
-  test('Po práci končí na čtyřiceti minutách a vynechá koš i neznámou délku', () {
-    const f = RecipeFilters(times: {TimeFilter.upTo40});
-    final r = Recipe(id:'a',title:'Rychlý oběd',createdAt:DateTime(2026),updatedAt:DateTime(2026));
-    expect(f.matches(r.copyWith(totalMinutes:40)), isTrue);
-    expect(f.matches(r.copyWith(totalMinutes:41)), isFalse);
-    expect(f.matches(r), isFalse);
-    expect(f.matches(r.copyWith(totalMinutes:23,deletedAt:DateTime(2026))), isFalse);
-  });
+  test(
+    'Po práci končí na čtyřiceti minutách a vynechá koš i neznámou délku',
+    () {
+      const f = RecipeFilters(times: {TimeFilter.upTo40});
+      final r = Recipe(
+        id: 'a',
+        title: 'Rychlý oběd',
+        createdAt: DateTime(2026),
+        updatedAt: DateTime(2026),
+      );
+      expect(f.matches(r.copyWith(totalMinutes: 40)), isTrue);
+      expect(f.matches(r.copyWith(totalMinutes: 41)), isFalse);
+      expect(f.matches(r), isFalse);
+      expect(
+        f.matches(r.copyWith(totalMinutes: 23, deletedAt: DateTime(2026))),
+        isFalse,
+      );
+    },
+  );
 
-  testWidgets('Zkratka Po práci přímo z domů vybere krátké jídlo', (tester) async {
-    final quick = Recipe(id:'a', title:'Krátký oběd',totalMinutes:28,createdAt:DateTime(2026),updatedAt:DateTime(2026));
-    await pumpApp(tester, location:Routes.home, recipes:[quick, sampleRecipe()]);
+  testWidgets('Zkratka Po práci přímo z domů vybere krátké jídlo', (
+    tester,
+  ) async {
+    final quick = Recipe(
+      id: 'a',
+      title: 'Krátký oběd',
+      totalMinutes: 28,
+      createdAt: DateTime(2026),
+      updatedAt: DateTime(2026),
+    );
+    await pumpApp(
+      tester,
+      location: Routes.home,
+      recipes: [quick, sampleRecipe()],
+    );
     final tile = find.byKey(const Key('quick-Po práci'));
-    await tester.dragUntilVisible(tile,find.byKey(const Key('home-scroll')),const Offset(0,-160));
+    await tester.dragUntilVisible(
+      tile,
+      find.byKey(const Key('home-scroll')),
+      const Offset(0, -160),
+    );
     await tester.ensureVisible(tile);
     await tester.pumpAndSettle();
     await tester.tap(tile);
     await tester.pumpAndSettle();
-    expect(find.text('Nalezeno: 1 recept'),findsOneWidget);
-    expect(find.text('Krátký oběd'),findsOneWidget);
-    expect(find.text('Žebra BBQ'),findsNothing);
+    expect(find.text('Nalezeno: 1 recept'), findsOneWidget);
+    expect(find.text('Krátký oběd'), findsOneWidget);
+    expect(find.text('Žebra BBQ'), findsNothing);
   });
 
-  testWidgets('Po datu se surovina neztratí, ale není započítaná jako doma', (tester) async {
-    await pumpApp(tester, location:Routes.pantry, recipes:[sampleRecipe()],preferences:{
-      'pantry_items': <String>['žebra'],
-      'pantry.expiry.v1.žebra':'2000-01-01',
-    });
-    expect(find.text('žebra · po datu'),findsOneWidget);
+  testWidgets('Po datu se surovina neztratí, ale není započítaná jako doma', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      location: Routes.pantry,
+      recipes: [sampleRecipe()],
+      preferences: {
+        'pantry_items': <String>['žebra'],
+        'pantry.expiry.v1.žebra': '2000-01-01',
+      },
+    );
+    expect(find.text('žebra · po datu'), findsOneWidget);
     expect(find.text('Žádný recept se nenašel'), findsOneWidget);
     await tester.tap(find.text('Odebrat datum spotřeby'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('žebra · po datu').last);
     await tester.pumpAndSettle();
-    expect(find.text('Žebra BBQ'),findsOneWidget);
+    expect(find.text('Žebra BBQ'), findsOneWidget);
+  });
+  testWidgets('Zásoby navrhnou jen chybějící položky a jde vrátit vše', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      location: Routes.pantry,
+      recipes: [sampleRecipe()],
+      preferences: {
+        'pantry_items': <String>['žebra'],
+      },
+    );
+    final cart = find.byTooltip('Nakoupit chybějící suroviny');
+    await tester.ensureVisible(cart);
+    await tester.pumpAndSettle();
+    await tester.tap(cart);
+    await tester.pumpAndSettle();
+    expect(find.text('Doma · 2 z 4'), findsOneWidget);
+    expect(find.text('Přidat 2 suroviny'), findsOneWidget);
+    final restore = find.text('Zahrnout vše');
+    await tester.ensureVisible(restore);
+    await tester.pumpAndSettle();
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+    expect(find.text('Přidat 4 suroviny'), findsOneWidget);
+    expect(find.text('Zahrnout vše'), findsNothing);
   });
 }

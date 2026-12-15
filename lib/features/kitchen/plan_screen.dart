@@ -152,15 +152,24 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               ListTile(
                 key: const Key('serve-meal'),
                 leading: const Icon(Icons.schedule_rounded),
-                title: Text(at == null ? 'Kdy začít vařit?' : 'Na stole v ${clockText(at)}'),
-                subtitle: Text(at == null
-                  ? 'Vyber čas podávání. Uloží se v tomto zařízení.'
-                  : '${startCaption(at, recipe.effectiveTotalMinutes)} · změnit čas'),
-                trailing: at == null ? null : IconButton(
-                  tooltip: 'Zrušit čas podávání',
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).pop('forgetTime'),
+                title: Text(
+                  at == null
+                      ? 'Kdy začít vařit?'
+                      : 'Na stole v ${clockText(at)}',
                 ),
+                subtitle: Text(
+                  at == null
+                      ? 'Vyber čas podávání. Uloží se v tomto zařízení.'
+                      : '${startCaption(at, recipe.effectiveTotalMinutes)} · změnit čas',
+                ),
+                trailing: at == null
+                    ? null
+                    : IconButton(
+                        tooltip: 'Zrušit čas podávání',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () =>
+                            Navigator.of(context).pop('forgetTime'),
+                      ),
                 onTap: () => Navigator.of(context).pop('serve'),
               ),
             ListTile(
@@ -215,7 +224,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         if (note != null) await docs.saveMeal(entry.copyWith(note: note));
       case 'remove':
         await docs.deleteMeal(entry.id);
-        if (mounted) await ref.read(servingTimesProvider.notifier).put(entry.id, null);
+        if (mounted) {
+          await ref.read(servingTimesProvider.notifier).put(entry.id, null);
+        }
     }
   }
 
@@ -348,12 +359,20 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                         ], recipes),
                       for (final e in entries.where((e) => e.day == key))
                         if (servingTime(e, times) case final at?)
-                          if (recipes.firstWhereOrNull((r) => r.id == e.recipeId) case final r?)
+                          if (recipes.firstWhereOrNull(
+                                (r) => r.id == e.recipeId,
+                              )
+                              case final r?)
                             ListTile(
                               contentPadding: EdgeInsets.zero,
-                              leading: const Icon(Icons.schedule_rounded, color: AppColors.copperGold),
+                              leading: const Icon(
+                                Icons.schedule_rounded,
+                                color: AppColors.copperGold,
+                              ),
                               title: Text('${clockText(at)} · ${r.title}'),
-                              subtitle: Text(startCaption(at, r.effectiveTotalMinutes)),
+                              subtitle: Text(
+                                startCaption(at, r.effectiveTotalMinutes),
+                              ),
                               onTap: () => _mealOptions(e, r),
                             ),
                     ],

@@ -397,7 +397,10 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
                     childAspectRatio:
-                        0.74 / MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+                        0.74 /
+                        MediaQuery.textScalerOf(context)
+                            .scale(1)
+                            .clamp(1.0, 2.0),
                   ),
                   itemCount: visible.length,
                   itemBuilder: (context, index) =>

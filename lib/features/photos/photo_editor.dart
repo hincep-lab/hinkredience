@@ -349,7 +349,7 @@ class _PhotoViewerScreenState extends State<PhotoViewerScreen> {
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
+        foregroundColor: AppColors.text,
         title: Text(count > 1 ? 'Fotka ${_index + 1} z $count' : 'Fotka'),
         leading: IconButton(
           tooltip: 'Zavřít',

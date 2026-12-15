@@ -445,7 +445,7 @@ class _MenuTile extends StatelessWidget {
                 backgroundColor: AppColors.copper,
                 child: Text(
                   badge!,
-                  style: const TextStyle(fontSize: 11, color: Colors.white),
+                  style: const TextStyle(fontSize: 11, color: AppColors.onAccent),
                 ),
               ),
             ),

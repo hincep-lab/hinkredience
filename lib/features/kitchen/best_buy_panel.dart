@@ -1310,7 +1310,7 @@ class OfferImage extends StatelessWidget {
       key: const ValueKey('offer-image'),
       width: size,
       height: size,
-      color: Colors.white,
+      color: AppColors.cardRaised,
       padding: const EdgeInsets.all(4),
       child: Image.network(
         url,

@@ -53,7 +53,11 @@ Future<void> showAddRecipeToShopping(
 }
 
 class _AddRecipeSheet extends ConsumerStatefulWidget {
-  const _AddRecipeSheet({required this.recipe, required this.initialServings, required this.atHomeIds});
+  const _AddRecipeSheet({
+    required this.recipe,
+    required this.initialServings,
+    required this.atHomeIds,
+  });
   final Set<String> atHomeIds;
 
   final Recipe recipe;
@@ -324,9 +328,12 @@ class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
                       },
                 icon: const Icon(Icons.add_shopping_cart_rounded),
                 label: Text(
-                  drafts.isEmpty
-                      ? 'Vše máte doma'
-                      : 'Přidat ${drafts.length} surovin',
+                  switch (drafts.length) {
+                    0 => 'Vše máte doma',
+                    1 => 'Přidat 1 surovinu',
+                    2 || 3 || 4 => 'Přidat ${drafts.length} suroviny',
+                    _ => 'Přidat ${drafts.length} surovin',
+                  },
                 ),
               ),
             ),

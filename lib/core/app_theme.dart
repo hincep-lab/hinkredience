@@ -156,7 +156,11 @@ abstract final class AppTheme {
           disabledBackgroundColor: AppColors.cardRaised,
           disabledForegroundColor: AppColors.textMuted,
           minimumSize: const Size(64, 52),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          textStyle: const TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.l),
           ),
@@ -192,7 +196,7 @@ abstract final class AppTheme {
             BorderSide(color: AppColors.outline),
           ),
           textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontWeight: FontWeight.w600),
+            TextStyle(fontFamily: 'Roboto', fontWeight: FontWeight.w600),
           ),
         ),
       ),
@@ -252,7 +256,11 @@ abstract final class AppTheme {
           foregroundColor: AppColors.copperGold,
           minimumSize: const Size(64, 52),
           side: const BorderSide(color: AppColors.copper),
-          textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+          textStyle: const TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.l),
           ),

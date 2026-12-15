@@ -80,7 +80,10 @@ class _MainShellState extends ConsumerState<MainShell> {
                   padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
                   child: Row(
                     children: [
-                      const Icon(Icons.alarm_rounded, color: AppColors.onAccent),
+                      const Icon(
+                        Icons.alarm_rounded,
+                        color: AppColors.onAccent,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
@@ -111,7 +114,8 @@ class _MainShellState extends ConsumerState<MainShell> {
             onSelected: _select,
             remaining: ref.watch(
               shoppingProvider.select(
-                (items) => items.value?.where((item) => !item.checked).length ?? 0,
+                (items) =>
+                    items.value?.where((item) => !item.checked).length ?? 0,
               ),
             ),
           ),
@@ -176,7 +180,13 @@ class HkBottomNav extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.only(bottom: bottom),
         child: SizedBox(
-          height: 70 + (MediaQuery.textScalerOf(context).scale(11.5) - 11.5).clamp(0, 20) * 2.2,
+          height:
+              70 +
+              (MediaQuery.textScalerOf(context).scale(11.5) - 11.5).clamp(
+                    0,
+                    20,
+                  ) *
+                  2.2,
           child: Row(
             children: [
               for (final (index, item) in _navItems.indexed)

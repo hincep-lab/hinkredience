@@ -260,8 +260,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 HomeDishDeck(
                   recipes: [
                     featured,
-                    ...picks!.map((p) => p.recipe)
-                        .where((r) => r.id != featured.id).take(3),
+                    ...picks!
+                        .map((p) => p.recipe)
+                        .where((r) => r.id != featured.id)
+                        .take(3),
                   ],
                 ),
               ],
@@ -320,9 +322,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (recipes.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-                  child: _Recommended(
-                    items: picks!,
-                  ),
+                  child: _Recommended(items: picks!),
                 ),
               const HomeSectionHeader(
                 icon: Icons.apps_rounded,
@@ -642,7 +642,11 @@ class _Hero extends StatelessWidget {
           child: DecoratedBox(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.background, Color(0xAA120D09), Color(0x28120D09)],
+                colors: [
+                  AppColors.background,
+                  Color(0xAA120D09),
+                  Color(0x28120D09),
+                ],
                 stops: [0, .48, 1],
               ),
             ),
@@ -653,48 +657,54 @@ class _Hero extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                    name.trim().isEmpty ? 'Ahoj' : 'Ahoj ${name.trim()}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.copperGold,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  const FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      'Co dnes vaříme?',
-                      maxLines: 1,
-                      style: TextStyle(
-                        fontFamily: AppText.scriptFamily,
-                        color: AppColors.text,
-                        fontSize: 37,
-                        height: 1.18,
-                        fontWeight: FontWeight.w700,
+                        name.trim().isEmpty ? 'Ahoj' : 'Ahoj ${name.trim()}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.copperGold,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 3),
+                      const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Co dnes vaříme?',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontFamily: AppText.scriptFamily,
+                            color: AppColors.text,
+                            fontSize: 37,
+                            height: 1.18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const FractionallySizedBox(
+                        widthFactor: .66,
+                        child: CustomPaint(
+                          painter: _Swoosh(),
+                          child: SizedBox(height: 9),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  const FractionallySizedBox(
-                    widthFactor: .66,
-                    child: CustomPaint(painter: _Swoosh(), child: SizedBox(height: 9)),
+                ),
+                HinkulinHeroFigure(
+                  size: hinkulinSize(
+                    context,
+                    base: 114,
+                    widthShare: .28,
+                    heightShare: .17,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-            HinkulinHeroFigure(
-              size: hinkulinSize(
-                context, base: 114, widthShare: .28, heightShare: .17,
-              ),
-            ),
-          ],
+          ),
         ),
-       ),
-      ),
         ValueListenableBuilder(
           valueListenable: search,
           builder: (context, value, _) => TextField(

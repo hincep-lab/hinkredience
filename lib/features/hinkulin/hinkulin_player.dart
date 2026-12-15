@@ -32,6 +32,7 @@ class HinkulinPlayer extends StatefulWidget {
   /// Změna čísla spustí animaci znovu od začátku (i stejnou).
   final int take;
   final bool animate;
+
   /// Velký portrét patří pouze do záhlaví. Ostatní scény a galerie
   /// nadále používají celý původní katalog animací.
   final bool portrait;
@@ -109,7 +110,9 @@ class _HinkulinPlayerState extends State<HinkulinPlayer> {
     final clip = _clip;
     try {
       final portrait = widget.portrait ? _portraits[clip.id] : null;
-      final asset = portrait == null ? clip.asset : 'assets/images/portrait-$portrait.webp';
+      final asset = portrait == null
+          ? clip.asset
+          : 'assets/images/portrait-$portrait.webp';
       var bytes = _bytes[asset];
       if (bytes == null) {
         bytes = portrait == null

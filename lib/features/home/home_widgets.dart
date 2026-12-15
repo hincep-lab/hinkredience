@@ -386,7 +386,11 @@ class NoPhotoBadge extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.no_photography_outlined, size: 13, color: AppColors.text),
+            Icon(
+              Icons.no_photography_outlined,
+              size: 13,
+              color: AppColors.text,
+            ),
             SizedBox(width: 4),
             Text(
               'Bez fotky',
@@ -636,7 +640,8 @@ class RecipeResultsGrid extends StatelessWidget {
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
             childAspectRatio:
-                0.78 / MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
+                0.78 /
+                MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0),
           ),
           itemCount: recipes.length,
           itemBuilder: (context, index) =>

@@ -13,8 +13,9 @@ import '../../data/recipe.dart';
 
 /// Délka se vždy počítá z receptu včetně pečení, odležení a kynutí.
 /// Plán drží datum a hodiny v místním čase, start se může posunout na včerejšek.
-DateTime? cookingStart(DateTime serveAt, int totalMinutes) =>
-    totalMinutes <= 0 ? null : serveAt.subtract(Duration(minutes: totalMinutes));
+DateTime? cookingStart(DateTime serveAt, int totalMinutes) => totalMinutes <= 0
+    ? null
+    : serveAt.subtract(Duration(minutes: totalMinutes));
 
 String clockText(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
@@ -23,13 +24,15 @@ String startCaption(DateTime serveAt, int total) {
   final start = cookingStart(serveAt, total);
   if (start == null) return 'V receptu chybí celkový čas';
   final day = dayKey(start) == dayKey(serveAt) ? '' : '${formatDate(start)} ';
-  return 'Začni $day' 'v ${clockText(start)}';
+  return 'Začni $day'
+      'v ${clockText(start)}';
 }
 
 /// Oddělené lokální nastavení. Nevyžaduje migraci ani přepis poznámky
 /// ve sdíleném plánu. Starší klient stále vidí stejný recept, porce i poznámku.
 class ServingTimes extends Notifier<Map<String, int>> {
-  String get _prefix => 'servingMinute.v1.${ref.read(sessionProvider).userId ?? 'local'}.';
+  String get _prefix =>
+      'servingMinute.v1.${ref.read(sessionProvider).userId ?? 'local'}.';
 
   @override
   Map<String, int> build() {
@@ -84,11 +87,14 @@ Future<void> pickServingTime(
     context: context,
     helpText: 'V kolik má být jídlo na stole?',
     initialTime: existing == null
-        ? TimeOfDay(hour: switch (entry.mealType) {
-            MealType.breakfast => 8,
-            MealType.lunch => 12,
-            _ => 18,
-          }, minute: 0)
+        ? TimeOfDay(
+            hour: switch (entry.mealType) {
+              MealType.breakfast => 8,
+              MealType.lunch => 12,
+              _ => 18,
+            },
+            minute: 0,
+          )
         : TimeOfDay.fromDateTime(existing),
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
@@ -96,16 +102,19 @@ Future<void> pickServingTime(
     ),
   );
   if (picked == null || !context.mounted) return;
-  final ok = await ref.read(servingTimesProvider.notifier).put(
-    entry.id, picked.hour * 60 + picked.minute,
-  );
+  final ok = await ref
+      .read(servingTimesProvider.notifier)
+      .put(entry.id, picked.hour * 60 + picked.minute);
   if (!context.mounted) return;
   final at = servingTime(entry, ref.read(servingTimesProvider));
   if (!ok || at == null) {
     showMessage(context, 'Čas se nepodařilo uložit.');
     return;
   }
-  showMessage(context, '${startCaption(at, recipe.effectiveTotalMinutes)} · na stole v ${clockText(at)}');
+  showMessage(
+    context,
+    '${startCaption(at, recipe.effectiveTotalMinutes)} · na stole v ${clockText(at)}',
+  );
 }
 
 /// Dnešní plán i s přechodem přímo na počet porcí vybraný v plánu.
@@ -123,8 +132,12 @@ class TodayTable extends ConsumerWidget {
     if (entries.isEmpty) return const SizedBox.shrink();
     final times = ref.watch(servingTimesProvider);
     entries.sort((a, b) {
-      final order = MealType.all.indexOf(a.mealType).compareTo(MealType.all.indexOf(b.mealType));
-      return order != 0 ? order : (times[a.id] ?? 1440).compareTo(times[b.id] ?? 1440);
+      final order = MealType.all
+          .indexOf(a.mealType)
+          .compareTo(MealType.all.indexOf(b.mealType));
+      return order != 0
+          ? order
+          : (times[a.id] ?? 1440).compareTo(times[b.id] ?? 1440);
     });
     final byId = {for (final recipe in recipes) recipe.id: recipe};
     return Padding(
@@ -133,38 +146,55 @@ class TodayTable extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(12, 4, 8, 6),
         child: Column(
           children: [
-            Row(children: [
-              const Expanded(child: Text('Dnes na stole', style: TextStyle(
-                fontWeight: FontWeight.w800, fontSize: 18,
-              ))),
-              TextButton(onPressed: () => context.go(Routes.plan), child: const Text('Můj plán')),
-            ]),
-            for (final entry in entries) () {
-              final r = byId[entry.recipeId];
-              final at = servingTime(entry, times);
-              final caption = [
-                MealType.label(entry.mealType),
-                if (at != null) clockText(at),
-                if (at != null && r != null) startCaption(at, r.effectiveTotalMinutes),
-              ].join(' · ');
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(r?.title ?? entry.title),
-                subtitle: Text(caption),
-                onTap: () {
-                  if (r == null) {
-                    context.go(Routes.plan);
-                  } else {
-                    context.push(Routes.recipe(r.id));
-                  }
-                },
-                trailing: r == null || r.steps.isEmpty ? null : IconButton(
-                  tooltip: 'Vařit podle plánu',
-                  onPressed: () => context.push(Routes.cook(r.id, servings: entry.servings)),
-                  icon: const Icon(Icons.play_circle_outline_rounded, color: AppColors.copperGold),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Dnes na stole',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                  ),
                 ),
-              );
-            }(),
+                TextButton(
+                  onPressed: () => context.go(Routes.plan),
+                  child: const Text('Můj plán'),
+                ),
+              ],
+            ),
+            for (final entry in entries)
+              () {
+                final r = byId[entry.recipeId];
+                final at = servingTime(entry, times);
+                final caption = [
+                  MealType.label(entry.mealType),
+                  if (at != null) clockText(at),
+                  if (at != null && r != null)
+                    startCaption(at, r.effectiveTotalMinutes),
+                ].join(' · ');
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(r?.title ?? entry.title),
+                  subtitle: Text(caption),
+                  onTap: () {
+                    if (r == null) {
+                      context.go(Routes.plan);
+                    } else {
+                      context.push(Routes.recipe(r.id));
+                    }
+                  },
+                  trailing: r == null || r.steps.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Vařit podle plánu',
+                          onPressed: () => context.push(
+                            Routes.cook(r.id, servings: entry.servings),
+                          ),
+                          icon: const Icon(
+                            Icons.play_circle_outline_rounded,
+                            color: AppColors.copperGold,
+                          ),
+                        ),
+                );
+              }(),
           ],
         ),
       ),

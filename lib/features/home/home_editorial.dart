@@ -46,15 +46,21 @@ class _HomeDishDeckState extends State<HomeDishDeck> {
       children: [
         GestureDetector(
           onHorizontalDragStart: list.length < 2 ? null : (_) => _drag = 0,
-          onHorizontalDragUpdate: list.length < 2 ? null : (d) => _drag += d.delta.dx,
-          onHorizontalDragEnd: list.length < 2 ? null : (d) {
-            final v = d.primaryVelocity ?? 0;
-            if (_drag.abs() > 36 || v.abs() > 350) {
-              _pick(current + ((v.abs() > 350 ? v : _drag) < 0 ? 1 : -1));
-            }
-          },
+          onHorizontalDragUpdate: list.length < 2
+              ? null
+              : (d) => _drag += d.delta.dx,
+          onHorizontalDragEnd: list.length < 2
+              ? null
+              : (d) {
+                  final v = d.primaryVelocity ?? 0;
+                  if (_drag.abs() > 36 || v.abs() > 350) {
+                    _pick(current + ((v.abs() > 350 ? v : _drag) < 0 ? 1 : -1));
+                  }
+                },
           child: AnimatedSwitcher(
-            duration: motion ? const Duration(milliseconds: 220) : Duration.zero,
+            duration: motion
+                ? const Duration(milliseconds: 220)
+                : Duration.zero,
             child: HomeDishCard(
               key: ValueKey(r.id),
               recipe: r,
@@ -78,11 +84,15 @@ class _HomeDishDeckState extends State<HomeDishDeck> {
                     onTap: () => _pick(i),
                     borderRadius: BorderRadius.circular(15),
                     child: SizedBox(
-                      width: 41, height: 34,
+                      width: 41,
+                      height: 34,
                       child: Center(
                         child: AnimatedContainer(
-                          duration: motion ? const Duration(milliseconds: 185) : Duration.zero,
-                          width: i == current ? 24 : 7, height: 7,
+                          duration: motion
+                              ? const Duration(milliseconds: 185)
+                              : Duration.zero,
+                          width: i == current ? 24 : 7,
+                          height: 7,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(12),
                             color: i == current ? _copper : AppColors.outline,
@@ -134,7 +144,11 @@ class HomeDishCard extends StatelessWidget {
                 child: recipe.photos.isNotEmpty
                     ? RecipeCover(recipe: recipe)
                     : image != null
-                    ? Image.asset(image, fit: BoxFit.cover, alignment: Alignment.centerRight)
+                    ? Image.asset(
+                        image,
+                        fit: BoxFit.cover,
+                        alignment: Alignment.centerRight,
+                      )
                     : const PhotoPlaceholder(),
               ),
             ),
@@ -144,7 +158,12 @@ class HomeDishCard extends StatelessWidget {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Color(0x19140C05), Color(0x1C140C05), Color(0xCE130C06), Color(0xFA120B06)],
+                    colors: [
+                      Color(0x19140C05),
+                      Color(0x1C140C05),
+                      Color(0xCE130C06),
+                      Color(0xFA120B06),
+                    ],
                     stops: [0, .28, .71, 1],
                   ),
                 ),
@@ -161,64 +180,126 @@ class HomeDishCard extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: const Color(0xDA170F08),
-                            borderRadius: BorderRadius.circular(20),
+                        Flexible(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: const Color(0xDA170F08),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 7,
+                                horizontal: 11,
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(
+                                    Icons.auto_awesome_rounded,
+                                    size: 16,
+                                    color: _copper,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      caption,
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 11),
-                            child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              const Icon(Icons.auto_awesome_rounded, size: 16, color: _copper),
-                              const SizedBox(width: 6),
-                              Flexible(child: Text(caption,
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
-                            ]),
-                          ),
-                        )),
+                        ),
                         RecipeHeartButton(recipe: recipe),
                       ],
                     ),
-                    SizedBox(height: (MediaQuery.sizeOf(context).height * .072).clamp(34.0, 76.0).toDouble()),
+                    SizedBox(
+                      height: (MediaQuery.sizeOf(context).height * .072)
+                          .clamp(34.0, 76.0)
+                          .toDouble(),
+                    ),
                     Text(
                       recipe.title,
-                      maxLines: 3, overflow: TextOverflow.ellipsis,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: _cream, fontFamily: homeEditorialSerif,
-                        fontWeight: FontWeight.w700, fontSize: 25, height: 1.16,
+                        color: _cream,
+                        fontFamily: homeEditorialSerif,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 25,
+                        height: 1.16,
                         shadows: [Shadow(blurRadius: 9, color: Colors.black)],
                       ),
                     ),
                     const SizedBox(height: 12),
-                    LayoutBuilder(builder: (context, bounds) {
-                      final info = Wrap(
-                        spacing: 12, runSpacing: 4,
-                        children: [
-                          if (minutes != null && minutes > 0)
-                            _stat(Icons.schedule_rounded, formatMinutes(minutes)),
-                          if (recipe.servings > 0)
-                            _stat(Icons.people_outline_rounded, recipe.yieldText),
-                        ],
-                      );
-                      final action = FilledButton.icon(
-                        key: const Key('home-dish-action'),
-                        onPressed: recipe.steps.isEmpty ? onOpen : onCook,
-                        icon: Icon(recipe.steps.isEmpty ? Icons.menu_book_rounded : Icons.play_arrow_rounded, size: 21),
-                        label: Text(recipe.steps.isEmpty ? 'Otevřít recept' : 'Vaříme spolu'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _copper, foregroundColor: AppColors.onAccent,
-                          textStyle: const TextStyle(fontFamily: 'Roboto', fontSize: 14, fontWeight: FontWeight.w700),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                          minimumSize: const Size(0, 46), shape: const StadiumBorder(),
-                        ),
-                      );
-                      if (bounds.maxWidth < 303 || MediaQuery.textScalerOf(context).scale(14) > 16) {
-                        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          info, const SizedBox(height: 8), action,
-                        ]);
-                      }
-                      return Row(children: [Expanded(child: info), const SizedBox(width: 8), action]);
-                    }),
+                    LayoutBuilder(
+                      builder: (context, bounds) {
+                        final info = Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            if (minutes != null && minutes > 0)
+                              _stat(
+                                Icons.schedule_rounded,
+                                formatMinutes(minutes),
+                              ),
+                            if (recipe.servings > 0)
+                              _stat(
+                                Icons.people_outline_rounded,
+                                recipe.yieldText,
+                              ),
+                          ],
+                        );
+                        final action = FilledButton.icon(
+                          key: const Key('home-dish-action'),
+                          onPressed: recipe.steps.isEmpty ? onOpen : onCook,
+                          icon: Icon(
+                            recipe.steps.isEmpty
+                                ? Icons.menu_book_rounded
+                                : Icons.play_arrow_rounded,
+                            size: 21,
+                          ),
+                          label: Text(
+                            recipe.steps.isEmpty
+                                ? 'Otevřít recept'
+                                : 'Vaříme spolu',
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _copper,
+                            foregroundColor: AppColors.onAccent,
+                            textStyle: const TextStyle(
+                              fontFamily: 'Roboto',
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
+                            ),
+                            minimumSize: const Size(0, 46),
+                            shape: const StadiumBorder(),
+                          ),
+                        );
+                        if (bounds.maxWidth < 303 ||
+                            MediaQuery.textScalerOf(context).scale(14) > 16) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [info, const SizedBox(height: 8), action],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: info),
+                            const SizedBox(width: 8),
+                            action,
+                          ],
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),
@@ -235,16 +316,28 @@ class HomeDishCard extends StatelessWidget {
       children: [
         Icon(icon, size: 17, color: AppColors.copperGold),
         const SizedBox(width: 5),
-        Flexible(child: Text(label, style: const TextStyle(
-          color: _cream, fontSize: 13, fontWeight: FontWeight.w600,
-        ))),
+        Flexible(
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: _cream,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       ],
     );
   }
 }
 
 class QuickChoices extends StatelessWidget {
-  const QuickChoices({super.key, required this.recipes, required this.select, required this.onPantry});
+  const QuickChoices({
+    super.key,
+    required this.recipes,
+    required this.select,
+    required this.onPantry,
+  });
 
   final List<Recipe> recipes;
   final ValueChanged<RecipeFilters> select;
@@ -253,56 +346,98 @@ class QuickChoices extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const choices = [
-      ('Po práci', Icons.schedule_rounded, 'categories/testoviny', RecipeFilters(times: {TimeFilter.upTo40})),
-      ('Z trouby', Icons.kitchen_rounded, 'home-roast', RecipeFilters(prep: {PrepMethod.oven})),
-      ('Pro děti', Icons.favorite_outline_rounded, 'categories/prilohy', RecipeFilters(occasions: {'Pro děti'})),
-      ('Sladké', Icons.cake_outlined, 'categories/sladka', RecipeFilters(groups: {'sladka'})),
+      (
+        'Po práci',
+        Icons.schedule_rounded,
+        'categories/testoviny',
+        RecipeFilters(times: {TimeFilter.upTo40}),
+      ),
+      (
+        'Z trouby',
+        Icons.kitchen_rounded,
+        'home-roast',
+        RecipeFilters(prep: {PrepMethod.oven}),
+      ),
+      (
+        'Pro děti',
+        Icons.favorite_outline_rounded,
+        'categories/prilohy',
+        RecipeFilters(occasions: {'Pro děti'}),
+      ),
+      (
+        'Sladké',
+        Icons.cake_outlined,
+        'categories/sladka',
+        RecipeFilters(groups: {'sladka'}),
+      ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 11, 16, 0),
-      child: LayoutBuilder(builder: (context, constraints) {
-        final count = constraints.maxWidth > 690 ? 4 : constraints.maxWidth < 250 ? 1 : 2;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 10, runSpacing: 10,
-              children: [
-                for (final (label, icon, asset, filter) in choices)
-                  SizedBox(
-                    width: (constraints.maxWidth - 10 * (count - 1)) / count,
-                    child: _ChoiceTile(
-                      label: label, icon: icon, asset: asset,
-                      matches: filter.apply(recipes),
-                      onTap: () => select(filter),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final count = constraints.maxWidth > 690
+              ? 4
+              : constraints.maxWidth < 250
+              ? 1
+              : 2;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final (label, icon, asset, filter) in choices)
+                    SizedBox(
+                      width: (constraints.maxWidth - 10 * (count - 1)) / count,
+                      child: _ChoiceTile(
+                        label: label,
+                        icon: icon,
+                        asset: asset,
+                        matches: filter.apply(recipes),
+                        onTap: () => select(filter),
+                      ),
                     ),
+                ],
+              ),
+              const SizedBox(height: 11),
+              Material(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(18),
+                  side: const BorderSide(color: AppColors.outline),
+                ),
+                color: AppColors.card,
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  onTap: onPantry,
+                  leading: const Icon(
+                    Icons.kitchen_outlined,
+                    color: AppColors.copperGold,
                   ),
-              ],
-            ),
-            const SizedBox(height: 11),
-            Material(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-                side: const BorderSide(color: AppColors.outline),
+                  title: const Text(
+                    'Co mám doma',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text('Najít jídlo podle surovin a času'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                ),
               ),
-              color: AppColors.card, clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                onTap: onPantry,
-                leading: const Icon(Icons.kitchen_outlined, color: AppColors.copperGold),
-                title: const Text('Co mám doma', style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: const Text('Najít jídlo podle surovin a času'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-              ),
-            ),
-          ],
-        );
-      }),
+            ],
+          );
+        },
+      ),
     );
   }
 }
 
 class _ChoiceTile extends StatelessWidget {
-  const _ChoiceTile({required this.label, required this.icon, required this.asset, required this.matches, required this.onTap});
+  const _ChoiceTile({
+    required this.label,
+    required this.icon,
+    required this.asset,
+    required this.matches,
+    required this.onTap,
+  });
   final String label;
   final IconData icon;
   final String asset;
@@ -324,26 +459,42 @@ class _ChoiceTile extends StatelessWidget {
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          key: ValueKey('quick-$label'), onTap: onTap,
+          key: ValueKey('quick-$label'),
+          onTap: onTap,
           child: Stack(
             children: [
               Positioned.fill(
-                child: withPicture != null ? RecipeCover(recipe: withPicture)
-                  : Image.asset('assets/images/$asset.webp',fit: BoxFit.cover),
+                child: withPicture != null
+                    ? RecipeCover(recipe: withPicture)
+                    : Image.asset(
+                        'assets/images/$asset.webp',
+                        fit: BoxFit.cover,
+                      ),
               ),
               const Positioned.fill(
-                child: DecoratedBox(decoration: BoxDecoration(gradient: AppColors.photoScrim)),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(gradient: AppColors.photoScrim),
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(11, 62, 9, 12),
-                child: Row(children: [
-                  Icon(icon, color: AppColors.copperGold, size: 21),
-                  const SizedBox(width: 7),
-                  Expanded(child: Text(label, style: const TextStyle(
-                    color: _cream, fontSize: 16, fontWeight: FontWeight.w700,
-                    shadows: [Shadow(blurRadius: 5, color: Colors.black)],
-                  ))),
-                ]),
+                child: Row(
+                  children: [
+                    Icon(icon, color: AppColors.copperGold, size: 21),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: const TextStyle(
+                          color: _cream,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          shadows: [Shadow(blurRadius: 5, color: Colors.black)],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

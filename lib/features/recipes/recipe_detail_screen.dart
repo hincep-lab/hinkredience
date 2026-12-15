@@ -160,15 +160,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('Naplánováno: ${MealType.label(meal)} ${day.day}. ${day.month}.'),
-        action: SnackBarAction(
-          label: 'Zadat čas',
-          onPressed: () {
-            if (mounted) pickServingTime(context, ref, entry, recipe);
-          },
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            'Naplánováno: ${MealType.label(meal)} ${day.day}. ${day.month}.',
+          ),
+          action: SnackBarAction(
+            label: 'Zadat čas',
+            onPressed: () {
+              if (mounted) pickServingTime(context, ref, entry, recipe);
+            },
+          ),
         ),
-      ));
+      );
   }
 
   Future<void> _toggleFavorite(Recipe recipe) async {
@@ -880,7 +884,11 @@ final _overPhoto = FilledButton.styleFrom(
   foregroundColor: AppColors.text,
   minimumSize: const Size(0, 40),
   padding: const EdgeInsets.symmetric(horizontal: 14),
-  textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+  textStyle: const TextStyle(
+    fontFamily: 'Roboto',
+    fontSize: 14,
+    fontWeight: FontWeight.w600,
+  ),
 );
 
 class _PhotoHeader extends StatelessWidget {
@@ -1083,7 +1091,9 @@ class _TabStrip extends StatelessWidget {
                     color: tab == selected ? AppColors.accentTint : null,
                     borderRadius: BorderRadius.circular(15),
                     border: Border.all(
-                      color: tab == selected ? AppColors.copper : Colors.transparent,
+                      color: tab == selected
+                          ? AppColors.copper
+                          : Colors.transparent,
                     ),
                   ),
                   child: Text(

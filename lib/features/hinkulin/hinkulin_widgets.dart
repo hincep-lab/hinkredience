@@ -37,7 +37,12 @@ double hinkulinSize(
 /// Hinkulín řízený [HinkulinDirector]em: přehraje aktuální animaci
 /// a po dohrání jednorázové reakce se vrátí do trvalého stavu.
 class HinkulinStage extends ConsumerStatefulWidget {
-  const HinkulinStage({super.key, required this.director, required this.size, this.portrait = false});
+  const HinkulinStage({
+    super.key,
+    required this.director,
+    required this.size,
+    this.portrait = false,
+  });
 
   final HinkulinDirector director;
   final bool portrait;
@@ -248,7 +253,7 @@ class HinkulinHeroTip extends ConsumerWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 14,
-            color: Colors.white,
+            color: AppColors.text,
             shadows: [Shadow(blurRadius: 10, color: Colors.black)],
           ),
         ),

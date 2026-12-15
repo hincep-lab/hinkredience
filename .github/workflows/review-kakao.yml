@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: review-kakao-${{ github.ref }}
+  group: review-kakao-${{ github.sha }}
   cancel-in-progress: true
 jobs:
   checks:
@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [nahled, puvodni]
+        version: ${{ fromJSON(contains(github.event.head_commit.message, '[both]') && '["nahled","puvodni"]' || '["nahled"]') }}
     env:
       VARIANT: ${{ matrix.version }}
       EXPECTED_ID: ${{ matrix.version == 'puvodni' && 'cz.hink.hinkredience.puvodni' || 'cz.hink.hinkredience.kakao' }}
@@ -98,4 +98,40 @@ jobs:
         with:
           name: android-${{ matrix.version }}
           path: HINKredience-${{ matrix.version }}.apk
+          retention-days: 10
+  screens:
+    if: contains(github.event.head_commit.message, '[compare]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [nahled, puvodni]
+    env:
+      REVIEW_SCREENS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cp tool/review/compare.py "$RUNNER_TEMP/compare.py"
+      - uses: actions/checkout@v4
+        if: matrix.version == 'puvodni'
+        with:
+          persist-credentials: false
+          ref: 9d4f1a2b3b6f30e589595b53a2319ef608e2f827
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Vykreslit shodné situace pro kontrolu
+        run: |
+          python3 "$RUNNER_TEMP/compare.py"
+          flutter test -r expanded test/review_pages_test.dart test/review_chef_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: porovnani-${{ matrix.version }}
+          path: build/screenshots/
           retention-days: 10

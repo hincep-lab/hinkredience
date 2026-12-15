@@ -43,11 +43,14 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
       context: context,
       helpText: 'Spotřebovat do · $item',
       initialDate: DateTime.tryParse(_dates[item] ?? '') ?? today,
-      firstDate: DateTime(2000), lastDate: DateTime(2150),
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2150),
     );
     if (!mounted || picked == null || !_items.contains(item)) return;
     setState(() => _dates[item] = dayKey(picked));
-    await ref.read(sharedPreferencesProvider).setString(_dateKey(item), dayKey(picked));
+    await ref
+        .read(sharedPreferencesProvider)
+        .setString(_dateKey(item), dayKey(picked));
   }
 
   String _label(String item, String today) {
@@ -108,20 +111,31 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
     final now = DateTime.now();
     final today = dayKey(now);
     final soon = dayKey(DateTime(now.year, now.month, now.day + 2));
-    final valid = _items.where((s) => (_dates[s] ?? today).compareTo(today) >= 0).toList();
-    final urgent = valid.where((s) => (_dates[s] ?? '9999').compareTo(soon) <= 0);
+    final valid = _items
+        .where((s) => (_dates[s] ?? today).compareTo(today) >= 0)
+        .toList();
+    final urgent = valid.where(
+      (s) => (_dates[s] ?? '9999').compareTo(soon) <= 0,
+    );
     final all = ref.watch(recipesProvider).value ?? const <Recipe>[];
     final recipes = RecipeFilters(
-      times: {if (_limit case final limit?) limit},
+      times: {?_limit},
       occasions: {if (_children) 'Pro děti'},
     ).apply(all);
     final matches = matchPantry(recipes, valid, withStaples: _staples);
-    bool usesSoon(PantryMatch m) => urgent.any((s) => m.have.any((i) => pantryHas(s, i.name)));
+    bool usesSoon(PantryMatch m) =>
+        urgent.any((s) => m.have.any((i) => pantryHas(s, i.name)));
+    final priorityRecipes = {
+      for (final m in matches)
+        if (usesSoon(m)) m.recipe.id,
+    };
     final ordered = [
       for (final ready in [true, false])
         for (final priority in [true, false])
           for (final m in matches)
-            if (m.missing.isEmpty == ready && usesSoon(m) == priority) m,
+            if (m.missing.isEmpty == ready &&
+                priorityRecipes.contains(m.recipe.id) == priority)
+              m,
     ];
     final ready = matches.where((m) => m.missing.isEmpty).length;
 
@@ -174,7 +188,9 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                   avatar: Icon(
                     Icons.calendar_month_outlined,
                     size: 18,
-                    color: valid.contains(item) ? AppColors.copperGold : AppColors.danger,
+                    color: valid.contains(item)
+                        ? AppColors.copperGold
+                        : AppColors.danger,
                   ),
                   onDeleted: () {
                     setState(() {
@@ -187,39 +203,58 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
             ],
           ),
           if (_items.isNotEmpty) ...[
-            const Text('Klepnutím na surovinu nastavíš datum spotřeby. Položky po tomto datu vynechám.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            const Text(
+              'Klepnutím na surovinu nastavíš datum spotřeby. Položky po tomto datu vynechám.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            ),
             if (_dates.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
                   onPressed: () => showModalBottomSheet<void>(
                     context: context,
-                    builder: (context) => SafeArea(child: ListView(shrinkWrap: true, children: [
-                      for (final item in _dates.keys)
-                        ListTile(
-                          title: Text(_label(item, today)),
-                          trailing: const Icon(Icons.event_busy_rounded),
-                          onTap: () {
-                            Navigator.of(context).pop();
-                            if (mounted) setState(() => _forgetDate(item));
-                          },
-                        ),
-                    ])),
+                    builder: (context) => SafeArea(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final item in _dates.keys)
+                            ListTile(
+                              title: Text(_label(item, today)),
+                              trailing: const Icon(Icons.event_busy_rounded),
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                if (mounted) setState(() => _forgetDate(item));
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
                   ),
                   child: const Text('Odebrat datum spotřeby'),
                 ),
               ),
             const SizedBox(height: 8),
-            Wrap(spacing: 7, children: [
-              for (final limit in [TimeFilter.upTo15, TimeFilter.upTo40, TimeFilter.upTo60])
-                ChoiceChip(
-                  label: Text(limit.label),selected: _limit == limit,
-                  onSelected: (yes) => setState(() => _limit = yes ? limit : null),
+            Wrap(
+              spacing: 7,
+              children: [
+                for (final limit in [
+                  TimeFilter.upTo15,
+                  TimeFilter.upTo40,
+                  TimeFilter.upTo60,
+                ])
+                  ChoiceChip(
+                    label: Text(limit.label),
+                    selected: _limit == limit,
+                    onSelected: (yes) =>
+                        setState(() => _limit = yes ? limit : null),
+                  ),
+                FilterChip(
+                  label: const Text('Pro děti'),
+                  selected: _children,
+                  onSelected: (yes) => setState(() => _children = yes),
                 ),
-              FilterChip(label: const Text('Pro děti'), selected: _children,
-                onSelected: (yes) => setState(() => _children = yes)),
-            ]),
+              ],
+            ),
           ],
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -273,10 +308,17 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
-                            Text(timeLabelOf(m.recipe),
-                              style: const TextStyle(color: AppColors.textSecondary)),
-                            if (usesSoon(m))
-                              const Text('Spotřebuj brzy', style: TextStyle(color: AppColors.copperGold)),
+                            Text(
+                              timeLabelOf(m.recipe),
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                            if (priorityRecipes.contains(m.recipe.id))
+                              const Text(
+                                'Spotřebuj brzy',
+                                style: TextStyle(color: AppColors.copperGold),
+                              ),
                             Text(
                               m.missing.isEmpty
                                   ? 'Máte všechno (${m.total} surovin)'
@@ -289,19 +331,28 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
                           ],
                         ),
                       ),
-                      Column(mainAxisSize: MainAxisSize.min, children: [
-                        Text('${m.have.length}/${m.total}',
-                          style: const TextStyle(color: AppColors.copperGold)),
-                        if (m.missing.isNotEmpty)
-                          IconButton(
-                            tooltip: 'Nakoupit chybějící suroviny',
-                            onPressed: () => showAddRecipeToShopping(
-                              context, recipe: m.recipe,
-                              atHomeIds: {for (final i in m.have) i.id},
-                            ),
-                            icon: const Icon(Icons.add_shopping_cart_rounded, color: AppColors.copperGold),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            '${m.have.length}/${m.total}',
+                            style: const TextStyle(color: AppColors.copperGold),
                           ),
-                      ]),
+                          if (m.missing.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Nakoupit chybějící suroviny',
+                              onPressed: () => showAddRecipeToShopping(
+                                context,
+                                recipe: m.recipe,
+                                atHomeIds: {for (final i in m.have) i.id},
+                              ),
+                              icon: const Icon(
+                                Icons.add_shopping_cart_rounded,
+                                color: AppColors.copperGold,
+                              ),
+                            ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
