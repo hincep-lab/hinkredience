@@ -27,16 +27,46 @@ class HinkulinSettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          if(s.visible) Padding(padding:const EdgeInsets.only(bottom:14),
-            child:Row(children:[
-              HinkulinPlayer(key:ValueKey(s.portrait),clip:'greeting',size:90,animate:s.moves,portrait:s.portrait),
-              const SizedBox(width:16),
-              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-                Text(s.portrait?'3D portrét':'Kreslený Hinkulín',style:const TextStyle(fontFamily:'NotoSerifHome',fontSize:21,fontWeight:FontWeight.w700)),
-                const SizedBox(height:5),
-                Text(s.portrait?'Pózy při vaření a krátké reakce.':'Původní animace a všechny vtípky.',style:const TextStyle(color:AppColors.textSecondary)),
-              ])),
-            ])),
+          if (s.visible)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Row(
+                children: [
+                  HinkulinPlayer(
+                    key: ValueKey(s.portrait),
+                    clip: 'greeting',
+                    size: 90,
+                    animate: s.moves,
+                    portrait: s.portrait,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.portrait ? '3D portrét' : 'Kreslený Hinkulín',
+                          style: const TextStyle(
+                            fontFamily: 'NotoSerifHome',
+                            fontSize: 21,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          s.portrait
+                              ? 'Pózy při vaření a krátké reakce.'
+                              : 'Původní animace a všechny vtípky.',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           HkCard(
             padding: const EdgeInsets.all(12),
             child: Column(
@@ -193,10 +223,14 @@ class _HinkulinGalleryState extends ConsumerState<HinkulinGallery> {
             take: _take,
             size: 200,
             animate: s.moves,
-            portrait:s.portrait,
+            portrait: s.portrait,
             onFinish: () {},
           ),
-          if(s.portrait) const Text('Ukázka pózy ve 3D',style:TextStyle(color:AppColors.copperGold)),
+          if (s.portrait)
+            const Text(
+              'Ukázka pózy ve 3D',
+              style: TextStyle(color: AppColors.copperGold),
+            ),
           Text(
             clip.name,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),

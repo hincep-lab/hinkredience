@@ -81,19 +81,43 @@ class DiaryScreen extends ConsumerWidget {
           recipe == null ? 'Kuchařský deník' : 'Historie: ${recipe.title}',
         ),
       ),
-      bottomNavigationBar: KitchenAction(icon:Icons.edit_note_rounded,label:'Zapsat vaření',onTap:() => _addManual(context, ref)),
+      bottomNavigationBar: KitchenAction(
+        icon: Icons.edit_note_rounded,
+        label: 'Zapsat vaření',
+        onTap: () => _addManual(context, ref),
+      ),
       body: async.isLoading && entries.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : entries.isEmpty
-          ? ListView(padding:const EdgeInsets.all(16),children:[
-              ClipRRect(borderRadius:BorderRadius.circular(20),child:Image.asset('assets/images/market.webp',height:148,fit:BoxFit.cover)),
-              const SizedBox(height:24),
-              const Text('Deník je zatím prázdný',textAlign:TextAlign.center,
-                style:TextStyle(fontFamily:'NotoSerifHome',fontSize:22,fontWeight:FontWeight.w700)),
-              const SizedBox(height:10),
-              const Text('Po vaření v režimu Vaříme spolu tu najdeš skutečný čas, teploty, fotky a hodnocení. Vlastní zápis přidáš tlačítkem dole.',
-                textAlign:TextAlign.center,style:TextStyle(color:AppColors.textSecondary,height:1.5)),
-            ])
+          ? ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    'assets/images/market.webp',
+                    height: 148,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  'Deník je zatím prázdný',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: 'NotoSerifHome',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Po vaření v režimu Vaříme spolu tu najdeš skutečný čas, teploty, fotky a hodnocení. Vlastní zápis přidáš tlačítkem dole.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textSecondary, height: 1.5),
+                ),
+              ],
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [

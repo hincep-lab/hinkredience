@@ -263,9 +263,7 @@ class PhotoPlaceholder extends StatelessWidget {
 
 /// Ilustrace je součástí vzhledu, nikoli fotogalerií nebo synchronizace.
 /// U upraveného složení už nemusí odpovídat. Pak zůstává značka s iniciálami.
-final _illustratedDishes = {
-  for (final dish in allSaleDishes) dish.title: dish,
-};
+final _illustratedDishes = {for (final dish in allSaleDishes) dish.title: dish};
 
 String? dishIllustration(Recipe recipe) {
   if (recipe.photos.isNotEmpty) return null;
@@ -526,9 +524,14 @@ class SectionTitle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontFamily:'NotoSerifHome',fontWeight:FontWeight.w700,fontSize:18,
-              )),
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontFamily: 'NotoSerifHome',
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
+            ),
           ),
           ?trailing,
         ],
@@ -641,19 +644,29 @@ class StatusMark extends StatelessWidget {
   }
 }
 
-
 /// Vyhrazené místo pro hlavní akci pod seznamem i nad lištou systému.
 class KitchenAction extends StatelessWidget {
-  const KitchenAction({super.key,required this.icon,required this.label,required this.onTap});
+  const KitchenAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
   final IconData icon;
   final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    top:false,child:Padding(padding:const EdgeInsets.fromLTRB(16,8,16,10),
-      child:FilledButton.icon(onPressed:onTap,icon:Icon(icon),label:Text(label),
-        style:FilledButton.styleFrom(minimumSize:const Size.fromHeight(52))),
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      child: FilledButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon),
+        label: Text(label),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      ),
     ),
   );
 }

@@ -13,7 +13,6 @@ const homeEditorialSerif = 'NotoSerifHome';
 const _cream = AppColors.text;
 const _copper = AppColors.copper;
 
-
 /// Výběr se opírá o živý seznam a identitu receptu. Při změně pořadí
 /// po přidání srdíčka tak zůstane tlačítko vždy u zobrazeného jídla.
 class HomeDishDeck extends StatefulWidget {
@@ -141,14 +140,24 @@ class HomeDishCard extends StatelessWidget {
             Positioned.fill(
               child: ExcludeSemantics(
                 child: recipe.photos.isNotEmpty || illustrated
-                    ? RecipeCover(recipe:recipe)
+                    ? RecipeCover(recipe: recipe)
                     : const DecoratedBox(
-                      decoration: BoxDecoration(gradient:RadialGradient(
-                        center:Alignment(.6,-.5),radius:1.35,
-                        colors:[Color(0xFF744225),Color(0xFF24180F)])),
-                      child: Align(alignment:Alignment(.82,-.26),
-                        child: Icon(Icons.menu_book_rounded,size:86,color:Color(0x4FFFD391))),
-                    ),
+                        decoration: BoxDecoration(
+                          gradient: RadialGradient(
+                            center: Alignment(.6, -.5),
+                            radius: 1.35,
+                            colors: [Color(0xFF744225), Color(0xFF24180F)],
+                          ),
+                        ),
+                        child: Align(
+                          alignment: Alignment(.82, -.26),
+                          child: Icon(
+                            Icons.menu_book_rounded,
+                            size: 86,
+                            color: Color(0x4FFFD391),
+                          ),
+                        ),
+                      ),
               ),
             ),
             const Positioned.fill(
@@ -201,7 +210,9 @@ class HomeDishCard extends StatelessWidget {
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      illustrated ? '$caption  ·  Ilustrace AI' : caption,
+                                      illustrated
+                                          ? '$caption  ·  Ilustrace AI'
+                                          : caption,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
@@ -647,7 +658,7 @@ class HomeLastCooked extends StatelessWidget {
                   child: SizedBox(
                     width: 76,
                     height: 53,
-                    child: RecipeArtwork(recipe:recipe),
+                    child: RecipeArtwork(recipe: recipe),
                   ),
                 ),
                 const SizedBox(width: 11),

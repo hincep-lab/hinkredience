@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'package:hinkredience/features/home/home_editorial.dart' show HomeDishCard;
+import 'package:hinkredience/features/hinkulin/hinkulin_clips.dart' show hinkulinClips;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hinkredience/app/router.dart';
 import 'package:hinkredience/core/app_colors.dart';
@@ -369,7 +372,7 @@ void main() {
         .toList();
     final known = dishes.where((r) => dishIllustration(r) != null).toList();
     expect(known, hasLength(allSaleDishes.length));
-    expect(known.map(dishIllustration).toSet(),hasLength(57));
+    expect(known.map(dishIllustration).toSet(), hasLength(57));
     for (final r in known) {
       expect(
         dishIllustration(r.copyWith(photos: const [RecipePhoto(id: 'own')])),
@@ -500,5 +503,34 @@ void main() {
     await tester.pumpWidget(sample(true));
     await tester.pumpWidget(sample(true));
     expect(count, 1);
+  });
+
+  test('Každá reakce zachová zvolenou podobu Hinkulína', () {
+    for (final clip in hinkulinClips) {
+      expect(chefAsset(clip, portrait: false), clip.asset);
+      final file = chefAsset(clip, portrait: true);
+      expect(file, startsWith('assets/images/'));
+      expect(File(file).existsSync(), isTrue, reason: clip.id);
+      if (clip.id != 'idle') {
+        expect(file, isNot(endsWith('portrait-idle.webp')), reason:clip.id);
+      }
+    }
+  });
+
+  test('Všechna jídla mají platný vlastní WebP včetně bramborového guláše', () {
+    var id = 0;
+    for (final dish in allSaleDishes) {
+      final r = dishToRecipe(dish,newId:()=>'${id++}',now:DateTime(2026));
+      final file = dishIllustration(r)!;
+      expect(file, 'assets/images/dish-${dish.id}.webp');
+      expect(String.fromCharCodes(File(file).readAsBytesSync().sublist(8,12)), 'WEBP');
+    }
+  });
+
+  testWidgets('Domácí recept bez fotky nepoužije obrázek celé kategorie', (tester) async {
+    await pumpApp(tester,location:Routes.home,recipes:[sampleRecipe()]);
+    final card = find.byType(HomeDishCard);
+    expect(card, findsOneWidget);
+    expect(find.descendant(of:card,matching:find.byType(Image)),findsNothing);
   });
 }
