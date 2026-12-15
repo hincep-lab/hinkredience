@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="cs">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#120D09">
+<link rel="icon" href="favicon.png">
+<title>HINKredience° • Náhled 5</title>
+<style>
+@font-face{font-family:Home;src:url(assets/assets/fonts/NotoSerifHome-Bold.ttf)}
+@font-face{font-family:Hand;src:url(assets/assets/fonts/Caveat-Bold.ttf)}
+*{box-sizing:border-box}
+body{margin:0;display:grid;place-items:center;min-height:100vh;min-height:100dvh;background:#120d09;color:#fff1df;font:16px/1.5 system-ui,sans-serif}
+main{width:100%;height:100vh;height:100dvh;display:grid;grid-template-columns:100%}
+iframe{border:0;width:100%;height:100%;background:#120d09;display:block}
+aside{display:none}
+@media(min-width:950px){
+ body{background:radial-gradient(ellipse at 68% 30%,#50301d,transparent 58%),#120d09}
+ main{max-width:1180px;grid-template-columns:minmax(0,680px) minmax(320px,1fr);padding:clamp(12px,2.4vw,36px);gap:clamp(26px,4vw,64px);grid-template-rows:100%}
+ iframe{border-radius:24px;box-shadow:0 0 0 1px #61432e,0 16px 65px #09040066}
+ aside{display:flex;flex-direction:column;justify-content:safe center;overflow:auto;padding:18px 4px;scrollbar-width:thin}
+ header{display:flex;align-items:center;gap:12px;font:21px Home,Georgia,serif}
+ header span{font:600 11px system-ui;letter-spacing:1.6px;color:#ffb566;border:1px solid #98663b;border-radius:20px;padding:5px 10px}
+ .photo{width:100%;height:clamp(90px,22vh,240px);object-fit:cover;border-radius:20px;margin-top:26px;flex-shrink:0}
+ h1{font:clamp(34px,3vw,48px)/1.1 Hand,cursive;margin:23px 0 14px}
+ textarea{resize:none;flex:none;width:100%;height:clamp(130px,24vh,280px);border:1px solid #6f4a31;border-radius:16px;padding:15px 19px;font:17px/32px system-ui;background:repeating-linear-gradient(transparent 0 31px,#5f4028 31px 32px) 0 15px content-box,#261b13;color:#ffefdb;caret-color:#ffb566}
+ textarea:focus{outline:2px solid #ffb566}
+ textarea::placeholder{color:#c6af96}
+ footer{color:#d9c1a6;font-size:14px;margin-top:12px}
+ output{display:block;color:#ffbd75;margin-bottom:4px}
+}
+@media(max-height:610px){.photo{display:none}}
+</style>
+<main>
+ <iframe title="Kuchařka HINKredience" src="kucharka.html" allow="fullscreen; screen-wake-lock"></iframe>
+ <aside>
+  <header>HINKredience° <span>NÁHLED 5</span></header>
+  <img class="photo" src="assets/assets/images/dish-kure-paprika.webp" alt="Kuře na paprice">
+  <h1><label for="notes">Na co nezapomenout?</label></h1>
+  <textarea id="notes" placeholder="Třeba vytáhnout máslo z lednice…" maxlength="4000"></textarea>
+  <footer><output id="saved" aria-live="polite">Zápisník pro dnešní vaření</output>Poznámky i zkušební recepty zůstávají v tomto prohlížeči. Rodinné sdílení je v náhledu vypnuté.</footer>
+ </aside>
+</main>
+<script>
+const notes=document.querySelector('#notes'), saved=document.querySelector('#saved'), key='hink-preview-5-notes';
+const warn=()=>saved.textContent='Prohlížeč nepovolil uložení poznámky.';
+try{notes.value=localStorage.getItem(key)||''}catch{warn()}
+notes.addEventListener('input',()=>{
+ try{localStorage.setItem(key,notes.value);saved.textContent='Uloženo v tomto prohlížeči'}catch{warn()}
+});
+</script>
+</html>

@@ -255,6 +255,8 @@ jobs:
           if grep -q 'web-resources-cdn' "$RUNNER_TEMP/flags"; then flags+=(--no-web-resources-cdn); fi
           flutter build web --release "${flags[@]}"
           test -s build/web/sqlite3.wasm
+          mv build/web/index.html build/web/kucharka.html
+          cp tool/review/desktop.html build/web/index.html
           du -sh build/web
       - uses: actions/upload-artifact@v4
         with:
