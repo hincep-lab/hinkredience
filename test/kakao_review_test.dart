@@ -385,9 +385,10 @@ void main() {
         dishIllustration(
           r.copyWith(ingredients: r.ingredients.reversed.toList()),
         ),
-        isNull,
+        dishIllustration(r),
       );
-      expect(dishIllustration(r.copyWith(title: '${r.title} 2.0')), isNull);
+      final edited=Recipe.fromJson(r.copyWith(title:'Jiný název',ingredients:const []).toJson());
+      expect(dishIllustration(edited),dishIllustration(r));
       expect(r.photos, isEmpty);
     }
     expect(dishIllustration(sampleRecipe(title: 'Hovězí guláš')), isNull);
@@ -533,15 +534,16 @@ void main() {
     }
   });
 
-  testWidgets('Domácí recept bez fotky nepoužije obrázek celé kategorie', (
+  testWidgets('Domácí recept bez fotky má označený obrázek kategorie', (
     tester,
   ) async {
     await pumpApp(tester, location: Routes.home, recipes: [sampleRecipe()]);
+    expect(find.textContaining("Ilustrační"),findsWidgets);
     final card = find.byType(HomeDishCard);
     expect(card, findsOneWidget);
     expect(
       find.descendant(of: card, matching: find.byType(Image)),
-      findsNothing,
+      findsOneWidget,
     );
   });
 }

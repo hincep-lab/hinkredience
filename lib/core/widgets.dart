@@ -6,6 +6,7 @@ import 'app_colors.dart';
 import 'app_theme.dart';
 import 'formatters.dart';
 import 'material.dart';
+import 'recipe_groups.dart' show groupOf;
 import 'sale_dishes.dart' show allSaleDishes;
 
 /// Nápis HINKredience° – „HINK“ stříbrně, „redience°“ měděně.
@@ -172,9 +173,11 @@ class RecipePhotoView extends ConsumerWidget {
     required this.photo,
     this.fit = BoxFit.cover,
     this.thumbnail = false,
+    this.fallback = const PhotoPlaceholder(),
   });
 
   final RecipePhoto photo;
+  final Widget fallback;
   final BoxFit fit;
 
   /// Malý náhled (seznamy, karty). Načte se rychleji a šetří paměť.
@@ -192,8 +195,8 @@ class RecipePhotoView extends ConsumerWidget {
         fit: fit,
         // Velkou fotku v seznamu dekódujeme zmenšenou – rychlejší posouvání.
         cacheWidth: thumbnail ? 600 : null,
-        gaplessPlayback: true,
-        errorBuilder: (context, error, stack) => const PhotoPlaceholder(),
+        gaplessPlayback: false,
+        errorBuilder: (context, error, stack) => fallback,
       );
     }
     // Fotka zatím není v telefonu (stáhne se při synchronizaci) – načteme
@@ -201,22 +204,22 @@ class RecipePhotoView extends ConsumerWidget {
     final remotePath = thumbnail
         ? (photo.thumbPath ?? photo.remotePath)
         : photo.remotePath;
-    if (remotePath == null) return const PhotoPlaceholder();
+    if (remotePath == null) return fallback;
     final url = ref.watch(signedPhotoUrlProvider(remotePath));
     return url.when(
       data: (value) => value == null
-          ? const PhotoPlaceholder()
+          ? fallback
           : Image.network(
               value,
               fit: fit,
               cacheWidth: thumbnail ? 600 : null,
-              gaplessPlayback: true,
-              errorBuilder: (context, error, stack) => const PhotoPlaceholder(),
+              gaplessPlayback: false,
+              errorBuilder: (context, error, stack) => fallback,
               loadingBuilder: (context, child, progress) => progress == null
                   ? child
                   : const PhotoPlaceholder(loading: true),
             ),
-      error: (error, stack) => const PhotoPlaceholder(),
+      error: (error, stack) => fallback,
       loading: () => const PhotoPlaceholder(loading: true),
     );
   }
@@ -261,54 +264,56 @@ class PhotoPlaceholder extends StatelessWidget {
   }
 }
 
-/// Ilustrace je součástí vzhledu, nikoli fotogalerií nebo synchronizace.
-/// U upraveného složení už nemusí odpovídat. Pak zůstává značka s iniciálami.
-final _illustratedDishes = {for (final dish in allSaleDishes) dish.title: dish};
+final _dishIds = {for (final dish in allSaleDishes) dish.id};
 
-String? dishIllustration(Recipe recipe) {
-  if (recipe.photos.isNotEmpty) return null;
-  final dish = _illustratedDishes[recipe.title];
-  if (dish == null || dish.ingredients.length != recipe.ingredients.length) {
-    return null;
-  }
-  for (final (i, ingredient) in dish.ingredients.indexed) {
-    if (ingredient.name != recipe.ingredients[i].name) return null;
-  }
-  return 'assets/images/dish-${dish.id}.webp';
+String? dishIllustration(Recipe recipe) =>
+    recipe.photos.isEmpty && _dishIds.contains(recipe.dishId)
+        ? 'assets/images/dish-${recipe.dishId}.webp'
+        : null;
+
+String? categoryIllustration(Recipe recipe) {
+  final group = groupOf(recipe);
+  if (group.id == 'bezmasa' && recipe.category.trim().isEmpty &&
+      recipe.ingredients.isEmpty) return null;
+  return group.asset;
 }
 
-/// Titulní fotografie receptu (první v pořadí) nebo zástupná plocha.
+/// Funkce recipe-covers ukládá hotovou obálku mezi běžné fotografie.
+/// Novou obálku odsud nikdy negenerujeme. Dodržujeme ruční volbu titulní
+/// fotky a při nedostupnosti souboru zkusíme ostatní, pak místní podklady.
 class RecipeCover extends StatelessWidget {
-  const RecipeCover({super.key, required this.recipe});
-
+  const RecipeCover({super.key, required this.recipe, this.label = true});
   final Recipe recipe;
+  final bool label;
 
   @override
   Widget build(BuildContext context) {
-    if (recipe.photos.isEmpty) {
-      final image = dishIllustration(recipe);
-      if (image == null) return const PhotoPlaceholder();
-      return Image.asset(
-        image,
-        fit: BoxFit.cover,
-        semanticLabel: 'Ilustrační obrázek',
-        frameBuilder: (context, child, frame, sync) {
-          if (sync) return child;
-          if (frame == null) return const PhotoPlaceholder();
-          if (MediaQuery.disableAnimationsOf(context)) return child;
-          return TweenAnimationBuilder<double>(
-            tween: Tween<double>(begin: 0, end: 1),
-            duration: const Duration(milliseconds: 160),
-            child: child,
-            builder: (context, opacity, photo) =>
-                Opacity(opacity: opacity, child: photo),
-          );
-        },
-        errorBuilder: (context, error, stack) => const PhotoPlaceholder(),
-      );
+    const book = PhotoPlaceholder(icon: Icons.menu_book_rounded);
+    final category = categoryIllustration(recipe);
+    final dish = _dishIds.contains(recipe.dishId)
+        ? 'assets/images/dish-${recipe.dishId}.webp'
+        : null;
+    Widget artwork(String file,String caption,Widget fallback) {
+      final picture=Image.asset(file,fit:BoxFit.cover,semanticLabel:caption,
+        errorBuilder: (_, _, _) => fallback);
+      if (!label && recipe.photos.isEmpty) return picture;
+      return Stack(fit:StackFit.expand,children:[
+        picture,
+        Positioned(left:4,bottom:4,right:4,child:Align(alignment:Alignment.bottomLeft,
+          child:DecoratedBox(decoration:BoxDecoration(
+            color:const Color(0xE6120D09),borderRadius:BorderRadius.circular(9)),
+            child: Padding(padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),
+              child:FittedBox(fit:BoxFit.scaleDown,child:Text(caption,style:const TextStyle(
+                color:AppColors.text,fontSize:12,fontWeight:FontWeight.w600))))))),
+      ]);
     }
-    // První fotka je hlavní.
-    return RecipePhotoView(photo: recipe.photos.first, thumbnail: true);
+    Widget result = book;
+    if(category!=null) result=artwork(category,'Ilustrační',result);
+    if(dish!=null) result=artwork(dish,'Ilustrace AI',result);
+    for(final photo in recipe.photos.reversed){
+      result=RecipePhotoView(photo:photo,thumbnail:true,fallback:result);
+    }
+    return result;
   }
 }
 

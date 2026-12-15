@@ -272,6 +272,7 @@ class Recipe {
     this.isFavorite = false,
     this.photos = const [],
     this.sourceUrl,
+    this.dishId,
     this.currentVersion = 1,
     this.lastCookedAt,
     this.deletedAt,
@@ -328,6 +329,9 @@ class Recipe {
   final bool isFavorite;
   final List<RecipePhoto> photos;
   final String? sourceUrl;
+
+  /// Klíč ilustrace z katalogu. Nepřepisuje URL původního receptu.
+  final String? dishId;
   final int currentVersion;
   final DateTime? lastCookedAt;
   final DateTime createdAt;
@@ -388,6 +392,7 @@ class Recipe {
     bool? isFavorite,
     List<RecipePhoto>? photos,
     Object? sourceUrl = _keep,
+    String? dishId,
     int? currentVersion,
     Object? lastCookedAt = _keep,
     DateTime? createdAt,
@@ -422,6 +427,7 @@ class Recipe {
     rating: identical(rating, _keep) ? this.rating : rating as double?,
     isFavorite: isFavorite ?? this.isFavorite,
     photos: photos ?? this.photos,
+    dishId: dishId ?? this.dishId,
     sourceUrl: identical(sourceUrl, _keep)
         ? this.sourceUrl
         : sourceUrl as String?,
@@ -463,6 +469,7 @@ class Recipe {
     'is_favorite': isFavorite,
     'photos': [for (final photo in photos) photo.toJson()],
     'source_url': sourceUrl,
+    'dish_id': ?dishId,
     'current_version': currentVersion,
     'last_cooked_at': lastCookedAt?.toUtc().toIso8601String(),
     'created_at': createdAt.toUtc().toIso8601String(),
@@ -498,6 +505,7 @@ class Recipe {
       for (final photo in (json['photos'] as List?) ?? const [])
         RecipePhoto.fromJson(Map<String, dynamic>.from(photo as Map)),
     ],
+    dishId: json['dish_id'] as String?,
     sourceUrl: json['source_url'] as String?,
     currentVersion: (json['current_version'] as num?)?.toInt() ?? 1,
     lastCookedAt: _date(json['last_cooked_at']),

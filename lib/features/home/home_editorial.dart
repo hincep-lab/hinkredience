@@ -139,25 +139,7 @@ class HomeDishCard extends StatelessWidget {
           children: [
             Positioned.fill(
               child: ExcludeSemantics(
-                child: recipe.photos.isNotEmpty || illustrated
-                    ? RecipeCover(recipe: recipe)
-                    : const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: RadialGradient(
-                            center: Alignment(.6, -.5),
-                            radius: 1.35,
-                            colors: [Color(0xFF744225), Color(0xFF24180F)],
-                          ),
-                        ),
-                        child: Align(
-                          alignment: Alignment(.82, -.26),
-                          child: Icon(
-                            Icons.menu_book_rounded,
-                            size: 86,
-                            color: Color(0x4FFFD391),
-                          ),
-                        ),
-                      ),
+                child: RecipeCover(recipe:recipe,label:false),
               ),
             ),
             const Positioned.fill(
@@ -212,7 +194,8 @@ class HomeDishCard extends StatelessWidget {
                                     child: Text(
                                       illustrated
                                           ? '$caption  ·  Ilustrace AI'
-                                          : caption,
+                                          : recipe.photos.isEmpty && categoryIllustration(recipe)!=null
+                                              ? '$caption  ·  Ilustrační' : caption,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,

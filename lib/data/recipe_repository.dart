@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/sale_dishes.dart' show allSaleDishes;
 import 'app_database.dart';
 import 'recipe.dart';
 
@@ -585,6 +586,7 @@ class RecipeRepository {
     // Cesty k fotkám v telefonu server nezná – zachováme je.
     final localPaths = {for (final p in local.photos) p.id: p.localPath};
     var merged = remote.copyWith(
+      dishId: remote.dishId ?? local.dishId,
       photos: [
         for (final p in remote.photos) p.copyWith(localPath: localPaths[p.id]),
       ],
@@ -808,9 +810,18 @@ class RecipeRepository {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Recipe _fromRow(Map<String, Object?> row) => Recipe.fromJson(
-    Map<String, dynamic>.from(jsonDecode(row['data'] as String) as Map),
-  );
+  Recipe _fromRow(Map<String, Object?> row) {
+    final recipe = Recipe.fromJson(
+      Map<String, dynamic>.from(jsonDecode(row['data'] as String) as Map),
+    );
+    // Pouze pro starší importy z vlastního katalogu bez ID. Při dalším
+    // uložení zůstane klíč v místním JSON i po změně názvu nebo surovin.
+    if (recipe.dishId == null && recipe.notes == 'Navrženo z akcí v Sušici.') {
+      final match = allSaleDishes.where((d) => d.title == recipe.title).firstOrNull;
+      if (match != null) return recipe.copyWith(dishId: match.id);
+    }
+    return recipe;
+  }
 
   RecipeVersion _versionFromRow(Map<String, Object?> row) => RecipeVersion(
     id: row['id'] as String,

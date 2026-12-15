@@ -29,7 +29,6 @@ for component in ("MainActivity", "UpdateFileProvider"):
     change("android/app/src/main/AndroidManifest.xml", f'android:name=".{component}"',
            f'android:name="cz.hink.hinkredience.{component}"')
 change("lib/main.dart", "final config = AppConfig.load(prefs);",
-       "if (!prefs.containsKey('greeting_name')) await prefs.setString('greeting_name', 'Pájo');\n"
        "const config = AppConfig(supabaseUrl: '', supabaseAnonKey: '', fromBuild: true);")
 change("lib/features/more/connection_screen.dart",
        "'Připojení je pevně nastavené při sestavení aplikace '",

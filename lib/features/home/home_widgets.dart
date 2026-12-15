@@ -370,75 +370,13 @@ class GroupGrid extends StatelessWidget {
   }
 }
 
-/// Vlastní snímek, ilustrace stejného pokrmu nebo iniciály.
+/// Stejná obálka na kartě, v seznamu i v doporučeních.
 class RecipeArtwork extends StatelessWidget {
   const RecipeArtwork({super.key, required this.recipe});
   final Recipe recipe;
 
-  static const _inks = [
-    Color(0xFF77442A),
-    Color(0xFF575335),
-    Color(0xFF653944),
-    Color(0xFF415553),
-    Color(0xFF785334),
-    Color(0xFF564357),
-  ];
-
   @override
-  Widget build(BuildContext context) {
-    if (recipe.photos.isNotEmpty || dishIllustration(recipe) != null) {
-      return RecipeCover(recipe: recipe);
-    }
-    final words = recipe.title
-        .trim()
-        .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty);
-    final initials = words
-        .take(2)
-        .map((w) => w.characters.first.toUpperCase())
-        .join();
-    final tone = recipe.title.runes.fold<int>(
-      0,
-      (a, b) => (a * 31 + b) % _inks.length,
-    );
-    return Semantics(
-      label: 'Bez fotky',
-      excludeSemantics: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [_inks[tone], AppColors.backgroundSecondary],
-          ),
-        ),
-        child: Center(
-          child: FractionallySizedBox(
-            widthFactor: .72,
-            heightFactor: .72,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: const Color(0x70F4CA95)),
-              ),
-              child: Center(
-                child: FractionallySizedBox(
-                  widthFactor: .64,
-                  heightFactor: .64,
-                  child: FittedBox(
-                    child: Text(
-                      initials.isEmpty ? '°' : initials,
-                      style: AppText.script.copyWith(fontSize: 44),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => RecipeCover(recipe:recipe);
 }
 
 /// Řádek může růst podle délky názvu i zvoleného písma v telefonu.
