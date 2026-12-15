@@ -118,6 +118,27 @@ jobs:
           name: android-${{ matrix.version }}
           path: HINKredience-${{ matrix.version }}.apk
           retention-days: 10
+  # Testovací APK ke stažení přímým odkazem (zkušební vydání, ne ostré).
+  # Aktualizace v aplikaci čte apk.json z hinkredience-login, ne tato vydání.
+  publish:
+    if: contains(github.event.head_commit.message, '[apk]')
+    needs: phone
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-nahled
+      - name: Zkušební vydání s APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "nahled-5-${{ github.run_number }}" HINKredience-nahled.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --prerelease --latest=false \
+            --title "HINK • Náhled 5 (testovací, ${{ github.run_number }})" \
+            --notes "Testovací verze Náhled 5 z větve codex/hinkredience-kakao-346. Má vlastní identitu (cz.hink.hinkredience.kakao5), ostrou aplikaci nepřepíše a pracuje jen s daty v telefonu."
   screens:
     if: contains(github.event.head_commit.message, '[compare]')
     runs-on: ubuntu-latest
