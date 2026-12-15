@@ -152,6 +152,40 @@ test('nepřihlášený (anon) nedostane nic', async () => {
   }
 });
 
+test('nepřihlášený nesmí volat funkce pro přihlášené ani spouštěcí funkce', async () => {
+  const fn = [
+    'public.handle_new_user()',
+    'public.auto_share_recipe()',
+    'public.household_add_member(uuid, text)',
+    'public.push_subscribe(text, text, text, text)',
+    'public.ai_register_usage(text)',
+    'public.can_access_recipe(uuid)',
+  ];
+  for (const f of fn) {
+    const { rows } = await db.query(
+      `select has_function_privilege('anon', '${f}', 'execute') as ok`,
+    );
+    assert.equal(rows[0].ok, false, f);
+  }
+  const { rows } = await db.query(
+    `select has_function_privilege('authenticated', 'public.can_access_recipe(uuid)', 'execute') as ok,
+            has_function_privilege('anon', 'public.current_sale_offers()', 'execute') as offers`,
+  );
+  assert.equal(rows[0].ok, true);
+  assert.equal(rows[0].offers, true);
+});
+
+test('funkce mají pevnou search_path', async () => {
+  const { rows } = await db.query(`
+    select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and p.proname in ('touch_synced_at', 'try_uuid', 'protect_recipe_owner',
+                         'protect_shopping_list_owner', 'price_store_ok')
+       and not exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c
+                        where c like 'search_path=%')`);
+  assert.deepEqual(rows, []);
+});
+
 test('domácnost: zakladatel je vlastník a smí přidat člena', async () => {
   await as(PAVEL, `insert into households (id, name) values
     ('bbbbbbbb-0000-0000-0000-000000000001', 'Hinkovi')`);

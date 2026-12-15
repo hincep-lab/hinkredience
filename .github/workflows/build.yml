@@ -258,7 +258,8 @@ jobs:
           name: hinkredience-web
           path: build/web
       - name: Uložení sestavení do větve web-build
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        # Jen z main: ruční spuštění z testovací větve nesmí přepsat ostrý web.
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
         working-directory: build/web
         run: |
           git init -q -b web-build
