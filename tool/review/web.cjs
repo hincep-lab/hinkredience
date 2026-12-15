@@ -18,7 +18,7 @@ const fs=require('node:fs');
     await page.locator('flutter-view').first().waitFor({state:'attached',timeout:30000});
     await page.locator('#loading').waitFor({state:'detached',timeout:30000});
     await page.waitForTimeout(3000);
-    const rect=await page.locator('flutter-view').first.boundingBox();
+    const rect=await page.locator('flutter-view').first().boundingBox();
     console.log(w,'WebKit rect',rect);
     if(!rect || rect.y<top || rect.height+rect.y>h-bottom+1 || rect.width!=w)throw Error('Chybné rozměry');
     return page;
