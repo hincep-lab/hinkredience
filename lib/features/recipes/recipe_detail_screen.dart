@@ -578,7 +578,8 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     ? (dishIllustration(recipe) == null &&
                               categoryIllustration(recipe) == null
                           ? 80
-                          : 124)
+                          // Ilustrace v poměru 16 : 9, bez nadměrného ořezu.
+                          : constraints.maxWidth * 9 / 16)
                     : (constraints.maxWidth * 0.62).clamp(170.0, 286.0),
                 child: _PhotoHeader(
                   recipe: recipe,
@@ -719,7 +720,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     _TabStrip(selected: _tab, onSelected: _switchTab),
                     if (_tab == _Tab.recipe && shown.ingredients.isNotEmpty)
                       _RecipeProgress(
-                        label: 'Doma',
+                        label: 'Mám doma',
                         count: shown.ingredients
                             .where((i) => _checked.contains(i.id))
                             .length,
@@ -1462,7 +1463,7 @@ class _RecipeProgress extends StatelessWidget {
           const SizedBox(width: 12),
           Flexible(
             child: Text(
-              '$label $count z $total',
+              '$label $count/$total',
               style: TextStyle(
                 color: color,
                 fontSize: 13,

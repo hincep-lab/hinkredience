@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hinkredience/core/sale_dishes.dart' show allSaleDishes;
 import 'package:hinkredience/data/recipe.dart';
 import 'package:hinkredience/data/recipe_repository.dart';
 
@@ -370,4 +371,21 @@ void main() {
       expect(await repository.importFrom(local, ownerId: 'user-1'), 0);
     });
   });
+
+  test(
+    'Recept z jiného zařízení dostane ilustraci podle názvu jídla',
+    () async {
+      final dish = allSaleDishes.first;
+      // Server klíč ilustrace nezná, recept tedy přijde bez dishId.
+      await repository.applyRemote(
+        sampleRecipe(id: 'z-jineho-telefonu')
+            .copyWith(title: '  ${dish.title} '),
+      );
+      final loaded = await repository.getById('z-jineho-telefonu');
+      expect(loaded!.dishId, dish.id);
+
+      await repository.applyRemote(sampleRecipe(id: 'vlastni'));
+      expect((await repository.getById('vlastni'))!.dishId, isNull);
+    },
+  );
 }

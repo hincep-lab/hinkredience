@@ -810,17 +810,24 @@ class RecipeRepository {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  static String _titleKey(String title) =>
+      title.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+  static final _dishByTitle = {
+    for (final dish in allSaleDishes) _titleKey(dish.title): dish.id,
+  };
+
   Recipe _fromRow(Map<String, Object?> row) {
     final recipe = Recipe.fromJson(
       Map<String, dynamic>.from(jsonDecode(row['data'] as String) as Map),
     );
-    // Pouze pro starší importy z vlastního katalogu bez ID. Při dalším
-    // uložení zůstane klíč v místním JSON i po změně názvu nebo surovin.
-    if (recipe.dishId == null && recipe.notes == 'Navrženo z akcí v Sušici.') {
-      final match = allSaleDishes
-          .where((d) => d.title == recipe.title)
-          .firstOrNull;
-      if (match != null) return recipe.copyWith(dishId: match.id);
+    // Klíč ilustrace se na server neposílá (chybí pro něj sloupec), takže
+    // recept z jiného zařízení nebo po přeinstalaci přijde bez něj. Doplní
+    // se podle stejného názvu jídla z katalogu. Při dalším uložení zůstane
+    // v místním JSON i po změně názvu nebo surovin.
+    if (recipe.dishId == null) {
+      final match = _dishByTitle[_titleKey(recipe.title)];
+      if (match != null) return recipe.copyWith(dishId: match);
     }
     return recipe;
   }

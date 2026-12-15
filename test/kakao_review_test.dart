@@ -318,7 +318,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Přísada 1'));
     await tester.pumpAndSettle();
-    expect(find.text('Doma 1 z 30'), findsOneWidget);
+    expect(find.text('Mám doma 1/30'), findsOneWidget);
     await tester.drag(
       find.byType(CustomScrollView).first,
       const Offset(0, -920),
@@ -329,16 +329,16 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Postup').hitTestable(), findsOneWidget);
-    expect(find.text('Doma 1 z 30').hitTestable(), findsOneWidget);
+    expect(find.text('Mám doma 1/30').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Postup'));
     await tester.pumpAndSettle();
-    expect(find.text('Hotovo 0 z 2').hitTestable(), findsOneWidget);
+    expect(find.text('Hotovo 0/2').hitTestable(), findsOneWidget);
     await tester.tap(find.text(r.steps.first.instruction));
     await tester.pumpAndSettle();
-    expect(find.text('Hotovo 1 z 2'), findsOneWidget);
+    expect(find.text('Hotovo 1/2'), findsOneWidget);
     await tester.tap(find.text('Suroviny'));
     await tester.pumpAndSettle();
-    expect(find.text('Doma 1 z 30').hitTestable(), findsOneWidget);
+    expect(find.text('Mám doma 1/30').hitTestable(), findsOneWidget);
   });
 
   testWidgets('Rychlý košík vynechá suroviny označené doma', (tester) async {
@@ -352,7 +352,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Vepřová žebra'));
     await tester.pumpAndSettle();
-    expect(find.text('Doma 1 z 4'), findsOneWidget);
+    expect(find.text('Mám doma 1/4'), findsOneWidget);
     await tester.tap(find.byKey(const Key('quick-shopping')));
     await tester.pumpAndSettle();
     expect(find.text('Doma · 1 z 4'), findsOneWidget);
@@ -422,11 +422,11 @@ void main() {
     await tester.tap(find.text(r.steps.last.instruction));
     await tester.pump();
     expect(cue(), (2, 'celebrate'));
-    expect(find.text('Hotovo 2 z 2'), findsOneWidget);
+    expect(find.text('Hotovo 2/2'), findsOneWidget);
     await tester.tap(find.text(r.steps.last.instruction));
     await tester.pumpAndSettle();
     expect(cue(), isNull);
-    expect(find.text('Hotovo 1 z 2'), findsOneWidget);
+    expect(find.text('Hotovo 1/2'), findsOneWidget);
   });
 
   for (final mode in ['active', 'quiet', 'off']) {
@@ -442,7 +442,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Vepřová žebra'));
       await tester.pump();
-      expect(find.text('Doma 1 z 4'), findsOneWidget);
+      expect(find.text('Mám doma 1/4'), findsOneWidget);
       expect(
         find.byKey(const Key('hinkulin-recipe')),
         mode == 'off' ? findsNothing : findsOneWidget,
@@ -457,7 +457,7 @@ void main() {
       }
       await tester.tap(find.text('Vepřová žebra'));
       await tester.pumpAndSettle();
-      expect(find.text('Doma 0 z 4'), findsOneWidget);
+      expect(find.text('Mám doma 0/4'), findsOneWidget);
       expect(player, findsNothing);
     });
   }

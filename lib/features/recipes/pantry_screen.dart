@@ -6,6 +6,7 @@ import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/material.dart';
 import '../../core/pantry.dart';
+import '../../core/pantry_store.dart';
 import '../../core/recipe_groups.dart';
 import '../../data/kitchen_docs.dart' show dayKey;
 import '../../data/recipe.dart' show Recipe;
@@ -14,15 +15,30 @@ import '../../core/widgets.dart';
 
 /// „Co mám doma“: zadáte suroviny, které máte, a aplikace najde recepty,
 /// které z nich uvaříte (nejdřív ty, kterým nic nechybí).
-class PantryScreen extends ConsumerStatefulWidget {
+class PantryScreen extends ConsumerWidget {
   const PantryScreen({super.key});
 
   @override
-  ConsumerState<PantryScreen> createState() => _PantryScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Zásoby patří účtu. Po přepnutí účtu se načtou znovu od začátku.
+    final userId = ref.watch(sessionProvider.select((s) => s.userId));
+    return _PantryView(key: ValueKey(userId ?? 'local'), userId: userId);
+  }
 }
 
-class _PantryScreenState extends ConsumerState<PantryScreen> {
-  static const _key = 'pantry_items';
+class _PantryView extends ConsumerStatefulWidget {
+  const _PantryView({super.key, required this.userId});
+  final String? userId;
+
+  @override
+  ConsumerState<_PantryView> createState() => _PantryScreenState();
+}
+
+class _PantryScreenState extends ConsumerState<_PantryView> {
+  late final PantryStore _store = PantryStore(
+    ref.read(sharedPreferencesProvider),
+    widget.userId,
+  );
   final _input = TextEditingController();
   late List<String> _items;
   bool _staples = true;
@@ -30,11 +46,9 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
   TimeFilter? _limit;
   final _dates = <String, String>{};
 
-  String _dateKey(String item) => 'pantry.expiry.v1.${item.toLowerCase()}';
-
   void _forgetDate(String item) {
     _dates.remove(item);
-    ref.read(sharedPreferencesProvider).remove(_dateKey(item));
+    _store.removeDate(item);
   }
 
   Future<void> _expiry(String item) async {
@@ -48,9 +62,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
     );
     if (!mounted || picked == null || !_items.contains(item)) return;
     setState(() => _dates[item] = dayKey(picked));
-    await ref
-        .read(sharedPreferencesProvider)
-        .setString(_dateKey(item), dayKey(picked));
+    await _store.setDate(item, dayKey(picked));
   }
 
   String _label(String item, String today) {
@@ -66,11 +78,9 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
   void initState() {
     super.initState();
     try {
-      final prefs = ref.read(sharedPreferencesProvider);
-      _items = List.of(prefs.getStringList(_key) ?? const <String>[]);
-      for (final item in _items) {
-        final date = DateTime.tryParse(prefs.getString(_dateKey(item)) ?? '');
-        if (date != null) _dates[item] = dayKey(date);
+      _items = _store.loadItems();
+      for (final MapEntry(:key, :value) in _store.loadDates(_items).entries) {
+        _dates[key] = dayKey(DateTime.parse(value));
       }
     } catch (_) {
       _items = [];
@@ -85,7 +95,7 @@ class _PantryScreenState extends ConsumerState<PantryScreen> {
 
   void _save() {
     try {
-      ref.read(sharedPreferencesProvider).setStringList(_key, _items);
+      _store.saveItems(_items);
     } catch (_) {}
   }
 
