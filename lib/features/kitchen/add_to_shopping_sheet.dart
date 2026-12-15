@@ -327,14 +327,12 @@ class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
                         _save(drafts);
                       },
                 icon: const Icon(Icons.add_shopping_cart_rounded),
-                label: Text(
-                  switch (drafts.length) {
-                    0 => 'Vše máte doma',
-                    1 => 'Přidat 1 surovinu',
-                    2 || 3 || 4 => 'Přidat ${drafts.length} suroviny',
-                    _ => 'Přidat ${drafts.length} surovin',
-                  },
-                ),
+                label: Text(switch (drafts.length) {
+                  0 => 'Vše máte doma',
+                  1 => 'Přidat 1 surovinu',
+                  2 || 3 || 4 => 'Přidat ${drafts.length} suroviny',
+                  _ => 'Přidat ${drafts.length} surovin',
+                }),
               ),
             ),
           ),

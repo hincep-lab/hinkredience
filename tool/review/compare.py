@@ -63,8 +63,19 @@ s = s.replace("shoppingProvider.overrideWith((ref) => Stream.value(const [])),",
 s = s.replace("await tester.pumpAndSettle();", """for (var frame = 0; frame < 14; frame++) {
     await tester.pump(const Duration(milliseconds: 50));
   }""")
-s = s.replace("  out.writeAsBytesSync(bytes!);", """  out.writeAsBytesSync(bytes!);
-  await tester.pumpWidget(const SizedBox());""")
+s = s.replace('Future<void> _shot(', '''class _FormData extends Fake implements RecipeRepository {
+  int serial = 0;
+  @override
+  String newId() => 'draft-${serial++}';
+  @override
+  Future<Recipe?> getById(String id) async => _recipes().firstWhere((r) => r.id == id);
+  @override
+  Future<List<String>> customCategories() async => [];
+}
+Future<void> _shot(''')
+s = s.replace('(ref) => Completer<RecipeRepository>().future,',
+    '''(ref) => name == 'newrecipe' || name == 'editrecipe'
+        ? Future.value(_FormData()) : Completer<RecipeRepository>().future,''')
 s = s.rstrip().removesuffix('}')+"""
   for (final (label, route) in [
     ('pantry', Routes.pantry), ('shopping', Routes.shopping),
