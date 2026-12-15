@@ -15,7 +15,7 @@ const fs=require('node:fs');
     await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
     await page.goto(base);
     await page.addStyleTag({content:':root{--top:'+top+'px;--bottom:'+bottom+'px}'});
-    await page.locator('flutter-view').first.waitFor({state:'attached',timeout:30000});
+    await page.locator('flutter-view').first().waitFor({state:'attached',timeout:30000});
     await page.locator('#loading').waitFor({state:'detached',timeout:30000});
     await page.waitForTimeout(3000);
     const rect=await page.locator('flutter-view').first.boundingBox();
