@@ -151,8 +151,8 @@ void main() {
     for (final label in [
       'Domů',
       'Recepty',
-      'Nákupní seznam',
-      'Plánování',
+      'Nákup',
+      'Plán',
       'Oblíbené',
       'Štítky',
     ]) {
@@ -392,7 +392,7 @@ void main() {
       location: Routes.home,
       recipes: [recipe],
     );
-    expect(find.text('Plánování'), findsOneWidget);
+    expect(find.text('Plán'), findsOneWidget);
     for (final section in ['prep', 'time', 'occasion']) {
       expect(find.byKey(Key('filter-open-$section')), findsOneWidget);
     }
@@ -632,7 +632,7 @@ void main() {
     // AI je placená a ve výchozím stavu vypnutá (import funguje i bez ní).
     expect(find.text('Vypnuto'), findsNWidgets(2));
 
-    await tester.tap(find.text('Plánování'));
+    await tester.tap(find.text('Plán'));
     await tester.pumpAndSettle();
     expect(find.text('Snídaně'), findsWidgets);
     expect(find.byTooltip('Nakoupit na tento týden'), findsOneWidget);
@@ -1416,7 +1416,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Na co mám chuť'), findsOneWidget);
-    expect(find.text('Plánování'), findsOneWidget);
+    expect(find.text('Plán'), findsOneWidget);
   });
 
   testWidgets('Mám chuť má vlastní obrazovku v nabídce i na hlavní', (

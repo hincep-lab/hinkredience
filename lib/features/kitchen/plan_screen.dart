@@ -356,25 +356,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                         _mealRow(day, meal, [
                           for (final e in entries)
                             if (e.day == key && e.mealType == meal) e,
-                        ], recipes),
-                      for (final e in entries.where((e) => e.day == key))
-                        if (servingTime(e, times) case final at?)
-                          if (recipes.firstWhereOrNull(
-                                (r) => r.id == e.recipeId,
-                              )
-                              case final r?)
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: const Icon(
-                                Icons.schedule_rounded,
-                                color: AppColors.copperGold,
-                              ),
-                              title: Text('${clockText(at)} · ${r.title}'),
-                              subtitle: Text(
-                                startCaption(at, r.effectiveTotalMinutes),
-                              ),
-                              onTap: () => _mealOptions(e, r),
-                            ),
+                        ], recipes, times),
                     ],
                   ),
                 ),
@@ -390,6 +372,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     String meal,
     List<MealPlanEntry> planned,
     List<Recipe> recipes,
+    Map<String, int> times,
   ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -413,28 +396,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final entry in planned)
-                ActionChip(
-                  label: Text(
-                    entry.recipeId == null
-                        ? entry.title
-                        : (recipes
-                                  .firstWhereOrNull(
-                                    (r) => r.id == entry.recipeId,
-                                  )
-                                  ?.title ??
-                              entry.title),
-                  ),
-                  avatar: Icon(
-                    entry.recipeId == null
-                        ? Icons.edit_note_rounded
-                        : Icons.menu_book_rounded,
-                    size: 18,
-                  ),
-                  onPressed: () => _mealOptions(
-                    entry,
-                    recipes.firstWhereOrNull((r) => r.id == entry.recipeId),
-                  ),
-                ),
+                _plannedMeal(entry, recipes.firstWhereOrNull((r) => r.id == entry.recipeId), servingTime(entry,times)),
               IconButton(
                 tooltip:
                     'Přidat: ${MealType.label(meal)} ${day.day}. ${day.month}.',
@@ -445,6 +407,44 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _plannedMeal(MealPlanEntry entry, Recipe? recipe, DateTime? at) {
+    final timed = at != null && recipe != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Material(
+        color: AppColors.backgroundSecondary,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _mealOptions(entry, recipe),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(recipe?.title ?? entry.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                if (recipe != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(recipe.copyWith(servings: entry.servings ?? recipe.servings).yieldText,
+                      style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  ),
+                if (timed) ...[
+                  const SizedBox(height: 8),
+                  Text(startCaption(at, recipe.effectiveTotalMinutes),
+                    style: const TextStyle(color: AppColors.copperGold,fontWeight: FontWeight.w700)),
+                  Text('Podávej v ${clockText(at)}',style: const TextStyle(fontSize: 13)),
+                ],
+                if (entry.note.trim().isNotEmpty)
+                  Padding(padding: const EdgeInsets.only(top: 6), child: Text(entry.note)),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

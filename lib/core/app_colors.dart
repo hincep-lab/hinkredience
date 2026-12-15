@@ -19,13 +19,13 @@ abstract final class AppColors {
   static const cardRaised = Color(0xFF35271C);
 
   /// Hlavní akcent – oranžová (tlačítka, vybrané filtry, aktivní záložky).
-  static const copper = Color(0xFFFF991D);
+  static const copper = Color(0xFFF4A34F);
 
   /// Světlejší oranžová pro text a ikony na tmavém pozadí.
-  static const copperGold = Color(0xFFFFAD46);
+  static const copperGold = Color(0xFFFFBB6C);
 
   /// Tmavá oranžová pro stín a přechody.
-  static const copperDeep = Color(0xFFEB7811);
+  static const copperDeep = Color(0xFFDA792E);
 
   /// Text a ikony na oranžové ploše.
   static const onAccent = Color(0xFF241307);
@@ -54,7 +54,7 @@ abstract final class AppColors {
   static const copperGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [Color(0xFFFFAC37), copperDeep],
+    colors: [Color(0xFFFFB462), copperDeep],
   );
 
   static const cardGradient = LinearGradient(

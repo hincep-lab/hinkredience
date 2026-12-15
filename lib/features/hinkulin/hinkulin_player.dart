@@ -33,7 +33,7 @@ class HinkulinPlayer extends StatefulWidget {
   final int take;
   final bool animate;
 
-  /// Velký portrét patří pouze do záhlaví. Ostatní scény a galerie
+  /// Portrét pro běžné reakce. Speciální pohyby a galerie
   /// nadále používají celý původní katalog animací.
   final bool portrait;
   final VoidCallback? onFinish;

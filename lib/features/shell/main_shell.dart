@@ -141,12 +141,12 @@ const _navItems = [
     Icons.restaurant_menu_rounded,
   ),
   _NavItem(
-    'Nákupní seznam',
+    'Nákup',
     Icons.shopping_cart_outlined,
     Icons.shopping_cart_rounded,
   ),
   _NavItem(
-    'Plánování',
+    'Plán',
     Icons.calendar_month_outlined,
     Icons.calendar_month_rounded,
   ),
@@ -181,12 +181,12 @@ class HkBottomNav extends StatelessWidget {
         padding: EdgeInsets.only(bottom: bottom),
         child: SizedBox(
           height:
-              70 +
+              64 +
               (MediaQuery.textScalerOf(context).scale(11.5) - 11.5).clamp(
                     0,
                     20,
                   ) *
-                  2.2,
+                  1.25,
           child: Row(
             children: [
               for (final (index, item) in _navItems.indexed)
@@ -197,7 +197,7 @@ class HkBottomNav extends StatelessWidget {
                     selected: index == currentIndex,
                     onTap: () => onSelected(index),
                   ),
-                ),
+                )),
             ],
           ),
         ),
@@ -234,32 +234,30 @@ class _NavButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Oranžová značka nad aktivní položkou.
               AnimatedContainer(
-                duration: const Duration(milliseconds: 180),
-                width: selected ? 30 : 0,
-                height: 3,
-                margin: const EdgeInsets.only(bottom: 6),
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
-                  color: AppColors.copper,
-                  borderRadius: BorderRadius.circular(2),
+                  color: selected ? AppColors.accentTint : Colors.transparent,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Badge(
+                  isLabelVisible: remaining > 0,
+                  label: Text(remaining > 99 ? '99+' : '$remaining'),
+                  backgroundColor: AppColors.copper,
+                  textColor: AppColors.onAccent,
+                  child: Icon(
+                    selected ? item.activeIcon : item.icon,
+                    color: color,
+                    size: 23,
+                  ),
                 ),
               ),
-              Badge(
-                isLabelVisible: remaining > 0,
-                label: Text(remaining > 99 ? '99+' : '$remaining'),
-                backgroundColor: AppColors.copper,
-                textColor: AppColors.onAccent,
-                child: Icon(
-                  selected ? item.activeIcon : item.icon,
-                  color: color,
-                  size: 25,
-                ),
-              ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
+              FittedBox(fit: BoxFit.scaleDown, child:
               Text(
                 item.label,
-                maxLines: 2,
+                maxLines: 1,
                 textAlign: TextAlign.center,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -268,7 +266,7 @@ class _NavButton extends StatelessWidget {
                   height: 1.05,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
                 ),
-              ),
+              )),
             ],
           ),
         ),

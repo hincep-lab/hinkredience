@@ -41,11 +41,9 @@ class HinkulinStage extends ConsumerStatefulWidget {
     super.key,
     required this.director,
     required this.size,
-    this.portrait = false,
   });
 
   final HinkulinDirector director;
-  final bool portrait;
   final double size;
 
   @override
@@ -62,7 +60,7 @@ class _HinkulinStageState extends ConsumerState<HinkulinStage> {
       take: d.take,
       size: widget.size,
       animate: settings.moves,
-      portrait: widget.portrait,
+      portrait: settings.portrait,
       onFinish: () {
         if (!mounted) return;
         setState(d.finished);
@@ -207,7 +205,6 @@ class _HinkulinHeroFigureState extends ConsumerState<HinkulinHeroFigure> {
         child: HinkulinStage(
           director: _director,
           size: widget.size,
-          portrait: settings.portrait,
         ),
       ),
     );
@@ -298,7 +295,7 @@ class HinkulinRecipeButton extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(2),
               child: Image.asset(
-                hinkulinStill,
+                settings.portrait ? 'assets/images/portrait-still.webp' : hinkulinStill,
                 fit: BoxFit.contain,
                 excludeFromSemantics: true,
               ),

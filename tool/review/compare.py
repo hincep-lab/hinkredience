@@ -100,6 +100,7 @@ s = s.rstrip().removesuffix('}')+"""
 Path("test/review_pages_test.dart").write_text(s)
 h = Path("test/hinkulin_screens_test.dart").read_text()
 h = h.replace("import 'dart:io';", "import 'dart:io';\nimport 'package:flutter/services.dart';")
+h = h.replace("const Text('Krok 2 z 5')", "Text('Krok 2 z ${_recipe.steps.length}')")
 font = s[s.index('Future<void> _loadFonts()'):s.index('List<Recipe> _recipes()')]
 h = h.replace('void main() {', font + 'void main() {\n  setUpAll(_loadFonts);')
 Path("test/review_chef_test.dart").write_text(h)

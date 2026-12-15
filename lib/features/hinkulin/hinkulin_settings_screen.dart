@@ -100,9 +100,9 @@ class HinkulinSettingsScreen extends ConsumerWidget {
                 ),
                 divider,
                 SwitchListTile(
-                  title: const Text('3D portrét na úvodní stránce'),
+                  title: const Text('3D portrét Hinkulína'),
                   subtitle: const Text(
-                    'Po vypnutí tě přivítá původní Hinkulín.',
+                    'Na úvodu, v receptu, při vaření i v chatu. Po vypnutí se vrátí původní vzhled.',
                   ),
                   value: s.portrait,
                   onChanged: s.visible
