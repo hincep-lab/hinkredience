@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -34,8 +35,7 @@ class HinkulinPlayer extends StatefulWidget {
   final int take;
   final bool animate;
 
-  /// Portrét pro běžné reakce. Speciální pohyby a galerie
-  /// nadále používají celý původní katalog animací.
+  /// Stejná výtvarná řada pro všechny reakce včetně kuchyňských úkonů.
   final bool portrait;
 
   /// Jednorázová odezva v liště i pro klipy, které v galerii běží dokola.
@@ -150,27 +150,13 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     unawaited(_load(generation));
   }
 
-  static const _portraits = {
-    'idle': 'idle',
-    'greeting': 'welcome',
-    'thinking': 'think',
-    'sleep': 'rest',
-    'celebrate': 'joy',
-    'excited': 'joy',
-    'cookbook': 'think',
-    'waiting': 'think',
-  };
-
   Future<void> _load(int generation) async {
     final clip = _clip;
     try {
-      final portrait = widget.portrait ? _portraits[clip.id] : null;
-      final asset = portrait == null
-          ? clip.asset
-          : 'assets/images/portrait-$portrait.webp';
+      final asset = chefAsset(clip,portrait:widget.portrait);
       var bytes = _bytes[asset];
       if (bytes == null) {
-        bytes = portrait == null
+        bytes = !widget.portrait
             ? await store.load(clip)
             : Uint8List.sublistView(await rootBundle.load(asset));
         if (!mounted || generation != _generation) return;
@@ -228,7 +214,13 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     old?.dispose();
     _shown++;
     var wait = info.duration;
-    if (wait <= Duration.zero) wait = const Duration(milliseconds: 33);
+    if (codec.frameCount==1) {
+      // Jednosnímková póza musí vydržet celé gesto. Smyčku netřeba dekódovat znovu.
+      if (!_once) return;
+      wait=Duration(milliseconds:(_clip.duration*1000).round());
+    } else if (wait <= Duration.zero) {
+      wait = const Duration(milliseconds: 33);
+    }
     if (_paused) {
       _waitingForResume = true;
     } else {
@@ -267,12 +259,88 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
         excludeFromSemantics: true,
       );
     }
-    return RawImage(
+    final photo=RawImage(
       image: frame,
       width: size,
       height: size,
       fit: BoxFit.contain,
       filterQuality: FilterQuality.high,
     );
+      if (!widget.portrait || _codec?.frameCount!=1) return photo;
+    final id=_clip.id;
+    final steam=const {'stir','grill','oven','taste','serve','hot_sauce','delicious','sneak_taste'}.contains(id);
+    return TweenAnimationBuilder<double>(
+      key: ValueKey((_generation,id)),
+      tween:Tween<double>(begin:0,end:1),
+      duration:Duration(milliseconds:(_clip.duration*1000).round()),
+      builder:(context,t,child)=>CustomPaint(
+        foregroundPainter:_ChefEffect(t,steam:steam),
+        child:child,
+      ),
+      child:photo,
+    );
   }
+}
+
+/// Portrét se nikdy nevrátí ke kreslené variantě, ani při nové neznámé reakci.
+String chefAsset(HinkulinClip clip,{required bool portrait}){
+  if (!portrait) return clip.asset;
+  final loop=switch(clip.id){
+    'greeting'||'goodbye'=>'welcome',
+    'idle'=>'idle',
+    'thinking'||'waiting'=>'think',
+    'sleep'=>'rest',
+    'celebrate'||'excited'=>'joy',
+    _=>null,
+  };
+  if(loop!=null) return 'assets/images/portrait-$loop.webp';
+  final pose=switch(clip.id){
+    'thumb_up'=>'thumb',
+    'point_left'=>'left',
+    'point_right'||'point_up'||'point_down'||'idea'=>'idea',
+    'timer_done'||'timer'=>'timer',
+    'sad'||'sorry'||'burnt_toast'=>'sad',
+    'pepper_sneeze'||'hot_sauce'||'hat_over_eyes'||'doze_startle'||
+    'dropped_tool'||'runaway_tomato'||'butter_escape'=>'surprise',
+    'laugh'||'pancake_hat'=>'laugh',
+    'delicious'||'sneak_taste'=>'taste',
+    'act_normal'=>'wink',
+    'flour_cloud'=>'dough',
+    'wink'||'chop'||'stir'||'taste'||'salt'||'pepper'||'dough'||'grill'||
+    'oven'||'cookbook'||'serve'||'surprise'=>clip.id,
+    _=>null,
+  };
+  return pose==null ? 'assets/images/portrait-idle.webp':'assets/images/chef-$pose.webp';
+}
+
+/// Pára nad horkým jídlem, u ostatních gest krátký odlesk mimo obličej.
+class _ChefEffect extends CustomPainter {
+  const _ChefEffect(this.t,{required this.steam});
+  final double t;
+  final bool steam;
+  @override
+  void paint(Canvas canvas, Size size){
+    final side=size.shortestSide;
+    final color=steam?const Color(0xFFFFEEDC):const Color(0xFFFFBF56);
+    final paint=Paint()..style=PaintingStyle.stroke..strokeCap=StrokeCap.round
+      ..strokeWidth=side*(steam ? .012 : .016);
+    for(var i=0;i<3;i++){
+      final u=(t*1.6-i*.2).clamp(0.0,1.0);
+      if(u<=0 || u>=1) continue;
+      paint.color=color.withValues(alpha:math.sin(u*math.pi)*(steam ? .68 : .92));
+      if(steam){
+        final x=side*(.19+.047*i+math.sin(u*7+i)*.024);
+        final y=side*(.8-.33*u);
+        canvas.drawPath(Path()..moveTo(x,y)..cubicTo(x-side*.05,y-side*.04,x+side*.05,y-side*.09,x,y-side*.14),paint);
+      }else{
+        final c=Offset(side*(.81+.052*i),side*(.42+.11*i-.13*u));
+        final d=side*.035*math.sin(math.pi*u);
+        canvas.drawLine(c-Offset(0,d),c+Offset(0,d),paint);
+        canvas.drawLine(c-Offset(d,0),c+Offset(d,0),paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ChefEffect oldDelegate)=>oldDelegate.t!=t || oldDelegate.steam!=steam;
 }

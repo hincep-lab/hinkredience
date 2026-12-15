@@ -53,6 +53,7 @@ class _HinkulinStageState extends ConsumerState<HinkulinStage> {
     final d = widget.director;
     return HinkulinPlayer(
       clip: d.clip,
+      playOnce:settings.portrait && d.playingOneShot,
       take: d.take,
       size: widget.size,
       animate: settings.moves,

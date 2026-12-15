@@ -7,12 +7,12 @@ import '../../core/material.dart';
 import '../../core/recipe_groups.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe.dart';
-import 'home_widgets.dart' show RecipeHeartButton;
+import 'home_widgets.dart' show RecipeHeartButton, RecipeArtwork;
 
 const homeEditorialSerif = 'NotoSerifHome';
 const _cream = AppColors.text;
 const _copper = AppColors.copper;
-const homeRoastPhoto = 'assets/images/home-roast.webp';
+
 
 /// Výběr se opírá o živý seznam a identitu receptu. Při změně pořadí
 /// po přidání srdíčka tak zůstane tlačítko vždy u zobrazeného jídla.
@@ -126,10 +126,7 @@ class HomeDishCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final minutes = minutesOf(recipe, TimeMode.total);
-    final group = groupOf(recipe);
-    final image =
-        dishIllustration(recipe) ??
-        (group.id == 'drubez' ? homeRoastPhoto : group.asset);
+    final illustrated = dishIllustration(recipe) != null;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
       child: Material(
@@ -143,15 +140,15 @@ class HomeDishCard extends StatelessWidget {
           children: [
             Positioned.fill(
               child: ExcludeSemantics(
-                child: recipe.photos.isNotEmpty
-                    ? RecipeCover(recipe: recipe)
-                    : image != null
-                    ? Image.asset(
-                        image,
-                        fit: BoxFit.cover,
-                        alignment: Alignment.centerRight,
-                      )
-                    : const PhotoPlaceholder(),
+                child: recipe.photos.isNotEmpty || illustrated
+                    ? RecipeCover(recipe:recipe)
+                    : const DecoratedBox(
+                      decoration: BoxDecoration(gradient:RadialGradient(
+                        center:Alignment(.6,-.5),radius:1.35,
+                        colors:[Color(0xFF744225),Color(0xFF24180F)])),
+                      child: Align(alignment:Alignment(.82,-.26),
+                        child: Icon(Icons.menu_book_rounded,size:86,color:Color(0x4FFFD391))),
+                    ),
               ),
             ),
             const Positioned.fill(
@@ -204,7 +201,7 @@ class HomeDishCard extends StatelessWidget {
                                   const SizedBox(width: 6),
                                   Flexible(
                                     child: Text(
-                                      caption,
+                                      illustrated ? '$caption  ·  Ilustrace AI' : caption,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,
@@ -650,13 +647,7 @@ class HomeLastCooked extends StatelessWidget {
                   child: SizedBox(
                     width: 76,
                     height: 53,
-                    child:
-                        recipe.photos.isNotEmpty ||
-                            dishIllustration(recipe) != null
-                        ? RecipeCover(recipe: recipe)
-                        : groupOf(recipe).asset != null
-                        ? Image.asset(groupOf(recipe).asset!, fit: BoxFit.cover)
-                        : const PhotoPlaceholder(),
+                    child: RecipeArtwork(recipe:recipe),
                   ),
                 ),
                 const SizedBox(width: 11),

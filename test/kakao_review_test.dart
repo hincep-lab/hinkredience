@@ -368,7 +368,8 @@ void main() {
         )
         .toList();
     final known = dishes.where((r) => dishIllustration(r) != null).toList();
-    expect(known, hasLength(12));
+    expect(known, hasLength(allSaleDishes.length));
+    expect(known.map(dishIllustration).toSet(),hasLength(57));
     for (final r in known) {
       expect(
         dishIllustration(r.copyWith(photos: const [RecipePhoto(id: 'own')])),

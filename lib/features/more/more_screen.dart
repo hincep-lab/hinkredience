@@ -181,12 +181,12 @@ class MoreScreen extends ConsumerWidget {
           // ---------------------------------------------- nástroje
           const SectionTitle('Do kuchyně'),
           GridView.count(
-            crossAxisCount: 3,
+            crossAxisCount: MediaQuery.sizeOf(context).width < 355 || MediaQuery.textScalerOf(context).scale(13)>16?2:3,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
-            childAspectRatio: 1.05,
+            mainAxisExtent: 82+MediaQuery.textScalerOf(context).scale(13)*2.8,
             children: [
               _MenuTile(
                 icon: Icons.timer_outlined,
@@ -422,7 +422,10 @@ class _MenuTile extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(icon, color: AppColors.copperGold, size: 30),
+                Container(alignment:Alignment.center,width:46,height:46,
+                  decoration:BoxDecoration(
+                    borderRadius:BorderRadius.circular(16),color:AppColors.accentTint),
+                  child:Icon(icon, color: AppColors.copperGold, size: 25)),
                 const SizedBox(height: 6),
                 Text(
                   label,

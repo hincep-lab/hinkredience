@@ -57,8 +57,8 @@ jobs:
         version: ${{ fromJSON(contains(github.event.head_commit.message, '[both]') && '["nahled","puvodni"]' || '["nahled"]') }}
     env:
       VARIANT: ${{ matrix.version }}
-      EXPECTED_ID: ${{ matrix.version == 'puvodni' && 'cz.hink.hinkredience.puvodni' || 'cz.hink.hinkredience.kakao4' }}
-      EXPECTED_LABEL: ${{ matrix.version == 'puvodni' && 'HINK • 346' || 'HINK • Náhled 4' }}
+      EXPECTED_ID: ${{ matrix.version == 'puvodni' && 'cz.hink.hinkredience.puvodni' || 'cz.hink.hinkredience.kakao5' }}
+      EXPECTED_LABEL: ${{ matrix.version == 'puvodni' && 'HINK • 346' || 'HINK • Náhled 5' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -227,4 +227,49 @@ jobs:
         with:
           name: zkouska-android
           path: build/device/
+          retention-days: 3
+
+  webpreview:
+    if: contains(github.event.head_commit.message, '[webcheck]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      VARIANT: nahled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Sestavit web s místní databází
+        run: |
+          python3 tool/review/prepare.py
+          if [ ! -s web/sqlite3.wasm ]; then dart run sqflite_common_ffi_web:setup; fi
+          ls web
+          flutter build web -v --help > "$RUNNER_TEMP/flags"
+          flags=()
+          if grep -q 'web-resources-cdn' "$RUNNER_TEMP/flags"; then flags+=(--no-web-resources-cdn); fi
+          flutter build web --release "${flags[@]}"
+          test -s build/web/sqlite3.wasm
+          du -sh build/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lokalni-web
+          path: build/web/
+          retention-days: 7
+      - name: Zkouška v Chrome bez přístupu k vnějším službám
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
+          mkdir -p build/webtest
+          python3 -m http.server 8431 --bind 127.0.0.1 -d build/web > "$RUNNER_TEMP/http.log" 2>&1 &
+          CHROME_BIN=$(command -v google-chrome) NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tool/review/web.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kontrola-webu
+          path: build/webtest/
           retention-days: 3

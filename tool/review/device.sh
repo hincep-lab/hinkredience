@@ -68,7 +68,7 @@ fi
 fi
 adb install "$apk"
 mkdir -p build/device
-app=cz.hink.hinkredience.kakao4
+app=cz.hink.hinkredience.kakao5
 start_app() {
   adb shell am start -W -n "$app/cz.hink.hinkredience.MainActivity"
   sleep 15

@@ -26,7 +26,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   void initState() {
     super.initState();
     _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted) setState(() {});
+      if (mounted && ref.read(quickTimersProvider).isNotEmpty) setState(() {});
     });
   }
 
@@ -52,6 +52,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
       builder: (context) => StatefulBuilder(
         builder: (context, setDialog) => AlertDialog(
           title: const Text('Vlastní minutka'),
+          scrollable:true,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -125,14 +126,9 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
     final now = DateTime.now().toUtc();
     return Scaffold(
       appBar: AppBar(title: const Text('Minutka')),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'custom-timer',
-        onPressed: _custom,
-        icon: const Icon(Icons.more_time_rounded),
-        label: const Text('Vlastní čas'),
-      ),
+      bottomNavigationBar: KitchenAction(icon:Icons.more_time_rounded,label:'Vlastní čas',onTap:_custom),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           if (timers.isEmpty)
             const Padding(
@@ -145,45 +141,29 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
             ),
           for (final t in timers) _RunningTimer(timer: t, now: now),
           const SectionTitle('Rychlý start'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 2.2,
-            children: [
-              for (final (name, minutes, hint) in timerPresets)
-                HkCard(
-                  onTap: () => _start(name, Duration(minutes: minutes)),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                      Text(
-                        '$minutes min · $hint',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
+          LayoutBuilder(builder:(context, box){
+            final large=MediaQuery.textScalerOf(context).scale(14)>17;
+            final cols=large || box.maxWidth<290 ? 1 : box.maxWidth>680 ? 3 : 2;
+            final w=(box.maxWidth-10*(cols-1))/cols;
+            return Wrap(spacing:10,runSpacing:10,children:[
+              for(final (name, minutes, hint) in timerPresets)
+                SizedBox(width:w,child:HkCard(
+                  onTap:()=>_start(name,Duration(minutes:minutes)),
+                  padding:const EdgeInsets.fromLTRB(13,11,12,12),
+                  child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    Row(children:[
+                      const Icon(Icons.timer_outlined,size:18,color:AppColors.copperGold),
+                      const SizedBox(width:6),
+                      Flexible(child:Text('$minutes min',style:const TextStyle(
+                        color:AppColors.copperGold,fontSize:17,fontWeight:FontWeight.w700))),
+                    ]),
+                    const SizedBox(height:6),
+                    Text(name,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:14.5)),
+                    Text(hint,style:const TextStyle(color:AppColors.textSecondary,fontSize:12)),
+                  ]),
+                )),
+            ]);
+          }),
         ],
       ),
     );

@@ -9,8 +9,8 @@ if Path("android/key.properties").exists():
 
 
 original = os.environ.get("VARIANT") == "puvodni"
-package = "cz.hink.hinkredience." + ("puvodni" if original else "kakao4")
-label = "HINK • 346" if original else "HINK • Náhled 4"
+package = "cz.hink.hinkredience." + ("puvodni" if original else "kakao5")
+label = "HINK • 346" if original else "HINK • Náhled 5"
 
 
 def change(filename, old, new):
