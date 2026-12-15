@@ -201,7 +201,7 @@ void main() {
     await pumpApp(tester, location: Routes.recipes, recipes: [recipe]);
     await tester.enterText(find.byType(TextField), 'zebra');
     await tester.pumpAndSettle();
-    expect(find.text('ŽB'), findsOneWidget);
+    expect(find.text('Ilustrační'), findsOneWidget);
     expect(find.text('4 porce'), findsOneWidget);
     expect(find.byTooltip('Nový recept'), findsOneWidget);
     await tester.tap(find.byTooltip('Zobrazit mřížku'));
@@ -214,7 +214,7 @@ void main() {
     await tester.tap(find.byTooltip('Zobrazit seznam'));
     await tester.pumpAndSettle();
     expect(find.text('4 porce'), findsOneWidget);
-    expect(find.text('ŽB'), findsOneWidget);
+    expect(find.text('Ilustrační'), findsOneWidget);
     await tester.tap(find.text(recipe.title));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('start-cooking')), findsOneWidget);
@@ -387,8 +387,10 @@ void main() {
         ),
         dishIllustration(r),
       );
-      final edited=Recipe.fromJson(r.copyWith(title:'Jiný název',ingredients:const []).toJson());
-      expect(dishIllustration(edited),dishIllustration(r));
+      final edited = Recipe.fromJson(
+        r.copyWith(title: 'Jiný název', ingredients: const []).toJson(),
+      );
+      expect(dishIllustration(edited), dishIllustration(r));
       expect(r.photos, isEmpty);
     }
     expect(dishIllustration(sampleRecipe(title: 'Hovězí guláš')), isNull);
@@ -538,7 +540,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester, location: Routes.home, recipes: [sampleRecipe()]);
-    expect(find.textContaining("Ilustrační"),findsWidgets);
+    expect(find.textContaining("Ilustrační"), findsWidgets);
     final card = find.byType(HomeDishCard);
     expect(card, findsOneWidget);
     expect(

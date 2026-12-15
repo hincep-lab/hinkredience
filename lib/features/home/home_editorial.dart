@@ -139,7 +139,7 @@ class HomeDishCard extends StatelessWidget {
           children: [
             Positioned.fill(
               child: ExcludeSemantics(
-                child: RecipeCover(recipe:recipe,label:false),
+                child: RecipeCover(recipe: recipe, label: false),
               ),
             ),
             const Positioned.fill(
@@ -194,8 +194,11 @@ class HomeDishCard extends StatelessWidget {
                                     child: Text(
                                       illustrated
                                           ? '$caption  ·  Ilustrace AI'
-                                          : recipe.photos.isEmpty && categoryIllustration(recipe)!=null
-                                              ? '$caption  ·  Ilustrační' : caption,
+                                          : recipe.photos.isEmpty &&
+                                                categoryIllustration(recipe) !=
+                                                    null
+                                          ? '$caption  ·  Ilustrační'
+                                          : caption,
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                         fontSize: 13,

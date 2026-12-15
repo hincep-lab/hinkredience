@@ -268,16 +268,9 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     );
     if (!widget.portrait || _codec?.frameCount != 1) return photo;
     final id = _clip.id;
-    final steam = const {
-      'stir',
-      'grill',
-      'oven',
-      'taste',
-      'serve',
-      'hot_sauce',
-      'delicious',
-      'sneak_taste',
-    }.contains(id);
+    // Jednosnímkové doplňkové reakce. Vlastní klipy již dostaly
+    // přednost výše a přehrávají se bez překryvu.
+    final steam = id == 'grill';
     return TweenAnimationBuilder<double>(
       key: ValueKey((_generation, id)),
       tween: Tween<double>(begin: 0, end: 1),

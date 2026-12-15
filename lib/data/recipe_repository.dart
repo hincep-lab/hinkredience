@@ -817,7 +817,9 @@ class RecipeRepository {
     // Pouze pro starší importy z vlastního katalogu bez ID. Při dalším
     // uložení zůstane klíč v místním JSON i po změně názvu nebo surovin.
     if (recipe.dishId == null && recipe.notes == 'Navrženo z akcí v Sušici.') {
-      final match = allSaleDishes.where((d) => d.title == recipe.title).firstOrNull;
+      final match = allSaleDishes
+          .where((d) => d.title == recipe.title)
+          .firstOrNull;
       if (match != null) return recipe.copyWith(dishId: match.id);
     }
     return recipe;

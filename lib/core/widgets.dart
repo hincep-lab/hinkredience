@@ -268,13 +268,15 @@ final _dishIds = {for (final dish in allSaleDishes) dish.id};
 
 String? dishIllustration(Recipe recipe) =>
     recipe.photos.isEmpty && _dishIds.contains(recipe.dishId)
-        ? 'assets/images/dish-${recipe.dishId}.webp'
-        : null;
+    ? 'assets/images/dish-${recipe.dishId}.webp'
+    : null;
 
 String? categoryIllustration(Recipe recipe) {
   final group = groupOf(recipe);
-  if (group.id == 'bezmasa' && recipe.category.trim().isEmpty &&
-      recipe.ingredients.isEmpty) return null;
+  if (group.id == 'bezmasa' &&
+      recipe.category.trim().isEmpty &&
+      recipe.ingredients.isEmpty)
+    return null;
   return group.asset;
 }
 
@@ -293,25 +295,58 @@ class RecipeCover extends StatelessWidget {
     final dish = _dishIds.contains(recipe.dishId)
         ? 'assets/images/dish-${recipe.dishId}.webp'
         : null;
-    Widget artwork(String file,String caption,Widget fallback) {
-      final picture=Image.asset(file,fit:BoxFit.cover,semanticLabel:caption,
-        errorBuilder: (_, _, _) => fallback);
+    Widget artwork(String file, String caption, Widget fallback) {
+      final picture = Image.asset(
+        file,
+        fit: BoxFit.cover,
+        semanticLabel: caption,
+        errorBuilder: (_, _, _) => fallback,
+      );
       if (!label && recipe.photos.isEmpty) return picture;
-      return Stack(fit:StackFit.expand,children:[
-        picture,
-        Positioned(left:4,bottom:4,right:4,child:Align(alignment:Alignment.bottomLeft,
-          child:DecoratedBox(decoration:BoxDecoration(
-            color:const Color(0xE6120D09),borderRadius:BorderRadius.circular(9)),
-            child: Padding(padding:const EdgeInsets.symmetric(horizontal:6,vertical:2),
-              child:FittedBox(fit:BoxFit.scaleDown,child:Text(caption,style:const TextStyle(
-                color:AppColors.text,fontSize:12,fontWeight:FontWeight.w600))))))),
-      ]);
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          picture,
+          Positioned(
+            left: 4,
+            bottom: 4,
+            right: 4,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xE6120D09),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      caption,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
     }
+
     Widget result = book;
-    if(category!=null) result=artwork(category,'Ilustrační',result);
-    if(dish!=null) result=artwork(dish,'Ilustrace AI',result);
-    for(final photo in recipe.photos.reversed){
-      result=RecipePhotoView(photo:photo,thumbnail:true,fallback:result);
+    if (category != null) result = artwork(category, 'Ilustrační', result);
+    if (dish != null) result = artwork(dish, 'Ilustrace AI', result);
+    for (final photo in recipe.photos.reversed) {
+      result = RecipePhotoView(photo: photo, thumbnail: true, fallback: result);
     }
     return result;
   }

@@ -575,7 +575,10 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) => SizedBox(
                 height: recipe.photos.isEmpty
-                    ? (dishIllustration(recipe) == null && categoryIllustration(recipe)==null ? 80 : 124)
+                    ? (dishIllustration(recipe) == null &&
+                              categoryIllustration(recipe) == null
+                          ? 80
+                          : 124)
                     : (constraints.maxWidth * 0.62).clamp(170.0, 286.0),
                 child: _PhotoHeader(
                   recipe: recipe,
@@ -1001,7 +1004,8 @@ class _PhotoHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final photos = recipe.photos;
     if (photos.isEmpty) {
-      if (dishIllustration(recipe)!=null || categoryIllustration(recipe)!=null) {
+      if (dishIllustration(recipe) != null ||
+          categoryIllustration(recipe) != null) {
         return Padding(
           padding: const EdgeInsets.fromLTRB(18, 4, 18, 0),
           child: ClipRRect(
@@ -1009,7 +1013,7 @@ class _PhotoHeader extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                RecipeCover(recipe:recipe,label:false),
+                RecipeCover(recipe: recipe, label: false),
                 const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
@@ -1027,7 +1031,9 @@ class _PhotoHeader extends StatelessWidget {
                       children: [
                         Expanded(
                           child: Text(
-                            dishIllustration(recipe)!=null ? 'Ilustrace AI':'Ilustrační',
+                            dishIllustration(recipe) != null
+                                ? 'Ilustrace AI'
+                                : 'Ilustrační',
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -1096,7 +1102,12 @@ class _PhotoHeader extends StatelessWidget {
             child: Semantics(
               button: true,
               label: 'Zobrazit fotku přes celou obrazovku',
-              child: RecipePhotoView(photo: photos[i], fallback: RecipeCover(recipe:recipe.copyWith(photos:const []))),
+              child: RecipePhotoView(
+                photo: photos[i],
+                fallback: RecipeCover(
+                  recipe: recipe.copyWith(photos: const []),
+                ),
+              ),
             ),
           ),
         ),

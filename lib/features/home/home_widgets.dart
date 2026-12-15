@@ -376,7 +376,7 @@ class RecipeArtwork extends StatelessWidget {
   final Recipe recipe;
 
   @override
-  Widget build(BuildContext context) => RecipeCover(recipe:recipe);
+  Widget build(BuildContext context) => RecipeCover(recipe: recipe);
 }
 
 /// Řádek může růst podle délky názvu i zvoleného písma v telefonu.
