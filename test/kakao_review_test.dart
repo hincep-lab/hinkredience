@@ -181,4 +181,51 @@ void main() {
     expect(find.text('Přidat 4 suroviny'), findsOneWidget);
     expect(find.text('Zahrnout vše'), findsNothing);
   });
+  testWidgets('Zobrazení sdílejí obě záložky a hledání zůstane', (tester) async {
+    final recipe = sampleRecipe().copyWith(isFavorite: true);
+    await pumpApp(tester,location: Routes.recipes,recipes: [recipe]);
+    await tester.enterText(find.byType(TextField),'zebra');
+    await tester.pumpAndSettle();
+    expect(find.text('ŽB'),findsOneWidget);
+    expect(find.text('4 porce'),findsOneWidget);
+    expect(find.byTooltip('Nový recept'),findsOneWidget);
+    await tester.tap(find.byTooltip('Zobrazit mřížku'));
+    await tester.pumpAndSettle();
+    expect(find.text('zebra'),findsOneWidget);
+    expect(find.text(recipe.title),findsOneWidget);
+    await tester.tap(find.text('Oblíbené').last);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Zobrazit seznam'),findsOneWidget);
+    await tester.tap(find.byTooltip('Zobrazit seznam'));
+    await tester.pumpAndSettle();
+    expect(find.text('4 porce'),findsOneWidget);
+    expect(find.text('ŽB'),findsOneWidget);
+    await tester.tap(find.text(recipe.title));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('start-cooking')),findsOneWidget);
+  });
+
+  testWidgets('Uložená mřížka a dlouhý název na malém telefonu', (tester) async {
+    final recipe = sampleRecipe(title: 'Žebra s bramborami a pečenou zeleninou').copyWith(isFavorite: true, rating: 4.5);
+    await pumpApp(tester,location: Routes.favorites,recipes: [recipe],preferences: {'recipes.grid.v1':true});
+    tester.view.physicalSize = const Size(960,1920);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Zobrazit seznam'),findsOneWidget);
+    await tester.tap(find.byTooltip('Zobrazit seznam'));
+    await tester.pumpAndSettle();
+    final title = tester.widget<Text>(find.text(recipe.title));
+    expect(title.maxLines,isNull);
+    expect(find.text('4,5'),findsOneWidget);
+    expect(tester.takeException(),isNull);
+  });
+
+  for (final portrait in [true,false]) {
+    testWidgets('Portrét respektuje nastavení v detailu: $portrait', (tester) async {
+      final recipe = sampleRecipe();
+      await pumpApp(tester, location: Routes.recipe(recipe.id),recipes: [recipe],
+        preferences: {'hinkulin.portrait': portrait,'hinkulin.motion':false});
+      final icon = tester.widget<Image>(find.descendant(of: find.byKey(const Key('hinkulin-recipe')),matching: find.byType(Image)));
+      expect((icon.image as AssetImage).assetName,portrait ? 'assets/images/portrait-still.webp' : 'assets/hinkulin/hinkulin.webp');
+    });
+  }
 }

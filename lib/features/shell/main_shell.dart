@@ -197,7 +197,7 @@ class HkBottomNav extends StatelessWidget {
                     selected: index == currentIndex,
                     onTap: () => onSelected(index),
                   ),
-                )),
+                ),
             ],
           ),
         ),

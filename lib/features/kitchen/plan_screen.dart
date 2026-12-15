@@ -429,7 +429,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 if (recipe != null)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
-                    child: Text(recipe.copyWith(servings: entry.servings ?? recipe.servings).yieldText,
+                    child: Text(yieldLabel(entry.servings ?? recipe.servings,recipe.yieldUnit),
                       style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
                   ),
                 if (timed) ...[

@@ -9,10 +9,25 @@ import '../../core/formatters.dart';
 import '../../core/material.dart';
 import '../../core/recipe_groups.dart';
 import '../../core/widgets.dart';
-import '../home/home_widgets.dart' show GroupGrid, RecipePhotoCard;
+import '../home/home_widgets.dart' show GroupGrid, RecipePhotoCard, RecipeListRow;
 import '../sync/sync_status.dart';
 import '../../data/recipe.dart';
 import 'marinade_picker_sheet.dart';
+
+// Stejná volba v receptech i oblíbených, pouze v tomto zařízení.
+final _layoutProvider = NotifierProvider<_RecipeLayout,bool>(_RecipeLayout.new);
+
+class _RecipeLayout extends Notifier<bool> {
+  static const _key = 'recipes.grid.v1';
+
+  @override
+  bool build() => ref.watch(sharedPreferencesProvider).getBool(_key) ?? false;
+
+  Future<void> toggle() async {
+    state = !state;
+    await ref.read(sharedPreferencesProvider).setBool(_key,state);
+  }
+}
 
 enum RecipeFilter { categories, all, favorites, newest }
 
@@ -217,15 +232,28 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
   Widget _buildScreen(BuildContext context) {
     final recipes = ref.watch(recipesProvider);
 
+    final grid = ref.watch(_layoutProvider);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.favoritesOnly ? 'Oblíbené' : 'Recepty'),
-        actions: const [SyncStatusButton(), SizedBox(width: 4)],
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: 'Nový recept',
-        onPressed: () => context.push(Routes.newRecipeIn(_category)),
-        child: const Icon(Icons.add_rounded, size: 30),
+        centerTitle: false,
+        title: Text(widget.favoritesOnly ? 'Oblíbené' : 'Recepty',maxLines: 1,overflow: TextOverflow.ellipsis),
+        actions: [
+          if (!_showCategoryGrid)
+            IconButton(
+              tooltip: grid ? 'Zobrazit seznam' : 'Zobrazit mřížku',
+              icon: Icon(grid ? Icons.view_list_rounded : Icons.grid_view_rounded),
+              onPressed: ref.read(_layoutProvider.notifier).toggle,
+            ),
+          const SyncStatusButton(),
+          Padding(padding: const EdgeInsets.only(right: 10),
+            child: IconButton(
+              tooltip: 'Nový recept',
+              style: IconButton.styleFrom(backgroundColor: AppColors.copper,foregroundColor: AppColors.onAccent),
+              onPressed: () => context.push(Routes.newRecipeIn(_category)),
+              icon: const Icon(Icons.add_rounded,size: 25),
+            ),
+          ),
+        ],
       ),
       body: Column(
         children: [
@@ -388,10 +416,21 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                   tag: _tag,
                 );
                 if (visible.isEmpty) return _empty(all.isEmpty);
+                if (!grid) {
+                  return ListView.separated(
+                    key: const PageStorageKey('recipes-list'),
+                    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+                    itemCount: visible.length,
+                    separatorBuilder: (context,index) => const SizedBox(height: 10),
+                    itemBuilder: (context,index) => RecipeListRow(recipe: visible[index]),
+                  );
+                }
                 // Karty s dominantní fotkou, na telefonu dvě vedle sebe.
                 return GridView.builder(
                   key: const PageStorageKey('recipes-grid'),
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 260,
                     mainAxisSpacing: 12,

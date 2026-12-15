@@ -368,38 +368,124 @@ class GroupGrid extends StatelessWidget {
   }
 }
 
-/// Štítek „Bez fotky“ – recept zatím nemá vlastní fotografii (ukazuje se
-/// ilustrační obrázek kategorie).
-class NoPhotoBadge extends StatelessWidget {
-  const NoPhotoBadge({super.key});
+/// Vlastní snímek nebo knižní značka z názvu. Nikdy cizí jídlo.
+class RecipeArtwork extends StatelessWidget {
+  const RecipeArtwork({super.key, required this.recipe});
+  final Recipe recipe;
+
+  static const _inks = [
+    Color(0xFF77442A),
+    Color(0xFF575335),
+    Color(0xFF653944),
+    Color(0xFF415553),
+    Color(0xFF785334),
+    Color(0xFF564357),
+  ];
 
   @override
-  Widget build(BuildContext context) => Semantics(
-    label: 'Recept nemá fotografii',
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.62),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Padding(
-        padding: EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.no_photography_outlined,
-              size: 13,
-              color: AppColors.text,
+  Widget build(BuildContext context) {
+    if (recipe.photos.isNotEmpty) return RecipeCover(recipe: recipe);
+    final words = recipe.title.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+    final initials = words.take(2).map((w) => w.characters.first.toUpperCase()).join();
+    final tone = recipe.title.runes.fold<int>(0, (a,b) => (a * 31 + b) % _inks.length);
+    return Semantics(
+      label: 'Bez fotky',
+      excludeSemantics: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [_inks[tone], AppColors.backgroundSecondary],
+          ),
+        ),
+        child: Center(
+          child: FractionallySizedBox(
+            widthFactor: .72,
+            heightFactor: .72,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: const Color(0x70F4CA95)),
+              ),
+              child: Center(
+                child: FractionallySizedBox(
+                  widthFactor: .64, heightFactor: .64,
+                  child: FittedBox(
+                    child: Text(initials.isEmpty ? '°' : initials,
+                      style: AppText.script.copyWith(fontSize: 44)),
+                  ),
+                ),
+              ),
             ),
-            SizedBox(width: 4),
-            Text(
-              'Bez fotky',
-              style: TextStyle(fontSize: 11, color: AppColors.text),
-            ),
-          ],
+          ),
         ),
       ),
-    ),
+    );
+  }
+}
+
+/// Řádek může růst podle délky názvu i zvoleného písma v telefonu.
+class RecipeListRow extends StatelessWidget {
+  const RecipeListRow({super.key, required this.recipe});
+  final Recipe recipe;
+
+  @override
+  Widget build(BuildContext context) {
+    final compact = MediaQuery.sizeOf(context).width < 360 ||
+        MediaQuery.textScalerOf(context).scale(16) > 20;
+    final side = compact ? 58.0 : 82.0;
+    return Material(
+      color: AppColors.card,
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: AppColors.outlineSoft),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(Routes.recipe(recipe.id)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(9,9,5,9),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox.square(dimension: side, child: RecipeArtwork(recipe: recipe)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(groupOf(recipe).label, style: const TextStyle(
+                      color: AppColors.copperGold,fontSize: 12, fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 3),
+                    Text(recipe.title, style: const TextStyle(
+                      fontFamily: 'NotoSerifHome',fontSize: 16,height: 1.24,fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 6),
+                    Wrap(spacing: 10,runSpacing: 4,children: [
+                      _fact(Icons.schedule_rounded,timeLabelOf(recipe)),
+                      _fact(Icons.restaurant_rounded,recipe.yieldText),
+                      if (recipe.rating case final stars?) _fact(Icons.star_rounded,formatQuantity(stars)),
+                    ]),
+                  ],
+                ),
+              ),
+              RecipeHeartButton(recipe: recipe),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _fact(IconData icon, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 15, color: AppColors.copperGold),
+      const SizedBox(width: 4),
+      Flexible(child: Text(label,style: const TextStyle(fontSize: 12.5,color: AppColors.textSecondary))),
+    ],
   );
 }
 
@@ -420,8 +506,6 @@ class RecipePhotoCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final group = foodGroupOf(recipe);
-    final fallbackAsset = group.asset;
     return Material(
       color: AppColors.card,
       clipBehavior: Clip.antiAlias,
@@ -438,28 +522,12 @@ class RecipePhotoCard extends ConsumerWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (recipe.photos.isNotEmpty)
-                    RecipeCover(recipe: recipe)
-                  else if (fallbackAsset != null)
-                    Image.asset(fallbackAsset, fit: BoxFit.cover)
-                  else
-                    ColoredBox(
-                      color: AppColors.card,
-                      child: Center(
-                        child: Icon(
-                          group.icon,
-                          color: AppColors.copperGold,
-                          size: 48,
-                        ),
-                      ),
-                    ),
+                  RecipeArtwork(recipe: recipe),
                   Positioned(
                     top: 6,
                     right: 6,
                     child: RecipeHeartButton(recipe: recipe),
                   ),
-                  if (recipe.photos.isEmpty)
-                    const Positioned(left: 6, top: 6, child: NoPhotoBadge()),
                 ],
               ),
             ),
@@ -557,7 +625,7 @@ class RecipeHeartButton extends ConsumerWidget {
           await repository.setFavorite(recipe.id, !on);
         },
         child: Padding(
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(6),
           child: Container(
             width: 36,
             height: 36,
@@ -595,7 +663,7 @@ class FavoritesStrip extends StatelessWidget {
       );
     }
     return SizedBox(
-      height: 196,
+      height: 196 + (MediaQuery.textScalerOf(context).scale(15) - 15).clamp(0, 60) * 2.5,
       child: ListView.separated(
         key: const PageStorageKey('home-favorites-row'),
         scrollDirection: Axis.horizontal,
