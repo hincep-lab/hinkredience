@@ -1,35 +1,50 @@
-const {chromium}=require('playwright-core');
+const {webkit,devices}=require('playwright');
 const fs=require('node:fs');
 (async()=>{
- const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,headless:true,args:['--enable-unsafe-swiftshader']});
+ const browser=await webkit.launch({headless:true});
+ const base='http://127.0.0.1:8431/';
  try{
-  for(const [w,h] of [[412,891],[1440,940],[320,680]]){
-   const page=await browser.newPage({viewport:{width:w,height:h},locale:'cs-CZ'});
+  for(const [w,h,top,bottom] of [[375,667,0,0],[393,852,59,34],[430,932,59,34]]){
+   const context=await browser.newContext({...devices['iPhone 13'],viewport:{width:w,height:h},screen:{width:w,height:h},locale:'cs-CZ',deviceScaleFactor:2});
    const errors=[];
-   page.on('pageerror',e=>{errors.push(e.message);console.log(String(e).slice(0,250))});
-   page.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,200))});
-   await page.route('**/*',r=>r.request().url().startsWith('http://127.0.0.1:8431/')?r.continue():r.abort());
-   const shot=async label=>{await page.waitForTimeout(1400);await page.screenshot({path:'build/webtest/'+label+w+'.png'});};
-   await page.goto('http://127.0.0.1:8431/');
-   await page.waitForTimeout(6200);
+   const open=async()=>{
+    const page=await context.newPage();
+    page.on('pageerror',e=>{errors.push(e.message);console.log(String(e).slice(0,250))});
+    page.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.text().slice(0,200))});
+    page.on('response',r=>{if(r.status()>=400)console.log('HTTP',r.status(),r.url())});
+    await page.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+    await page.goto(base);
+    await page.addStyleTag({content:':root{--top:'+top+'px;--bottom:'+bottom+'px}'});
+    await page.locator('flutter-view').first.waitFor({state:'attached',timeout:30000});
+    await page.locator('#loading').waitFor({state:'detached',timeout:30000});
+    await page.waitForTimeout(3000);
+    const rect=await page.locator('flutter-view').first.boundingBox();
+    console.log(w,'WebKit rect',rect);
+    if(!rect || rect.y<top || rect.height+rect.y>h-bottom+1 || rect.width!=w)throw Error('Chybné rozměry');
+    return page;
+   };
+   let page=await open();
+   const shot=async label=>{await page.waitForTimeout(1300);await page.screenshot({path:'build/webtest/'+label+w+'.png'});};
    await shot('domu');
-   const area=await page.locator('iframe').boundingBox();
-   if(!area || area.width>940 || area.width<320)throw Error('Chybné rozměry kuchařky');
-   const start=await page.frameLocator('iframe').locator('flt-glass-pane,flutter-view').count();
-   if(!start)throw Error('Flutter nenaběhl');
-   await page.mouse.click(area.x+area.width/2,area.y+area.height*.43);
+   await page.touchscreen.tap(Math.round(w/2),top+343);
    await shot('recipe');
-   if(w===1440){
-    const value='Vytáhnout máslo z lednice';
-    await page.locator('#notes').fill(value);
-    await page.reload();
-    await page.waitForTimeout(5000);
-    if(await page.locator('#notes').inputValue()!==value)throw Error('Ztracená poznámka');
-    await shot('poznamka');
+   if(w===393){
+    const href=page.url();
+    console.log('detail',href);
+    await page.touchscreen.tap(w-124,top+30);
+    await shot('heart');
+    await page.close();
+    page=await open();
+    await shot('restart');
+    if(href!==base && href!==page.url()){
+     await page.goto(href);
+    }else{
+     await page.touchscreen.tap(Math.round(w/2),top+343);
+    }
+    await shot('restored');
    }
-   if(w===412){await page.goto('http://127.0.0.1:8431/#/home');await page.reload();await page.waitForTimeout(4200);await shot('restart');}
    console.log(w,'page errors',errors.length);
-   await page.close();
+   await context.close();
    if(errors.length)throw Error('Chyba při startu webu');
   }
  }finally{await browser.close()}

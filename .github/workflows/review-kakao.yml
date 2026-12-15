@@ -179,8 +179,9 @@ jobs:
         run: python3 tool/review/report.py snimky/porovnani-puvodni snimky/porovnani-nahled
       - name: Zkouška pěti šířek, výběru verze a místních poznámek
         run: |
-          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
-          CHROME_BIN=$(command -v google-chrome) NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tool/review/report.test.cjs
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps webkit > "$RUNNER_TEMP/install-webkit.log" 2>&1 || { tail -30 "$RUNNER_TEMP/install-webkit.log"; exit 1; }
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tool/review/report.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -255,20 +256,20 @@ jobs:
           if grep -q 'web-resources-cdn' "$RUNNER_TEMP/flags"; then flags+=(--no-web-resources-cdn); fi
           flutter build web --release "${flags[@]}"
           test -s build/web/sqlite3.wasm
-          mv build/web/index.html build/web/kucharka.html
-          cp tool/review/desktop.html build/web/index.html
+          python3 tool/review/ios.py build/web
           du -sh build/web
       - uses: actions/upload-artifact@v4
         with:
           name: lokalni-web
           path: build/web/
           retention-days: 7
-      - name: Zkouška v Chrome bez přístupu k vnějším službám
+      - name: Dotyková zkouška ve WebKitu bez přístupu k vnějším službám
         run: |
-          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps webkit > "$RUNNER_TEMP/install-webkit.log" 2>&1 || { tail -30 "$RUNNER_TEMP/install-webkit.log"; exit 1; }
           mkdir -p build/webtest
           python3 -m http.server 8431 --bind 127.0.0.1 -d build/web > "$RUNNER_TEMP/http.log" 2>&1 &
-          CHROME_BIN=$(command -v google-chrome) NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tool/review/web.cjs
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tool/review/web.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
