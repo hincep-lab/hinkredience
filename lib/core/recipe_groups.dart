@@ -24,9 +24,24 @@ class RecipeGroup {
 }
 
 const recipeGroups = <RecipeGroup>[
-  RecipeGroup('snidane', 'Snídaně', Icons.free_breakfast_rounded, 'assets/images/categories/snidane.webp'),
-  RecipeGroup('dietni', 'Dietní jídla', Icons.spa_rounded, 'assets/images/categories/dietni.webp'),
-  RecipeGroup('lahudky', 'Lahůdky', Icons.lunch_dining_rounded, 'assets/images/categories/lahudky.webp'),
+  RecipeGroup(
+    'snidane',
+    'Snídaně',
+    Icons.free_breakfast_rounded,
+    'assets/images/categories/snidane.webp',
+  ),
+  RecipeGroup(
+    'dietni',
+    'Dietní jídla',
+    Icons.spa_rounded,
+    'assets/images/categories/dietni.webp',
+  ),
+  RecipeGroup(
+    'lahudky',
+    'Lahůdky',
+    Icons.lunch_dining_rounded,
+    'assets/images/categories/lahudky.webp',
+  ),
   RecipeGroup(
     'hovezi',
     'Hovězí maso',
@@ -69,7 +84,12 @@ const recipeGroups = <RecipeGroup>[
     Icons.ramen_dining_rounded,
     'assets/images/categories/dipy.webp',
   ),
-  RecipeGroup('marinady', 'Marinády', Icons.water_drop_outlined, 'assets/images/categories/marinady.webp'),
+  RecipeGroup(
+    'marinady',
+    'Marinády',
+    Icons.water_drop_outlined,
+    'assets/images/categories/marinady.webp',
+  ),
   RecipeGroup(
     'testoviny',
     'Těstoviny a rýže',

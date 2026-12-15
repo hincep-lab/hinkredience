@@ -79,10 +79,14 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     // Po přečtení dlouhého postupu přepni na začátek nové záložky.
     final anchor = _contentStart.currentContext;
     if (anchor != null) {
-      Scrollable.ensureVisible(anchor, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+      Scrollable.ensureVisible(
+        anchor,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
     }
     setState(() => _tab = next);
   }
+
   double? _servings;
 
   /// Zobrazit výnos ve druhé variantě (kusy, litry…) místo hlavní.
@@ -401,7 +405,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       bottomNavigationBar: recipe.isDeleted
           ? null
           : _CookBar(
-              onShopping: shown.ingredients.isEmpty ? null : () => _toShopping(shown),
+              onShopping: shown.ingredients.isEmpty
+                  ? null
+                  : () => _toShopping(shown),
               onPressed: () =>
                   context.push(Routes.cook(recipe.id, servings: _servings)),
             ),
@@ -662,16 +668,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             ),
           ),
           PinnedHeaderSliver(
-            child: ColoredBox(color: AppColors.background,
-              child: Padding(padding: const EdgeInsets.fromLTRB(14,6,14,8),
-                child: _TabStrip(
-                  selected: _tab,
-                  onSelected: _switchTab,
-                ),
+            child: ColoredBox(
+              color: AppColors.background,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
+                child: _TabStrip(selected: _tab, onSelected: _switchTab),
               ),
             ),
           ),
-          SliverToBoxAdapter(child: SizedBox(key: _contentStart,height: 6)),
+          SliverToBoxAdapter(child: SizedBox(key: _contentStart, height: 6)),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
             sliver: SliverList.list(
@@ -1156,7 +1161,7 @@ class _TabStrip extends StatelessWidget {
 
 /// Pevné hlavní tlačítko nad systémovou navigací.
 class _CookBar extends StatelessWidget {
-  const _CookBar({required this.onPressed,required this.onShopping});
+  const _CookBar({required this.onPressed, required this.onShopping});
   final VoidCallback? onShopping;
 
   final VoidCallback onPressed;
@@ -1171,38 +1176,48 @@ class _CookBar extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 9),
-        child: Row(children:[
-          if(onShopping!=null)...[
-            IconButton(
-              key: const Key('quick-shopping'),
-              tooltip: 'Vybrat suroviny k nákupu',
-              onPressed:onShopping,
-              style:IconButton.styleFrom(backgroundColor:AppColors.cardRaised, foregroundColor:AppColors.copperGold, minimumSize:const Size(54,54),shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18))),
-              icon:const Icon(Icons.add_shopping_cart_rounded,size:24),
+        child: Row(
+          children: [
+            if (onShopping != null) ...[
+              IconButton(
+                key: const Key('quick-shopping'),
+                tooltip: 'Vybrat suroviny k nákupu',
+                onPressed: onShopping,
+                style: IconButton.styleFrom(
+                  backgroundColor: AppColors.cardRaised,
+                  foregroundColor: AppColors.copperGold,
+                  minimumSize: const Size(54, 54),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                icon: const Icon(Icons.add_shopping_cart_rounded, size: 24),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: FilledButton.icon(
+                key: const Key('start-cooking'),
+                onPressed: onPressed,
+                icon: const Icon(Icons.soup_kitchen_outlined, size: 21),
+                label: const Text('Vaříme spolu'),
+                style: FilledButton.styleFrom(
+                  foregroundColor: AppColors.onAccent,
+                  backgroundColor: AppColors.copper,
+                  minimumSize: const Size(0, 54),
+                  textStyle: const TextStyle(
+                    fontFamily: 'Roboto',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(19),
+                  ),
+                ),
+              ),
             ),
-            const SizedBox(width: 10),
           ],
-          Expanded(
-          child: FilledButton.icon(
-            key: const Key('start-cooking'),
-            onPressed: onPressed,
-            icon: const Icon(Icons.soup_kitchen_outlined, size: 21),
-            label: const Text('Vaříme spolu'),
-            style: FilledButton.styleFrom(
-              foregroundColor: AppColors.onAccent,
-              backgroundColor: AppColors.copper,
-              minimumSize: const Size(0, 54),
-              textStyle: const TextStyle(
-                fontFamily: 'Roboto',
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(19),
-              ),
-            ),
-          ),
-        ),]),
+        ),
       ),
     ),
   );
@@ -1289,7 +1304,11 @@ const _ingredientSectionNames = {
 }
 
 class _RecipeProgress extends StatelessWidget {
-  const _RecipeProgress({required this.label, required this.count, required this.total});
+  const _RecipeProgress({
+    required this.label,
+    required this.count,
+    required this.total,
+  });
   final String label;
   final int count;
   final int total;
@@ -1299,13 +1318,32 @@ class _RecipeProgress extends StatelessWidget {
     final color = count == total ? AppColors.success : AppColors.copperGold;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(children:[
-        Expanded(child:ClipRRect(borderRadius:BorderRadius.circular(4),
-          child:LinearProgressIndicator(value:count/total, color:color,
-            backgroundColor:AppColors.outlineSoft,minHeight:5))),
-        const SizedBox(width:12),
-        Flexible(child:Text('$label $count z $total', style:TextStyle(color:color,fontSize:13,fontWeight:FontWeight.w600))),
-      ]),
+      child: Row(
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: count / total,
+                color: color,
+                backgroundColor: AppColors.outlineSoft,
+                minHeight: 5,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Text(
+              '$label $count z $total',
+              style: TextStyle(
+                color: color,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1451,7 +1489,13 @@ class _IngredientsTab extends StatelessWidget {
             ),
           ),
         if (recipe.ingredients.isNotEmpty)
-          _RecipeProgress(label: 'Doma', count:recipe.ingredients.where((i) => checked.contains(i.id)).length,total:recipe.ingredients.length),
+          _RecipeProgress(
+            label: 'Doma',
+            count: recipe.ingredients
+                .where((i) => checked.contains(i.id))
+                .length,
+            total: recipe.ingredients.length,
+          ),
         if (recipe.ingredients.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 12),
@@ -1908,7 +1952,11 @@ class _StepsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RecipeProgress(label: 'Hotovo',count:recipe.steps.where((s)=>done.contains(s.id)).length,total:recipe.steps.length),
+        _RecipeProgress(
+          label: 'Hotovo',
+          count: recipe.steps.where((s) => done.contains(s.id)).length,
+          total: recipe.steps.length,
+        ),
         const Padding(
           padding: EdgeInsets.only(bottom: 10),
           child: Text(

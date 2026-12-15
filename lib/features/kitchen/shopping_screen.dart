@@ -33,7 +33,6 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   String get listId => widget.listId;
   bool _onlyMissing = false;
 
-
   Future<void> _add(BuildContext context, WidgetRef ref) async {
     while (context.mounted) {
       final result = await showShoppingItemSheet(context);
@@ -215,15 +214,20 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: SafeArea(top:false,child: Padding(
-        padding: const EdgeInsets.fromLTRB(16,6,16,10),
-        child: FilledButton.icon(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-          onPressed: () => _add(context, ref),
-          icon: const Icon(Icons.add_rounded, size: 26),
-          label: const Text('Přidat položku', style: TextStyle(fontSize: 16)),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+            ),
+            onPressed: () => _add(context, ref),
+            icon: const Icon(Icons.add_rounded, size: 26),
+            label: const Text('Přidat položku', style: TextStyle(fontSize: 16)),
+          ),
         ),
-      )),
+      ),
       body: Column(
         children: [
           _Progress(
@@ -280,7 +284,11 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                       ] else
                         for (final category in ShoppingCategory.all)
                           if (items
-                                  .where((i) => (!hideDone || !i.checked) && categoryOf(i) == category)
+                                  .where(
+                                    (i) =>
+                                        (!hideDone || !i.checked) &&
+                                        categoryOf(i) == category,
+                                  )
                                   .toList()
                               case final group when group.isNotEmpty) ...[
                             _CategoryHeader(
@@ -328,7 +336,9 @@ class _Progress extends StatelessWidget {
   const _Progress({
     required this.remaining,
     required this.total,
-    required this.shared, required this.hideDone, required this.onToggle,
+    required this.shared,
+    required this.hideDone,
+    required this.onToggle,
   });
 
   final int remaining;
@@ -344,25 +354,66 @@ class _Progress extends StatelessWidget {
     final accent = complete ? AppColors.success : AppColors.copperGold;
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 8),
-      child: HkCard(padding: const EdgeInsets.fromLTRB(14,8,10,12),child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children: [
-              if (shared) const Text('Rodinný seznam',style: TextStyle(color:AppColors.textSecondary,fontSize:12)),
-              Text(remainingLabel(remaining,total),style:TextStyle(color:accent,fontWeight: FontWeight.w700,fontSize:16)),
-            ])),
-            if (remaining > 0 && remaining < total)
-              TextButton(onPressed: onToggle,child:Text(hideDone ? 'Ukázat vše' : 'Jen chybějící',style: const TextStyle(fontSize:13)))
-            else if (complete) const Icon(Icons.check_circle_rounded,color:AppColors.success),
-          ]),
-          if(total>0)...[
-            const SizedBox(height: 6),
-            ClipRRect(borderRadius:BorderRadius.circular(6),child: LinearProgressIndicator(
-              value:(total-remaining)/total,minHeight:6,backgroundColor:AppColors.outline,color:accent)),
+      child: HkCard(
+        padding: const EdgeInsets.fromLTRB(14, 8, 10, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (shared)
+                        const Text(
+                          'Rodinný seznam',
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      Text(
+                        remainingLabel(remaining, total),
+                        style: TextStyle(
+                          color: accent,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (remaining > 0 && remaining < total)
+                  TextButton(
+                    onPressed: onToggle,
+                    child: Text(
+                      hideDone ? 'Ukázat vše' : 'Jen chybějící',
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                  )
+                else if (complete)
+                  const Icon(
+                    Icons.check_circle_rounded,
+                    color: AppColors.success,
+                  ),
+              ],
+            ),
+            if (total > 0) ...[
+              const SizedBox(height: 6),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: (total - remaining) / total,
+                  minHeight: 6,
+                  backgroundColor: AppColors.outline,
+                  color: accent,
+                ),
+              ),
+            ],
           ],
-        ],
-      )),
+        ),
+      ),
     );
   }
 }
@@ -392,7 +443,11 @@ class _CategoryHeader extends StatelessWidget {
           Expanded(
             child: Text(
               ShoppingCategory.label(category),
-              style: const TextStyle(fontSize:15,fontWeight:FontWeight.w700, fontFamily: 'NotoSerifHome'),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                fontFamily: 'NotoSerifHome',
+              ),
             ),
           ),
           if (remaining > 0)
@@ -483,89 +538,93 @@ class _ItemTile extends StatelessWidget {
           color: done ? AppColors.backgroundSecondary : AppColors.card,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onToggle,
-          onLongPress: onEdit,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 60),
-            child: Row(
-              children: [
-                Semantics(
-                  label: done ? 'Koupeno' : 'Koupit',
-                  child: Transform.scale(
-                    scale: 1.2,
-                    child: Checkbox(
-                      value: done,
-                      shape: const CircleBorder(),
-                      onChanged: (_) => onToggle(),
-                      activeColor: AppColors.success,
-                      side: const BorderSide(
-                        color: AppColors.copperGold,
-                        width: 2,
+            borderRadius: BorderRadius.circular(12),
+            onTap: onToggle,
+            onLongPress: onEdit,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 60),
+              child: Row(
+                children: [
+                  Semantics(
+                    label: done ? 'Koupeno' : 'Koupit',
+                    child: Transform.scale(
+                      scale: 1.2,
+                      child: Checkbox(
+                        value: done,
+                        shape: const CircleBorder(),
+                        onChanged: (_) => onToggle(),
+                        activeColor: AppColors.success,
+                        side: const BorderSide(
+                          color: AppColors.copperGold,
+                          width: 2,
+                        ),
                       ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item.name,
-                          style: TextStyle(
-                            fontSize: 16.5,
-                            decoration: done
-                                ? TextDecoration.lineThrough
-                                : null,
-                            color: done ? AppColors.textSecondary : null,
-                          ),
-                        ),
-                        if (subtitle.isNotEmpty)
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12.5,
-                              color: AppColors.textSecondary,
+                            item.name,
+                            style: TextStyle(
+                              fontSize: 16.5,
+                              decoration: done
+                                  ? TextDecoration.lineThrough
+                                  : null,
+                              color: done ? AppColors.textSecondary : null,
                             ),
                           ),
-                        ?tag,
-                      ],
-                    ),
-                  ),
-                ),
-                ConstrainedBox(
-                  constraints:BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * .31),
-                  child:InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: onEdit,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 14,
-                    ),
-                    child: Text(
-                      amount.isEmpty ? 'Upravit' : amount,
-                      style: TextStyle(
-                        fontSize: 15.5,
-                        color: done
-                            ? AppColors.textSecondary
-                            : AppColors.copperGold,
-                        fontWeight: FontWeight.w600,
+                          if (subtitle.isNotEmpty)
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ?tag,
+                        ],
                       ),
                     ),
                   ),
-                )),
-              ],
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: MediaQuery.sizeOf(context).width * .31,
+                    ),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: onEdit,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 14,
+                        ),
+                        child: Text(
+                          amount.isEmpty ? 'Upravit' : amount,
+                          style: TextStyle(
+                            fontSize: 15.5,
+                            color: done
+                                ? AppColors.textSecondary
+                                : AppColors.copperGold,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
       ),
-    ),);
+    );
   }
 }
 

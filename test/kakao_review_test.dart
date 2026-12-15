@@ -254,47 +254,97 @@ void main() {
       );
     });
   }
-  testWidgets('Při nákupu jde skrýt i vrátit hotové bez smazání', (tester) async {
+  testWidgets('Při nákupu jde skrýt i vrátit hotové bez smazání', (
+    tester,
+  ) async {
     final date = DateTime(2026);
-    final list = ShoppingList(id:'one',name:'Pátek',createdAt:date,updatedAt:date);
+    final list = ShoppingList(
+      id: 'one',
+      name: 'Pátek',
+      createdAt: date,
+      updatedAt: date,
+    );
     final items = [
-      for(final name in ['Máslo','Brambory']) ShoppingItem(id: name,listId:list.id,name:name,createdAt:date,updatedAt:date,checked:name=='Máslo'),
+      for (final name in ['Máslo', 'Brambory'])
+        ShoppingItem(
+          id: name,
+          listId: list.id,
+          name: name,
+          createdAt: date,
+          updatedAt: date,
+          checked: name == 'Máslo',
+        ),
     ];
-    await pumpApp(tester,location:Routes.shoppingList(list.id),shoppingLists:[list],shoppingItems:items);
-    expect(find.text('Máslo'),findsOneWidget);
+    await pumpApp(
+      tester,
+      location: Routes.shoppingList(list.id),
+      shoppingLists: [list],
+      shoppingItems: items,
+    );
+    expect(find.text('Máslo'), findsOneWidget);
     await tester.tap(find.text('Jen chybějící'));
     await tester.pumpAndSettle();
-    expect(find.text('Máslo'),findsNothing);
-    expect(find.text('Brambory'),findsOneWidget);
-    expect(find.text('Odstranit nakoupené (1)'),findsNothing);
+    expect(find.text('Máslo'), findsNothing);
+    expect(find.text('Brambory'), findsOneWidget);
+    expect(find.text('Odstranit nakoupené (1)'), findsNothing);
     await tester.tap(find.text('Ukázat vše'));
     await tester.pumpAndSettle();
-    expect(find.text('Máslo'),findsOneWidget);
-    expect(find.text('Zbývá koupit 1 z 2'),findsOneWidget);
+    expect(find.text('Máslo'), findsOneWidget);
+    expect(find.text('Zbývá koupit 1 z 2'), findsOneWidget);
   });
 
   testWidgets('Košík a záložky zůstanou dostupné po posunu', (tester) async {
-    final r = sampleRecipe().copyWith(ingredients:[
-      for(var i=1;i<=30;i++) Ingredient(id:'i$i',name:'Přísada $i',quantity:1,unit:'g'),
-    ]);
-    await pumpApp(tester,location:Routes.recipe(r.id),recipes:[r]);
+    final r = sampleRecipe().copyWith(
+      ingredients: [
+        for (var i = 1; i <= 30; i++)
+          Ingredient(id: 'i$i', name: 'Přísada $i', quantity: 1, unit: 'g'),
+      ],
+    );
+    await pumpApp(tester, location: Routes.recipe(r.id), recipes: [r]);
     await tester.ensureVisible(find.text('Přísada 1'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Přísada 1'));
     await tester.pumpAndSettle();
-    expect(find.text('Doma 1 z 30'),findsOneWidget);
-    await tester.drag(find.byType(CustomScrollView).first,const Offset(0,-920));
+    expect(find.text('Doma 1 z 30'), findsOneWidget);
+    await tester.drag(
+      find.byType(CustomScrollView).first,
+      const Offset(0, -920),
+    );
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('quick-shopping')).hitTestable(),findsOneWidget);
-    expect(find.text('Postup').hitTestable(),findsOneWidget);
+    expect(
+      find.byKey(const Key('quick-shopping')).hitTestable(),
+      findsOneWidget,
+    );
+    expect(find.text('Postup').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Postup'));
     await tester.pumpAndSettle();
-    expect(find.text('Hotovo 0 z 2').hitTestable(),findsOneWidget);
+    expect(find.text('Hotovo 0 z 2').hitTestable(), findsOneWidget);
     await tester.tap(find.text(r.steps.first.instruction));
     await tester.pumpAndSettle();
-    expect(find.text('Hotovo 1 z 2'),findsOneWidget);
+    expect(find.text('Hotovo 1 z 2'), findsOneWidget);
     await tester.tap(find.text('Suroviny'));
     await tester.pumpAndSettle();
-    expect(find.text('Doma 1 z 30').hitTestable(),findsOneWidget);
+    expect(find.text('Doma 1 z 30').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('Rychlý košík vynechá suroviny označené doma', (tester) async {
+    final recipe = sampleRecipe();
+    await pumpApp(
+      tester,
+      location: Routes.recipe(recipe.id),
+      recipes: [recipe],
+    );
+    await tester.ensureVisible(find.text('Vepřová žebra'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Vepřová žebra'));
+    await tester.pumpAndSettle();
+    expect(find.text('Doma 1 z 4'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('quick-shopping')));
+    await tester.pumpAndSettle();
+    expect(find.text('Doma · 1 z 4'), findsOneWidget);
+    expect(find.text('Přidat 3 suroviny'), findsOneWidget);
+    await tester.tap(find.text('Zahrnout vše'));
+    await tester.pumpAndSettle();
+    expect(find.text('Přidat 4 suroviny'), findsOneWidget);
   });
 }

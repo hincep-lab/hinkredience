@@ -240,7 +240,11 @@ class GroupCard extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     stops: [0.22, .7, 1],
-                    colors: [Color(0x00000000), Color(0xA6120C08),Color(0xFA120C08)],
+                    colors: [
+                      Color(0x00000000),
+                      Color(0xA6120C08),
+                      Color(0xFA120C08),
+                    ],
                   ),
                 ),
               ),
@@ -251,7 +255,6 @@ class GroupCard extends StatelessWidget {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,7 +324,9 @@ class GroupGrid extends StatelessWidget {
         final width = constraints.maxWidth - 32;
         final cardWidth = (width - gap * (columns - 1)) / columns;
         final scale = MediaQuery.textScalerOf(context).scale(15) / 15;
-        final height = (cardWidth / 1.32).clamp(112.0 * scale.clamp(1.0,2.0), 300.0).toDouble();
+        final height = (cardWidth / 1.32)
+            .clamp(112.0 * scale.clamp(1.0, 2.0), 300.0)
+            .toDouble();
         final rows = <List<RecipeGroup>>[
           for (var i = 0; i < recipeGroups.length; i += columns)
             recipeGroups.sublist(
