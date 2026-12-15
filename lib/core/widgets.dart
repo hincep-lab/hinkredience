@@ -275,8 +275,9 @@ String? categoryIllustration(Recipe recipe) {
   final group = groupOf(recipe);
   if (group.id == 'bezmasa' &&
       recipe.category.trim().isEmpty &&
-      recipe.ingredients.isEmpty)
+      recipe.ingredients.isEmpty) {
     return null;
+  }
   return group.asset;
 }
 
@@ -315,7 +316,7 @@ class RecipeCover extends StatelessWidget {
               alignment: Alignment.bottomLeft,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  color: const Color(0xE6120D09),
+                  color: AppColors.scrimStrong,
                   borderRadius: BorderRadius.circular(9),
                 ),
                 child: Padding(

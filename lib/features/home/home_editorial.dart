@@ -151,8 +151,8 @@ class HomeDishCard extends StatelessWidget {
                     colors: [
                       Color(0x19140C05),
                       Color(0x1C140C05),
-                      Color(0xCE130C06),
-                      Color(0xFA120B06),
+                      AppColors.scrimStrong,
+                      AppColors.scrimSolid,
                     ],
                     stops: [0, .28, .71, 1],
                   ),
@@ -173,7 +173,7 @@ class HomeDishCard extends StatelessWidget {
                         Flexible(
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: const Color(0xDA170F08),
+                              color: AppColors.scrimStrong,
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Padding(

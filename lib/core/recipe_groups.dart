@@ -451,8 +451,7 @@ final _sousVide = RegExp(r'sous-vide|sous vide|sousvide|vodni lazn');
 
 /// Způsoby přípravy uložené u receptu jako štítky.
 Set<PrepMethod> savedPrepMethods(Recipe r) => {
-  for (final t in r.tags)
-    if (PrepMethod.fromTag(t) case final m?) m,
+  for (final t in r.tags) ?PrepMethod.fromTag(t),
 };
 
 /// Odhad způsobů přípravy z postupu, vybavení, surovin, teplot a časů.

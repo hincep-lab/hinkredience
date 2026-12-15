@@ -88,7 +88,7 @@ class DocsSync {
   >
   sync() async {
     final uid = remote.userId;
-    if (uid == null)
+    if (uid == null) {
       return (
         errors: <String>[],
         offline: false,
@@ -96,6 +96,7 @@ class DocsSync {
         pushed: 0,
         news: const <FamilyNews>[],
       );
+    }
     final errors = <String>[];
     var offline = false;
     var pulled = 0;
@@ -272,8 +273,9 @@ class DocsSync {
     for (final session in await docs.diary()) {
       for (final photo in session.photos) {
         if (budget <= 0) return;
-        if (photo.remotePath == null || photos.localFile(photo) != null)
+        if (photo.remotePath == null || photos.localFile(photo) != null) {
           continue;
+        }
         try {
           final bytes = await remote.downloadPhoto(photo.remotePath!);
           final path = await photos.saveDownloaded(
@@ -555,8 +557,9 @@ class SupabaseRemoteDocs implements RemoteDocs {
           'deleted_at': deleted,
         };
       default:
-        if (d['list_id'] == null)
+        if (d['list_id'] == null) {
           return; // dostane seznam při příští synchronizaci
+        }
         row = {
           'id': doc.id,
           'list_id': d['list_id'],

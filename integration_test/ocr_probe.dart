@@ -5,7 +5,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:hinkredience/core/material.dart';
 import 'package:hinkredience/core/ocr.dart';
 import 'package:hinkredience/core/recipe_text.dart';
 import 'package:path_provider/path_provider.dart';
@@ -14,7 +14,11 @@ import 'recipe_photo.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const MaterialApp(home: Scaffold(body: Center(child: Text('OCR')))));
+  runApp(
+    const MaterialApp(
+      home: Scaffold(body: Center(child: Text('OCR'))),
+    ),
+  );
   await Future<void>.delayed(const Duration(seconds: 2));
   // ignore: avoid_print
   void log(String s) => print('HINK_OCR $s');

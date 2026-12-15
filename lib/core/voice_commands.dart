@@ -24,16 +24,18 @@ VoiceCommand? parseVoiceCommand(String words) {
   if (has([' pokracuj', ' pokracovat', ' znovu spust', ' rozbeh'])) {
     return VoiceCommand.resume;
   }
-  if (has([' pauz', ' pozastav', ' zastav', ' pockej']))
+  if (has([' pauz', ' pozastav', ' zastav', ' pockej'])) {
     return VoiceCommand.pause;
+  }
   if (has([' casovac', ' minutk', ' stopk', ' odpocitav', ' nastav cas'])) {
     return VoiceCommand.timer;
   }
   if (has([' surovin', ' co potrebuju', ' ingredienc'])) {
     return VoiceCommand.ingredients;
   }
-  if (has([' zpet', ' predchozi', ' vrat', ' minuly']))
+  if (has([' zpet', ' predchozi', ' vrat', ' minuly'])) {
     return VoiceCommand.previous;
+  }
   if (has([' opakuj', ' precti', ' znovu', ' jeste jednou', ' cti'])) {
     return VoiceCommand.repeat;
   }

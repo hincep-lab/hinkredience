@@ -9,6 +9,13 @@ abstract final class AppColors {
   /// Pozadí obrazovek.
   static const background = Color(0xFF120D09);
 
+  /// Zatmavení přes fotky a ilustrace (pozadí s průhledností), aby byl
+  /// text čitelný. Jednotné odstíny místo ručně psaných barev.
+  static const scrimFaint = Color(0x28120D09);
+  static const scrimMedium = Color(0xAA120D09);
+  static const scrimStrong = Color(0xD9120D09);
+  static const scrimSolid = Color(0xFA120D09);
+
   /// Druhá úroveň (spodní lišta, panely, pole formulářů).
   static const backgroundSecondary = Color(0xFF1E1610);
 

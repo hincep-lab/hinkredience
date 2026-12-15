@@ -132,7 +132,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: cp tool/review/compare.py tool/review/prepare.py tool/review/seed_check.dart test/review_start.dart "$RUNNER_TEMP/"
+      - run: cp tool/review/compare.py tool/review/prepare.py tool/review/seed_check.dart tool/review/review_start.dart "$RUNNER_TEMP/"
       - uses: actions/checkout@v4
         if: matrix.version == 'puvodni'
         with:

@@ -302,8 +302,9 @@ ShoppingItem? _findTarget(List<ShoppingItem> open, ShoppingDraft draft) {
   final quantity = (draft.quantity ?? 0) > 0 ? draft.quantity : null;
   if (quantity == null) return (quantity: target.quantity, unit: target.unit);
   final base = toBaseUnit(quantity, draft.unit);
-  if (target.quantity == null)
+  if (target.quantity == null) {
     return (quantity: base.quantity, unit: base.unit);
+  }
   final targetBase = toBaseUnit(target.quantity!, target.unit);
   return (quantity: targetBase.quantity + base.quantity, unit: targetBase.unit);
 }

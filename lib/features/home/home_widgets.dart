@@ -242,8 +242,8 @@ class GroupCard extends StatelessWidget {
                     stops: [0.22, .7, 1],
                     colors: [
                       Color(0x00000000),
-                      Color(0xA6120C08),
-                      Color(0xFA120C08),
+                      AppColors.scrimMedium,
+                      AppColors.scrimSolid,
                     ],
                   ),
                 ),
@@ -615,7 +615,7 @@ class RecipeHeartButton extends ConsumerWidget {
             height: 36,
             decoration: const BoxDecoration(
               shape: BoxShape.circle,
-              color: Color(0x99120C08),
+              color: AppColors.scrimMedium,
             ),
             child: StatusMark(
               selected: on,
