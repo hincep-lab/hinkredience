@@ -28,6 +28,7 @@ import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
 import '../hinkulin/hinkulin_widgets.dart';
+import '../hinkulin/hinkulin_logic.dart' show clipForStep;
 import '../home/home_editorial.dart' show homeEditorialSerif;
 import '../home/home_widgets.dart' show RecipeArtwork;
 import '../kitchen/diary_screen.dart' show diaryDate;
@@ -96,6 +97,34 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   /// Odškrtnuté (hotové) kroky postupu – příprava na režim vaření.
   final _doneSteps = <String>{};
   int _photoIndex = 0;
+  int _take = 0;
+  (int, String)? _cue;
+
+  void _markIngredient(Recipe recipe, String id) {
+    setState(() {
+      _cue = null;
+      if (_checked.remove(id)) return;
+      _checked.add(id);
+      final count = recipe.ingredients.where((item)=>_checked.contains(item.id)).length;
+      if(count==recipe.ingredients.length) {
+        _cue=(++_take,'celebrate');
+      } else if(count==1 || count==recipe.ingredients.length~/2) {
+        _cue=(++_take,count==1?'wink':'thumb_up');
+      }
+    });
+  }
+
+  void _markStep(Recipe recipe, String id) {
+    setState((){
+      _cue=null;
+      if(_doneSteps.remove(id)) return;
+      _doneSteps.add(id);
+      final next=recipe.steps.where((step)=>!_doneSteps.contains(step.id)).firstOrNull;
+      final gesture = next==null ? 'celebrate' :
+          (clipForStep(next.instruction) ?? 'thumb_up');
+      _cue=(++_take,gesture);
+    });
+  }
 
   /// Zobrazit suroviny bez chilli (jen pohled, recept se nemění).
   bool _mild = false;
@@ -427,7 +456,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             leading: const _CircleBack(),
             actions: [
               if (!recipe.isDeleted)
-                HinkulinRecipeButton(recipe: recipe, servings: servings),
+                HinkulinRecipeButton(recipe: recipe, servings: servings, cue:_cue),
               _CircleAction(
                 tooltip: recipe.isFavorite
                     ? 'Odebrat z oblíbených'
@@ -537,7 +566,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             child: LayoutBuilder(
               builder: (context, constraints) => SizedBox(
                 height: recipe.photos.isEmpty
-                    ? 80
+                    ? (dishIllustration(recipe)==null?80:124)
                     : (constraints.maxWidth * 0.62).clamp(170.0, 286.0),
                 child: _PhotoHeader(
                   recipe: recipe,
@@ -672,7 +701,19 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               color: AppColors.background,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 8),
-                child: _TabStrip(selected: _tab, onSelected: _switchTab),
+                child: Column(mainAxisSize: MainAxisSize.min,children:[
+                  _TabStrip(selected: _tab, onSelected: _switchTab),
+                  if(_tab==_Tab.recipe && shown.ingredients.isNotEmpty)
+                    _RecipeProgress(
+                      label:'Doma',count:shown.ingredients.where((i)=>_checked.contains(i.id)).length,
+                      total:shown.ingredients.length,
+                    ),
+                  if(_tab==_Tab.steps && recipe.steps.isNotEmpty)
+                    _RecipeProgress(
+                      label:'Hotovo',count:recipe.steps.where((step)=>_doneSteps.contains(step.id)).length,
+                      total:recipe.steps.length,
+                    ),
+                ]),
               ),
             ),
           ),
@@ -682,7 +723,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
             sliver: SliverList.list(
               children: [
                 AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 220),
                   child: KeyedSubtree(
                     key: ValueKey(_tab),
                     child: switch (_tab) {
@@ -694,9 +735,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                         checked: _checked,
                         onServings: (value) =>
                             setState(() => _servings = value),
-                        onToggle: (id) => setState(() {
-                          if (!_checked.remove(id)) _checked.add(id);
-                        }),
+                        onToggle: (id) => _markIngredient(shown,id),
                         onShopping: () => _toShopping(shown),
                         onActual: (item) async {
                           final value = await askActualAmount(
@@ -714,9 +753,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                         recipe: recipe,
                         servings: servings,
                         done: _doneSteps,
-                        onToggle: (id) => setState(() {
-                          if (!_doneSteps.remove(id)) _doneSteps.add(id);
-                        }),
+                        onToggle: (id) => _markStep(recipe,id),
                       ),
                       _Tab.notes => _NotesTab(
                         recipe: recipe,
@@ -944,6 +981,30 @@ class _PhotoHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final photos = recipe.photos;
     if (photos.isEmpty) {
+      if(dishIllustration(recipe) case final image?) {
+        return Padding(
+          padding:const EdgeInsets.fromLTRB(18,4,18,0),
+          child:ClipRRect(
+            borderRadius:BorderRadius.circular(20),
+            child:Stack(fit:StackFit.expand,children:[
+              Image.asset(image,fit:BoxFit.cover,excludeFromSemantics:true),
+              const DecoratedBox(decoration:BoxDecoration(
+                gradient:LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,
+                  colors:[Colors.transparent,Color(0xD9120D09)]))),
+              Align(alignment:Alignment.bottomLeft,child:Padding(padding:const EdgeInsets.fromLTRB(12,0,10,8),
+                child:Row(children:[
+                  const Expanded(child:Text('Ilustrace AI',style:TextStyle(fontSize:12,fontWeight:FontWeight.w600,color:AppColors.text))),
+                  if(onAddPhoto!=null) Flexible(flex:2,child:FilledButton.icon(
+                    key:const Key('add-main-photo'),
+                    style:_overPhoto,onPressed:onAddPhoto,
+                    icon:const Icon(Icons.add_a_photo_outlined,size:18),
+                    label:const Text('Přidat fotku'),
+                  )),
+                ]))),
+            ]),
+          ),
+        );
+      }
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18),
         child: Row(
@@ -1121,7 +1182,8 @@ class _TabStrip extends StatelessWidget {
               color: Colors.transparent,
               child: InkWell(
                 onTap: () => onSelected(tab),
-                child: Container(
+                child: AnimatedContainer(
+                  duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 180),
                   alignment: Alignment.center,
                   constraints: const BoxConstraints(minHeight: 46),
                   padding: const EdgeInsets.symmetric(
@@ -1317,17 +1379,17 @@ class _RecipeProgress extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = count == total ? AppColors.success : AppColors.copperGold;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.only(top: 7),
       child: Row(
         children: [
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
+              child: ChecklistBar(
                 value: count / total,
                 color: color,
-                backgroundColor: AppColors.outlineSoft,
-                minHeight: 5,
+                background: AppColors.outlineSoft,
+                height: 5,
               ),
             ),
           ),
@@ -1487,14 +1549,6 @@ class _IngredientsTab extends StatelessWidget {
                 fontSize: 12.5,
               ),
             ),
-          ),
-        if (recipe.ingredients.isNotEmpty)
-          _RecipeProgress(
-            label: 'Doma',
-            count: recipe.ingredients
-                .where((i) => checked.contains(i.id))
-                .length,
-            total: recipe.ingredients.length,
           ),
         if (recipe.ingredients.isEmpty)
           const Padding(
@@ -1952,11 +2006,6 @@ class _StepsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _RecipeProgress(
-          label: 'Hotovo',
-          count: recipe.steps.where((s) => done.contains(s.id)).length,
-          total: recipe.steps.length,
-        ),
         const Padding(
           padding: EdgeInsets.only(bottom: 10),
           child: Text(
@@ -1989,11 +2038,11 @@ class _StepsTab extends StatelessWidget {
                             : null,
                         shape: BoxShape.circle,
                       ),
-                      child: done.contains(recipe.steps[i].id)
+                      child: StatusMark(selected:done.contains(recipe.steps[i].id),child: done.contains(recipe.steps[i].id)
                           ? const Icon(
                               Icons.check_rounded,
                               size: 20,
-                              color: AppColors.copperGold,
+                              color: AppColors.success,
                             )
                           : Text(
                               '${i + 1}',
@@ -2001,7 +2050,7 @@ class _StepsTab extends StatelessWidget {
                                 color: AppColors.onAccent,
                                 fontWeight: FontWeight.w800,
                               ),
-                            ),
+                            )),
                     ),
                   ),
                   const SizedBox(width: 14),

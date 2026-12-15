@@ -6,6 +6,7 @@ import 'app_colors.dart';
 import 'app_theme.dart';
 import 'formatters.dart';
 import 'material.dart';
+import 'sale_dishes.dart' show allSaleDishes;
 
 /// Nápis HINKredience° – „HINK“ stříbrně, „redience°“ měděně.
 class Wordmark extends StatelessWidget {
@@ -260,6 +261,39 @@ class PhotoPlaceholder extends StatelessWidget {
   }
 }
 
+/// Ilustrace je součástí vzhledu, nikoli fotogalerií nebo synchronizace.
+/// U upraveného složení už nemusí odpovídat. Pak zůstává značka s iniciálami.
+const _illustratedIds = {
+  'bramboraky',
+  'bramborova-musaka',
+  'hovezi-gulas',
+  'hovezi-na-cibulce',
+  'karbanatky-kase',
+  'kulajda',
+  'kure-paprika',
+  'kureci-stehna-pecena',
+  'lasagne',
+  'plnene-papriky',
+  'svickova',
+  'zapecene-veprove',
+};
+final _illustratedDishes = {
+  for (final dish in allSaleDishes)
+    if (_illustratedIds.contains(dish.id)) dish.title: dish,
+};
+
+String? dishIllustration(Recipe recipe) {
+  if (recipe.photos.isNotEmpty) return null;
+  final dish = _illustratedDishes[recipe.title];
+  if (dish == null || dish.ingredients.length != recipe.ingredients.length) {
+    return null;
+  }
+  for (final (i, ingredient) in dish.ingredients.indexed) {
+    if (ingredient.name != recipe.ingredients[i].name) return null;
+  }
+  return 'assets/images/dish-${dish.id}.webp';
+}
+
 /// Titulní fotografie receptu (první v pořadí) nebo zástupná plocha.
 class RecipeCover extends StatelessWidget {
   const RecipeCover({super.key, required this.recipe});
@@ -268,7 +302,11 @@ class RecipeCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (recipe.photos.isEmpty) return const PhotoPlaceholder();
+    if (recipe.photos.isEmpty) {
+      final image = dishIllustration(recipe);
+      if (image == null) return const PhotoPlaceholder();
+      return Image.asset(image, fit: BoxFit.cover, semanticLabel: 'Ilustrační obrázek');
+    }
     // První fotka je hlavní.
     return RecipePhotoView(photo: recipe.photos.first, thumbnail: true);
   }
@@ -530,4 +568,58 @@ Future<bool> confirm(
     ),
   );
   return result ?? false;
+}
+
+
+/// Stejná odezva pro nákup, suroviny i jednotlivé kroky.
+class ChecklistBar extends StatelessWidget {
+  const ChecklistBar({super.key,required this.value,required this.color,
+      required this.background,required this.height});
+  final double value;
+  final Color color;
+  final Color background;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double fraction) => LinearProgressIndicator(
+      value: fraction, minHeight: height, color: color,
+      backgroundColor: background,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return bar(value);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: value),
+      curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 260),
+      builder: (context, fraction, _) => bar(fraction),
+    );
+  }
+}
+
+/// Animuje změnu ikony, původní ikona už nereaguje na dotek ani čtečku.
+class StatusMark extends StatelessWidget {
+  const StatusMark({super.key, required this.selected, required this.child});
+  final bool selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 210),
+      reverseDuration: const Duration(milliseconds: 95),
+      transitionBuilder: (icon, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: .68, end: 1).chain(CurveTween(curve: Curves.easeOutBack)).animate(animation),
+          child: icon,
+        ),
+      ),
+      layoutBuilder: (current, previous) => Stack(alignment: Alignment.center,children:[
+        for(final old in previous) ExcludeSemantics(child:IgnorePointer(child:old)),
+        ?current,
+      ]),
+      child: KeyedSubtree(key: ValueKey(selected), child: child),
+    );
+  }
 }

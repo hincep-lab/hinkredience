@@ -11,6 +11,7 @@ import '../../core/shopping.dart';
 import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../core/best_buy.dart';
+import '../hinkulin/hinkulin_widgets.dart' show HinkulinReaction;
 import 'best_buy_panel.dart';
 import 'shopping_lists_screen.dart';
 
@@ -164,7 +165,7 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
               loyaltyChains: prefs.cards,
             )?.offer;
       return _ItemTile(
-        item: item,
+        key:ValueKey(item.id),item: item,
         onToggle: () => _toggle(ref, item),
         onEdit: () => _edit(context, ref, item),
         onRemove: () => _remove(context, ref, item),
@@ -393,20 +394,20 @@ class _Progress extends StatelessWidget {
                     ),
                   )
                 else if (complete)
-                  const Icon(
-                    Icons.check_circle_rounded,
-                    color: AppColors.success,
-                  ),
+                  const SizedBox.square(dimension:44, child: HinkulinReaction(
+                    cue:(1,'celebrate'),size:44,
+                    fallback:Icon(Icons.check_circle_rounded,color:AppColors.success),
+                  )),
               ],
             ),
             if (total > 0) ...[
               const SizedBox(height: 6),
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
+                child: ChecklistBar(
                   value: (total - remaining) / total,
-                  minHeight: 6,
-                  backgroundColor: AppColors.outline,
+                  height: 6,
+                  background: AppColors.outline,
                   color: accent,
                 ),
               ),
@@ -496,6 +497,7 @@ class _StoreHeader extends StatelessWidget {
 
 class _ItemTile extends StatelessWidget {
   const _ItemTile({
+    super.key,
     required this.item,
     required this.onToggle,
     required this.onEdit,
