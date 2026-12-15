@@ -35,7 +35,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
   bool _onlyMissing = false;
 
   Future<void> _add(BuildContext context, WidgetRef ref) async {
-    while (context.mounted) {
+    while (true) {
+      if (!context.mounted) return;
       final result = await showShoppingItemSheet(context);
       if (result == null) return;
       final docs = await ref.read(docsRepositoryProvider.future);

@@ -19,7 +19,9 @@ import 'package:hinkredience/data/recipe_repository.dart';
 import 'package:hinkredience/features/cooking/cooking_screen.dart';
 import 'package:hinkredience/features/kitchen/wishes.dart';
 import 'package:hinkredience/features/photos/photo_editor.dart';
+import 'package:hinkredience/features/more/timer_screen.dart';
 import 'package:hinkredience/features/recipes/recipe_detail_screen.dart';
+import 'package:hinkredience/features/recipes/tags_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -1469,9 +1471,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(tags);
     await tester.pumpAndSettle();
-    expect(path(), Routes.tags);
+    expect(find.byType(TagsScreen), findsOneWidget);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
+    expect(find.byType(TagsScreen), findsNothing);
     expect(path(), Routes.recipes);
 
     await tester.tap(find.text('Více').last);
@@ -1483,9 +1486,10 @@ void main() {
     await tester.pumpAndSettle();
     router.push(Routes.timer);
     await tester.pumpAndSettle();
-    expect(path(), Routes.timer);
+    expect(find.byType(TimerScreen), findsOneWidget);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
+    expect(find.byType(TimerScreen), findsNothing);
     expect(path(), Routes.home);
   });
 }
