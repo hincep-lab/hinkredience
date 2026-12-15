@@ -440,8 +440,9 @@ void main() {
         matching: find.byType(HinkulinPlayer),
       );
       expect(player, mode == 'active' ? findsOneWidget : findsNothing);
-      if (mode == 'active')
+      if (mode == 'active') {
         expect(tester.widget<HinkulinPlayer>(player).clip, 'wink');
+      }
       await tester.tap(find.text('Vepřová žebra'));
       await tester.pumpAndSettle();
       expect(find.text('Doma 0 z 4'), findsOneWidget);

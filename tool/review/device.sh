@@ -15,7 +15,25 @@ sdkmanager --install 'emulator' "$sys" > "$RUNNER_TEMP/emulator-install.log" 2>&
 echo no | avdmanager create avd --name testhink --package "$sys" --device pixel_6 --force
 flutter pub get
 python3 tool/review/prepare.py
-flutter build apk --release --target-platform android-x64 --split-per-abi --build-number="$GITHUB_RUN_NUMBER"
+mkdir -p "$HOME/.gradle/init.d"
+cat > "$HOME/.gradle/init.d/hink-review.gradle" <<'GRADLE'
+beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        mavenCentral()
+        google()
+        gradlePluginPortal()
+    }
+}
+GRADLE
+build_for_check(){
+  flutter build apk --release --target-platform android-x64 --split-per-abi --build-number="$GITHUB_RUN_NUMBER"
+}
+if ! build_for_check; then
+  sleep 25
+  # Záložní veřejné zrcadlo Maven Central provozované Googlem.
+  sed -i '/mavenCentral()/i\        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }' "$HOME/.gradle/init.d/hink-review.gradle"
+  build_for_check
+fi
 emulator -avd testhink -no-snapshot -no-boot-anim -no-window -no-audio -no-metrics -gpu swiftshader_indirect -memory 2048 -cores 2 -camera-back none -camera-front none > "$RUNNER_TEMP/emulator.log" 2>&1 &
 emu=$!
 trap 'tail -c 1000 "$RUNNER_TEMP/emulator.log"; kill "$emu" || true' EXIT
@@ -45,8 +63,11 @@ shot restart
 # Otevřít doporučené jídlo, postup a první krok.
 adb shell input tap 425 1050
 shot recipe
-adb shell uiautomator dump /sdcard/recipe.xml
-adb exec-out cat /sdcard/recipe.xml > build/device/recipe.xml
+for n in 1 2 3; do
+  adb shell uiautomator dump /sdcard/recipe.xml || true
+  if adb exec-out cat /sdcard/recipe.xml > build/device/recipe.xml && grep -q Postup build/device/recipe.xml; then break; fi
+  sleep 1
+done
 python3 - <<'PY'
 import re, subprocess, xml.etree.ElementTree as ET
 for n in ET.parse("build/device/recipe.xml").iter("node"):
