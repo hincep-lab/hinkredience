@@ -161,3 +161,31 @@ jobs:
           cp "$RUNNER_TEMP/seed_check.dart" tool/review/
           cp "$RUNNER_TEMP/review_start.dart" test/review_seed_test.dart
           flutter test -r expanded test/review_seed_test.dart
+
+  report:
+    needs: screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: porovnani-*
+          path: snimky
+      - name: Vytvořit samostatné porovnání ze snímků
+        run: python3 tool/review/report.py snimky/porovnani-puvodni snimky/porovnani-nahled
+      - name: Zkouška pěti šířek, výběru verze a místních poznámek
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright-core@1.58.2
+          CHROME_BIN=$(command -v google-chrome) NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tool/review/report.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: porovnani-pro-kontrolu
+          path: |
+            HINKredience-Porovnani.html
+            HINKredience-Domu.png
+            testdesk*.jpg
+          retention-days: 10
