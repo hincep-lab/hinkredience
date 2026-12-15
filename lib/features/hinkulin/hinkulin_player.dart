@@ -22,6 +22,7 @@ class HinkulinPlayer extends StatefulWidget {
     this.take = 0,
     this.animate = true,
     this.portrait = false,
+    this.playOnce = false,
     this.onFinish,
   });
 
@@ -36,6 +37,9 @@ class HinkulinPlayer extends StatefulWidget {
   /// Portrét pro běžné reakce. Speciální pohyby a galerie
   /// nadále používají celý původní katalog animací.
   final bool portrait;
+
+  /// Jednorázová odezva v liště i pro klipy, které v galerii běží dokola.
+  final bool playOnce;
   final VoidCallback? onFinish;
 
   @override
@@ -100,13 +104,15 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
   HinkulinClip get _clip =>
       hinkulinClipById[widget.clip] ?? hinkulinClipById['idle']!;
 
+  bool get _once => widget.playOnce || !_clip.loop;
+
   bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final wantStatic = !widget.animate || _reduced;
-    _routeVisible = TickerMode.of(context);
+    _routeVisible = TickerMode.valuesOf(context).enabled;
     if (!_started || wantStatic != _static) {
       _start();
     } else {
@@ -120,6 +126,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     if (oldWidget.clip != widget.clip ||
         oldWidget.take != widget.take ||
         oldWidget.portrait != widget.portrait ||
+        oldWidget.playOnce != widget.playOnce ||
         oldWidget.animate != widget.animate) {
       _start();
     }
@@ -132,7 +139,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     _static = !widget.animate || _reduced;
     if (_static) {
       // Bez pohybu: jednorázová reakce je hned „hotová“.
-      if (!_clip.loop) {
+      if (_once) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted && generation == _generation) widget.onFinish?.call();
         });
@@ -186,7 +193,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
       // Poškozený nebo chybějící soubor: zůstane statický portrét.
       if (mounted && generation == _generation) {
         setState(() => _static = true);
-        if (!clip.loop) widget.onFinish?.call();
+        if (_once) widget.onFinish?.call();
       }
     }
   }
@@ -198,8 +205,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
       _waitingForResume = true;
       return;
     }
-    final clip = _clip;
-    if (!clip.loop && _shown >= codec.frameCount) {
+    if (_once && _shown >= codec.frameCount) {
       widget.onFinish?.call();
       return;
     }
@@ -210,7 +216,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
       if (!mounted || generation != _generation) return;
       _stop();
       setState(() => _static = true);
-      if (!clip.loop) widget.onFinish?.call();
+      if (_once) widget.onFinish?.call();
       return;
     }
     if (!mounted || generation != _generation) {

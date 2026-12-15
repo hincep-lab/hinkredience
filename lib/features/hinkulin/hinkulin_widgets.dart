@@ -301,6 +301,7 @@ class _HinkulinReactionState extends ConsumerState<HinkulinReaction> {
     return RepaintBoundary(
       child: HinkulinPlayer(
         clip: cue.$2,
+        playOnce: true,
         take: cue.$1,
         size: widget.size,
         portrait: prefs.portrait,

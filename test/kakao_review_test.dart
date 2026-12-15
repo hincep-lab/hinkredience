@@ -405,6 +405,8 @@ void main() {
     await tester.tap(find.text(r.steps.first.instruction));
     await tester.pump();
     expect(cue(), (1, 'stir'));
+    final player = tester.widget<HinkulinPlayer>(find.byType(HinkulinPlayer));
+    expect(player.playOnce, isTrue);
     await tester.ensureVisible(find.text(r.steps.last.instruction));
     await tester.pump();
     await tester.tap(find.text(r.steps.last.instruction));
@@ -478,5 +480,24 @@ void main() {
     expect(progress(), .25);
     await tester.pumpWidget(probe(true, 1));
     expect(progress(), 1);
+  });
+
+  testWidgets('Míchání v liště se dokončí jednou i bez pohybu', (tester) async {
+    var count = 0;
+    Widget sample(bool once) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: HinkulinPlayer(
+        clip: 'stir',
+        size: 36,
+        animate: false,
+        playOnce: once,
+        onFinish: () => count++,
+      ),
+    );
+    await tester.pumpWidget(sample(false));
+    expect(count, 0);
+    await tester.pumpWidget(sample(true));
+    await tester.pumpWidget(sample(true));
+    expect(count, 1);
   });
 }
