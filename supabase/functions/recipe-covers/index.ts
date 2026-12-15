@@ -15,9 +15,14 @@
 //    (nahrání s x-upsert: false, žádné DELETE).
 //  * Servisní klíč projektu zůstává v Supabase (proměnné funkce); funkce
 //    s ním volá jen úzké databázové funkce a nahrání souboru.
+//  * Akce „catalog“: ilustrace vestavěných jídel z katalogu aplikace do
+//    veřejného úložiště dish-art/1024/<id>.jpg (stejný klíč a stejný model).
+//    Nic se nepřiřazuje k receptům a existující soubory se nepřepisují.
 
-export const VERSION = "2026-11-19";
+export const VERSION = "2026-12-15";
 export const BUCKET = "recipe-photos";
+export const CATALOG_BUCKET = "dish-art";
+export const MAX_CATALOG_PER_RUN = 6;
 export const MAX_PER_RUN = 5;
 const MAX_IMAGE_BYTES = 8_000_000;
 
@@ -116,13 +121,31 @@ export function buildPrompt(job: Pick<Job, "title" | "description" | "category" 
     cuisine ? `Cuisine: ${clean(cuisine, 40)}.` : "",
     methods.length ? `Preparation: ${methods.join(", ")}.` : "",
     ingredients.length ? `Visible main ingredients must match: ${ingredients.join(", ")}.` : "",
-    "Show exactly one plated serving as it really looks when cooked at home by a good cook, " +
-    "realistic portion and textures, appetizing, natural soft daylight, shallow depth of field, " +
-    "slightly elevated 45-degree angle, the dish centered with some space around it so it can be cropped " +
-    "to a square or a wide banner. Simple neutral table and plate.",
-    "Strictly: a single photo, no collage, no split image, no text, no letters, no labels, no logos, " +
-    "no watermark, no people, no hands, no packaging.",
+    STYLE,
+    NEGATIVE,
   ].filter(Boolean).join("\n");
+}
+
+const STYLE = "Show exactly one plated serving as it really looks when cooked at home by a good cook, " +
+  "realistic portion and textures, appetizing, natural soft daylight, shallow depth of field, " +
+  "slightly elevated 45-degree angle, the dish centered with some space around it so it can be cropped " +
+  "to a square or a wide banner. Simple neutral table and plate.";
+const NEGATIVE = "Strictly: a single photo, no collage, no split image, no text, no letters, no labels, no logos, " +
+  "no watermark, no people, no hands, no packaging.";
+
+/**
+ * Zadání pro katalog: přesný anglický popis vzhledu jídla (model českým
+ * názvům nerozumí), český název jen pro kontext.
+ */
+export function catalogPrompt(item: Pick<CatalogItem, "title" | "look">): string {
+  const look = clean(item.look, 600);
+  const title = clean(item.title, 160);
+  return [
+    `Professional, photorealistic food photograph of one finished traditional dish: ${look}.`,
+    `Czech dish name: "${title}". Show only what is described, no extra ingredients.`,
+    STYLE,
+    NEGATIVE,
+  ].join("\n");
 }
 
 // ---------------------------------------------------------------- Supabase
@@ -177,8 +200,13 @@ export class Db {
   }
 
   /** Nahraje soubor; existující soubor NEPŘEPÍŠE (x-upsert: false). */
-  async upload(path: string, bytes: Uint8Array, type: string): Promise<"created" | "exists"> {
-    const res = await this.call(`/storage/v1/object/${BUCKET}/${encodePath(path)}`, {
+  async upload(
+    path: string,
+    bytes: Uint8Array,
+    type: string,
+    bucket = BUCKET,
+  ): Promise<"created" | "exists"> {
+    const res = await this.call(`/storage/v1/object/${bucket}/${encodePath(path)}`, {
       method: "POST",
       headers: this.headers({
         "Content-Type": type,
@@ -195,8 +223,8 @@ export class Db {
   }
 
   /** Existuje soubor v úložišti a má rozumnou velikost? */
-  async exists(path: string): Promise<boolean> {
-    const res = await this.call(`/storage/v1/object/info/${BUCKET}/${encodePath(path)}`, {
+  async exists(path: string, bucket = BUCKET): Promise<boolean> {
+    const res = await this.call(`/storage/v1/object/info/${bucket}/${encodePath(path)}`, {
       headers: this.headers(),
     });
     if (!res.ok) return false;
@@ -383,6 +411,82 @@ export async function run(
   return { results, usage: await db.rpc("cover_usage", {}) };
 }
 
+// ------------------------------------------------------------ katalog jídel
+
+export interface CatalogItem {
+  id: string;
+  title: string;
+  description?: string;
+  category?: string;
+  ingredients?: string[];
+  /** Anglický popis vzhledu (přednost před českým názvem). */
+  look?: string;
+}
+
+export interface CatalogResult {
+  id: string;
+  status: "created" | "exists" | "failed" | "skipped";
+  error?: string;
+}
+
+/** Klíč jídla z katalogu aplikace: jen malá písmena, číslice a pomlčky. */
+export function validCatalogId(id: unknown): id is string {
+  return typeof id === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && id.length <= 60;
+}
+
+/** Složka ilustrací v rozlišení 1024 px. */
+export const CATALOG_DIR = "1024";
+
+/**
+ * Ilustrace vestavěných jídel. Soubor dish-art/1024/<id>.jpg se vytvoří jen
+ * tehdy, když ještě neexistuje. Po vyčerpání bezplatného přídělu se zbytek
+ * přeskočí a dá se spustit znovu další den.
+ */
+export async function runCatalog(
+  env: Env,
+  items: unknown,
+  fetchImpl: FetchLike,
+): Promise<CatalogResult[]> {
+  const list = (Array.isArray(items) ? items : []).slice(0, MAX_CATALOG_PER_RUN);
+  const db = new Db(env, fetchImpl);
+  const settings = await db.settings();
+  const results: CatalogResult[] = [];
+  let quota = false;
+  for (const raw of list) {
+    const item = raw as CatalogItem;
+    if (!validCatalogId(item?.id) || !clean(item?.title, 160)) {
+      results.push({ id: String(item?.id ?? ""), status: "failed", error: "Neplatné jídlo." });
+      continue;
+    }
+    const path = `${CATALOG_DIR}/${item.id}.jpg`;
+    if (quota) {
+      results.push({ id: item.id, status: "skipped", error: "Vyčerpaný denní příděl." });
+      continue;
+    }
+    try {
+      if (await db.exists(path, CATALOG_BUCKET)) {
+        results.push({ id: item.id, status: "exists" });
+        continue;
+      }
+      const prompt = clean(item.look, 600) ? catalogPrompt(item) : buildPrompt({
+        title: item.title,
+        description: item.description ?? "",
+        category: item.category ?? "",
+        tags: [],
+        ingredients: (Array.isArray(item.ingredients) ? item.ingredients : []).map((name) => ({ name })),
+      });
+      const image = await generateImage(prompt, settings, env, fetchImpl);
+      const status = await db.upload(path, image.bytes, image.type, CATALOG_BUCKET);
+      results.push({ id: item.id, status });
+    } catch (error) {
+      const e = error as HttpError;
+      if (e.quota) quota = true;
+      results.push({ id: item.id, status: "failed", error: clean(e.message, 160) });
+    }
+  }
+  return results;
+}
+
 // ------------------------------------------------------------------- HTTP
 
 export function sameSecret(a: string, b: string): boolean {
@@ -418,6 +522,16 @@ export async function handle(req: Request, env: Env, fetchImpl: FetchLike = fetc
     return reply(400, { error: "Neplatný požadavek." });
   }
   const action = payload?.action;
+  if (action === "catalog") {
+    try {
+      const results = await runCatalog(env, payload?.items, fetchImpl);
+      console.log(JSON.stringify({ catalog: results.map((r) => ({ i: r.id, s: r.status, e: r.error })) }));
+      return reply(200, { version: VERSION, results });
+    } catch (error) {
+      console.error("recipe-covers catalog:", (error as Error).message);
+      return reply(500, { error: (error as Error).message });
+    }
+  }
   if (action !== "run" && action !== "dry-run") return reply(400, { error: "Neznámá akce." });
   try {
     const out = await run(env, { limit: Number(payload?.limit) || 1, dryRun: action === "dry-run" }, fetchImpl);
