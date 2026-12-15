@@ -320,6 +320,17 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
                         }),
                       ),
                     ),
+                  // Štítky (dříve samostatná záložka): výběr podle
+                  // příležitosti, kuchyně a způsobu přípravy.
+                  ActionChip(
+                    avatar: const Icon(
+                      Icons.sell_outlined,
+                      size: 18,
+                      color: AppColors.copperGold,
+                    ),
+                    label: const Text('Štítky'),
+                    onPressed: () => context.push(Routes.tags),
+                  ),
                 ],
               ),
             ),

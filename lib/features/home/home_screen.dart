@@ -85,15 +85,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     setState(() => _filters = previous);
   }
 
-  void _focusSearch() {
-    _scroll.animateTo(
-      0,
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
-    );
-    _searchFocus.requestFocus();
-  }
-
   void _togglePrep(PrepMethod p) {
     final next = {..._filters.prep};
     if (!next.remove(p)) next.add(p);
@@ -215,8 +206,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             _Header(
-              onMenu: () => context.push(Routes.more),
-              onSearch: _focusSearch,
+              // Nabídka je teď záložka Více.
+              onMenu: () => context.go(Routes.more),
               onAlerts: () => context.push(Routes.family),
               alertDot: wishCount > 0,
             ),
@@ -316,7 +307,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 icon: Icons.local_fire_department_rounded,
                 title: 'Oblíbené recepty',
                 actionLabel: 'Zobrazit všechny',
-                onAction: () => context.go(Routes.favorites),
+                onAction: () => context.push(Routes.favorites),
               ),
               FavoritesStrip(recipes: favorites),
               if (recipes.isNotEmpty)
@@ -465,13 +456,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 class _Header extends StatelessWidget {
   const _Header({
     required this.onMenu,
-    required this.onSearch,
     required this.onAlerts,
     required this.alertDot,
   });
 
   final VoidCallback onMenu;
-  final VoidCallback onSearch;
   final VoidCallback onAlerts;
   final bool alertDot;
 
@@ -531,12 +520,6 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
-          _RoundButton(
-            tooltip: 'Hledat',
-            icon: Icons.search_rounded,
-            onTap: onSearch,
-          ),
-          const SizedBox(width: 8),
           _RoundButton(
             tooltip: 'Upozornění a rodina',
             icon: Icons.notifications_none_rounded,

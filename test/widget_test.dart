@@ -148,14 +148,7 @@ void main() {
       const Offset(0, -200),
     );
     expect(find.text('Přidej první recept'), findsOneWidget);
-    for (final label in [
-      'Domů',
-      'Recepty',
-      'Nákup',
-      'Plán',
-      'Oblíbené',
-      'Štítky',
-    ]) {
+    for (final label in ['Domů', 'Recepty', 'Nákup', 'Plán', 'Více']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
   });
@@ -785,12 +778,9 @@ void main() {
     final router = await pumpApp(tester, location: Routes.home);
     await tester.tap(find.text('Recepty').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Oblíbené').last);
+    await tester.tap(find.text('Plán').last);
     await tester.pumpAndSettle();
-    expect(
-      router.routerDelegate.currentConfiguration.uri.path,
-      Routes.favorites,
-    );
+    expect(router.routerDelegate.currentConfiguration.uri.path, Routes.plan);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, Routes.recipes);
@@ -1409,7 +1399,7 @@ void main() {
     tester,
   ) async {
     final router = await pumpApp(tester, location: Routes.home);
-    router.push(Routes.more);
+    router.go(Routes.more);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Plán vaření'));
     await tester.tap(find.text('Plán vaření'));
@@ -1423,7 +1413,7 @@ void main() {
     tester,
   ) async {
     final router = await pumpApp(tester, location: Routes.home);
-    router.push(Routes.more);
+    router.go(Routes.more);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Mám chuť'));
     await tester.tap(find.text('Mám chuť'));
@@ -1459,5 +1449,33 @@ void main() {
     await tester.tap(find.text('Zrušit'));
     await tester.pumpAndSettle();
     expect(find.text('Smazat přání?'), findsNothing);
+  });
+
+  testWidgets('Pět záložek: Štítky z Receptů a nástroj z Více se vrátí zpět', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, location: Routes.recipes);
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+
+    await tester.tap(find.widgetWithText(ActionChip, 'Štítky'));
+    await tester.pumpAndSettle();
+    expect(path(), Routes.tags);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(path(), Routes.recipes);
+
+    await tester.tap(find.text('Více').last);
+    await tester.pumpAndSettle();
+    expect(path(), Routes.more);
+    expect(find.text('Minutka'), findsOneWidget);
+
+    router.go(Routes.home);
+    await tester.pumpAndSettle();
+    router.push(Routes.timer);
+    await tester.pumpAndSettle();
+    expect(path(), Routes.timer);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(path(), Routes.home);
   });
 }

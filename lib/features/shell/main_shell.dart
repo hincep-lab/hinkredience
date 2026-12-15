@@ -9,8 +9,8 @@ import '../../core/cook_timer.dart';
 import '../../core/material.dart';
 import '../../core/quick_timers.dart';
 
-/// Kostra hlavních záložek se spodní navigací (Domů, Recepty, Nákupní
-/// seznam, Plánování, Oblíbené, Štítky). Nad navigací se ukáže
+/// Kostra hlavních záložek se spodní navigací (Domů, Recepty, Nákup,
+/// Plán, Více). Oblíbené a Štítky jsou filtry v Receptech. Nad navigací se ukáže
 /// doběhnutá minutka, ať jste na kterékoli záložce.
 class MainShell extends ConsumerStatefulWidget {
   const MainShell({super.key, required this.shell});
@@ -142,11 +142,10 @@ const _navItems = [
   ),
   _NavItem('Nákup', Icons.shopping_cart_outlined, Icons.shopping_cart_rounded),
   _NavItem('Plán', Icons.calendar_month_outlined, Icons.calendar_month_rounded),
-  _NavItem('Oblíbené', Icons.favorite_outline_rounded, Icons.favorite_rounded),
-  _NavItem('Štítky', Icons.sell_outlined, Icons.sell_rounded),
+  _NavItem('Více', Icons.menu_rounded, Icons.menu_open_rounded),
 ];
 
-/// Spodní lišta podle předlohy: šest položek, aktivní oranžová.
+/// Spodní lišta: pět položek, aktivní oranžová.
 /// Popisky se na úzkých telefonech zmenší, dotyková plocha zůstává
 /// na celou šířku položky a aspoň 56 bodů na výšku.
 class HkBottomNav extends StatelessWidget {
