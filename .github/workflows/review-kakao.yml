@@ -26,6 +26,14 @@ jobs:
       - run: flutter pub get
       - name: Zformátovat pracovní kopii pro kontrolu
         run: dart format --set-exit-if-changed lib test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: format-kontrola
+          path: |
+            lib/
+            test/
+          retention-days: 3
       - name: Analýza
         id: analyze
         if: success() || failure()
@@ -39,14 +47,6 @@ jobs:
           name: kontrola-obrazovek
           path: build/screenshots/
           retention-days: 10
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: format-kontrola
-          path: |
-            lib/
-            test/
-          retention-days: 3
   phone:
     if: contains(github.event.head_commit.message, '[review]')
     runs-on: ubuntu-latest

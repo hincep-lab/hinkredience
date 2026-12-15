@@ -60,6 +60,22 @@ s = s.replace("shoppingProvider.overrideWith((ref) => Stream.value(const [])),",
           weekPlanProvider.overrideWith((ref,monday) => Stream.value(planned)),
           diaryProvider.overrideWith((ref) => Stream.value(const [])),
           openSessionProvider.overrideWith((ref) => Stream.value(null)),""")
+s = s.replace('    await tester.tap(finder);', '''    if(name=='marked') {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+    }
+    await tester.tap(finder);''')
+# Po výběru filtru je v seznamu nová sada obrázků.
+s = s.replace("  final boundary =", """  if (taps.isNotEmpty) {
+    await tester.runAsync(() async {
+      for (final element in find.byType(Image).evaluate()) {
+        final image = element.widget as Image;
+        await precacheImage(image.image, element);
+      }
+    });
+    await tester.pumpAndSettle();
+  }
+  final boundary =""")
 s = s.replace("await tester.pumpAndSettle();", """for (var frame = 0; frame < 14; frame++) {
     await tester.pump(const Duration(milliseconds: 50));
   }""")
@@ -77,6 +93,11 @@ s = s.replace('(ref) => Completer<RecipeRepository>().future,',
     '''(ref) => name == 'newrecipe' || name == 'editrecipe'
         ? Future.value(_FormData()) : Completer<RecipeRepository>().future,''')
 s = s.rstrip().removesuffix('}')+"""
+  if (File('lib/core/widgets.dart').readAsStringSync().contains('class ChecklistBar')) testWidgets('porovnání po odškrtnutí kroku', (tester) async {
+    await _shot(tester, name:'marked', location:Routes.recipe('id0'), logical:const Size(412,891), dpr:2,
+      taps:[find.text('Postup'),find.textContaining('Maso nakrájejte na plátky').first]);
+    expect(tester.takeException(), isNull);
+  });
   for (final (label, route) in [
     ('pantry', Routes.pantry), ('shopping', Routes.shopping),
     ('basket', Routes.shoppingList('basket')), ('plan', Routes.plan),

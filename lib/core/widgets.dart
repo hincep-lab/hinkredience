@@ -305,7 +305,23 @@ class RecipeCover extends StatelessWidget {
     if (recipe.photos.isEmpty) {
       final image = dishIllustration(recipe);
       if (image == null) return const PhotoPlaceholder();
-      return Image.asset(image, fit: BoxFit.cover, semanticLabel: 'Ilustrační obrázek');
+      return Image.asset(
+        image,
+        fit:BoxFit.cover,
+        semanticLabel:'Ilustrační obrázek',
+        frameBuilder:(context,child,frame,sync){
+          if(sync) return child;
+          if(frame==null) return const PhotoPlaceholder();
+          if(MediaQuery.disableAnimationsOf(context)) return child;
+          return TweenAnimationBuilder<double>(
+            tween:Tween<double>(begin:0,end:1),
+            duration:const Duration(milliseconds:160),
+            child:child,
+            builder:(context,opacity,photo)=>Opacity(opacity:opacity,child:photo),
+          );
+        },
+        errorBuilder:(context,error,stack)=>const PhotoPlaceholder(),
+      );
     }
     // První fotka je hlavní.
     return RecipePhotoView(photo: recipe.photos.first, thumbnail: true);

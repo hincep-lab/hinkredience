@@ -8,6 +8,11 @@ import 'package:hinkredience/data/recipe.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_settings.dart';
 import 'package:hinkredience/features/kitchen/serving_time.dart';
 
+import 'package:hinkredience/core/sale_dishes.dart';
+import 'package:hinkredience/core/widgets.dart' show ChecklistBar,dishIllustration;
+import 'package:hinkredience/features/hinkulin/hinkulin_widgets.dart' show HinkulinRecipeButton,HinkulinReaction;
+import 'package:hinkredience/features/hinkulin/hinkulin_player.dart';
+
 import 'support.dart';
 import 'widget_test.dart' show pumpApp;
 
@@ -316,6 +321,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Postup').hitTestable(), findsOneWidget);
+    expect(find.text('Doma 1 z 30').hitTestable(), findsOneWidget);
     await tester.tap(find.text('Postup'));
     await tester.pumpAndSettle();
     expect(find.text('Hotovo 0 z 2').hitTestable(), findsOneWidget);
@@ -346,5 +352,80 @@ void main() {
     await tester.tap(find.text('Zahrnout vše'));
     await tester.pumpAndSettle();
     expect(find.text('Přidat 4 suroviny'), findsOneWidget);
+  });
+
+  test('Ilustrace jen pro známá jídla, s předností vlastních fotek', () {
+    var serial=0;
+    final dishes=allSaleDishes.map((dish)=>dishToRecipe(dish,newId:()=>'${serial++}',now:DateTime(2026))).toList();
+    final known=dishes.where((r)=>dishIllustration(r)!=null).toList();
+    expect(known,hasLength(12));
+    for(final r in known){
+      expect(dishIllustration(r.copyWith(photos:const [RecipePhoto(id:'own')])),isNull);
+      expect(dishIllustration(r.copyWith(ingredients:r.ingredients.reversed.toList())),isNull);
+      expect(dishIllustration(r.copyWith(title:'${r.title} 2.0')),isNull);
+      expect(r.photos,isEmpty);
+    }
+    expect(dishIllustration(sampleRecipe(title:'Hovězí guláš')),isNull);
+  });
+
+  testWidgets('Při vaření pozná další činnost a dokončení lze vrátit', (tester) async {
+    final r=sampleRecipe().copyWith(steps:const [
+      RecipeStep(id:'p',instruction:'Připravte suroviny.'),
+      RecipeStep(id:'s',instruction:'Promíchejte omáčku.'),
+    ]);
+    await pumpApp(tester,location:Routes.recipe(r.id),recipes:[r]);
+    await tester.tap(find.text('Postup'));
+    await tester.pumpAndSettle();
+    (int,String)? cue()=>tester.widget<HinkulinRecipeButton>(find.byType(HinkulinRecipeButton)).cue;
+    expect(cue(),isNull);
+    await tester.tap(find.text(r.steps.first.instruction));
+    await tester.pump();
+    expect(cue(),(1,'stir'));
+    await tester.ensureVisible(find.text(r.steps.last.instruction));
+    await tester.pump();
+    await tester.tap(find.text(r.steps.last.instruction));
+    await tester.pump();
+    expect(cue(),(2,'celebrate'));
+    expect(find.text('Hotovo 2 z 2'),findsOneWidget);
+    await tester.tap(find.text(r.steps.last.instruction));
+    await tester.pumpAndSettle();
+    expect(cue(),isNull);
+    expect(find.text('Hotovo 1 z 2'),findsOneWidget);
+  });
+
+  for(final mode in ['active','quiet','off']){
+    testWidgets('Odškrtnutí v režimu $mode', (tester) async {
+      final r=sampleRecipe();
+      await pumpApp(tester,location:Routes.recipe(r.id),recipes:[r],preferences:{'hinkulin.mode':mode});
+      await tester.ensureVisible(find.text('Vepřová žebra'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vepřová žebra'));
+      await tester.pump();
+      expect(find.text('Doma 1 z 4'),findsOneWidget);
+      expect(find.byKey(const Key('hinkulin-recipe')),mode=='off'?findsNothing:findsOneWidget);
+      final player=find.descendant(of:find.byType(HinkulinReaction),matching:find.byType(HinkulinPlayer));
+      expect(player,mode=='active'?findsOneWidget:findsNothing);
+      if(mode=='active') expect(tester.widget<HinkulinPlayer>(player).clip,'wink');
+      await tester.tap(find.text('Vepřová žebra'));
+      await tester.pumpAndSettle();
+      expect(find.text('Doma 0 z 4'),findsOneWidget);
+      expect(player,findsNothing);
+    });
+  }
+
+  testWidgets('Omezení pohybu vypustí přechody a zachová výsledek', (tester) async {
+    Widget probe(bool reduced,double value)=>MediaQuery(data:MediaQueryData(disableAnimations:reduced),
+      child: Directionality(textDirection:TextDirection.ltr,child:Material(child:ChecklistBar(
+        value:value,color:AppColors.success,background:AppColors.outline,height:6,
+      ))));
+    double? progress()=>tester.widget<LinearProgressIndicator>(find.byType(LinearProgressIndicator)).value;
+    await tester.pumpWidget(probe(false,0));
+    await tester.pumpWidget(probe(false,1));
+    await tester.pump(const Duration(milliseconds:90));
+    expect(progress(),allOf(greaterThan(0),lessThan(1)));
+    await tester.pumpWidget(probe(true,.25));
+    expect(progress(),.25);
+    await tester.pumpWidget(probe(true,1));
+    expect(progress(),1);
   });
 }
