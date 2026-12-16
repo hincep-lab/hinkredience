@@ -42,15 +42,15 @@ class HinkulinPlayer extends StatefulWidget {
   final bool playOnce;
   final VoidCallback? onFinish;
 
+  /// Odkud se kreslené animace načítají (stažené a uložené v telefonu).
+  static HinkulinClipStore store = HinkulinClips();
+
   @override
   State<HinkulinPlayer> createState() => _HinkulinPlayerState();
 }
 
 class _HinkulinPlayerState extends State<HinkulinPlayer>
     with WidgetsBindingObserver {
-  /// Odkud se animace načítají (přibalené / v budoucnu stažené).
-  static HinkulinClipStore store = HinkulinClips();
-
   /// Několik naposledy použitých animací v paměti (komprimované WebP,
   /// řádově stovky kB každá), aby se při střídání nemusely načítat znovu.
   static final _bytes = <String, Uint8List>{};
@@ -157,7 +157,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
       var bytes = _bytes[asset];
       if (bytes == null) {
         bytes = !widget.portrait
-            ? await store.load(clip)
+            ? await HinkulinPlayer.store.load(clip)
             : Uint8List.sublistView(await rootBundle.load(asset));
         if (!mounted || generation != _generation) return;
         if (_bytes.length >= _cacheLimit) _bytes.remove(_bytes.keys.first);

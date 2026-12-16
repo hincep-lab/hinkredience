@@ -133,7 +133,7 @@ class HinkulinClips implements HinkulinClipStore {
     this.bundled = const BundledClipStore(),
     RemoteCachedClipStore? remote,
     this.remoteEnabled = hinkulinRemoteClipsEnabled,
-  }) : _remote = remote;
+  }) : _remote = remote; // ignore: prefer_initializing_formals
 
   final HinkulinClipStore bundled;
   RemoteCachedClipStore? _remote;
