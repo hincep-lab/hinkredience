@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/default_servings.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
@@ -96,8 +97,8 @@ class _SaleDishScreenState extends ConsumerState<SaleDishScreen> {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           Text(
-            'Zlevněné zboží na recept (4 porce): '
-            '${kc(saleCost(widget.item).total)}',
+            'Zlevněné zboží na recept ($familyServings porcí): '
+            '${kc(saleCost(widget.item, servings: familyServings.toDouble()).total)}',
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           if (widget.item.savings > 0)

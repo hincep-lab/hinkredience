@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/default_servings.dart';
 import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
@@ -144,7 +145,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               ListTile(
                 leading: const Icon(Icons.people_outline_rounded),
                 title: Text(
-                  'Počet: ${yieldLabel(entry.servings ?? recipe.servings, recipe.yieldUnit)}',
+                  'Počet: ${yieldLabel(entry.servings ?? startServings(recipe, ref.read(defaultServingsProvider)), recipe.yieldUnit)}',
                 ),
                 onTap: () => Navigator.of(context).pop('servings'),
               ),
@@ -213,7 +214,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       case 'servings':
         final text = await _askText(
           'Kolik ${recipe!.yieldUnit == 'ks' ? 'kusů' : 'porcí'}?',
-          initial: formatNumber(entry.servings ?? recipe.servings),
+          initial: formatNumber(
+            entry.servings ??
+                startServings(recipe, ref.read(defaultServingsProvider)),
+          ),
         );
         final value = double.tryParse((text ?? '').replaceAll(',', '.'));
         if (value != null && value > 0) {
@@ -239,7 +243,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ...recipeShoppingDrafts(
             title: recipe.title,
             recipeServings: recipe.servings,
-            servings: entry.servings ?? recipe.servings,
+            servings:
+                entry.servings ??
+                startServings(recipe, ref.read(defaultServingsProvider)),
             ingredients: [
               for (final i in recipe.ingredients)
                 (name: i.name, quantity: i.quantity, unit: i.unit),
@@ -444,7 +450,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
                       yieldLabel(
-                        entry.servings ?? recipe.servings,
+                        entry.servings ??
+                            startServings(
+                              recipe,
+                              ref.read(defaultServingsProvider),
+                            ),
                         recipe.yieldUnit,
                       ),
                       style: const TextStyle(

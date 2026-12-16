@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/default_servings.dart';
 import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
@@ -30,7 +31,8 @@ Future<void> showAddRecipeToShopping(
         useSafeArea: true,
         builder: (context) => _AddRecipeSheet(
           recipe: recipe,
-          initialServings: servings ?? recipe.servings,
+          // 0 = výchozí počet domácnosti (viz _AddRecipeSheetState).
+          initialServings: servings ?? 0,
           atHomeIds: Set.of(atHomeIds),
         ),
       );
@@ -70,7 +72,7 @@ class _AddRecipeSheet extends ConsumerStatefulWidget {
 class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
   late double _servings = widget.initialServings > 0
       ? widget.initialServings
-      : (widget.recipe.servings > 0 ? widget.recipe.servings : 4);
+      : startServings(widget.recipe, ref.read(defaultServingsProvider));
   String? _listId;
   late final _newName = TextEditingController(text: widget.recipe.title);
 

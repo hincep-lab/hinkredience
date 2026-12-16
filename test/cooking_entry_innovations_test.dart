@@ -101,7 +101,8 @@ void main() {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    SharedPreferences.setMockInitialValues({});
+    // Recept na 4 porce vařený na 4 porce (bez přepočtu na výchozích 6).
+    SharedPreferences.setMockInitialValues({'servings.default': 4});
     final prefs = await SharedPreferences.getInstance();
     final recipe = sampleRecipe().copyWith(
       steps: const [
@@ -175,7 +176,8 @@ void main() {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({});
+      // Recept na 4 porce vařený na 4 porce (bez přepočtu na výchozích 6).
+      SharedPreferences.setMockInitialValues({'servings.default': 4});
       final prefs = await SharedPreferences.getInstance();
       final recipe = sampleRecipe().copyWith(
         steps: const [RecipeStep(id: 's1', instruction: 'Pečte 20 minut.')],

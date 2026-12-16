@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/default_servings.dart';
 import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
@@ -405,8 +406,8 @@ class _DishCard extends StatelessWidget {
               style: muted,
             ),
           Text(
-            'Zlevněné zboží na recept (4 porce): '
-            '${kc(saleCost(item).total)}',
+            'Zlevněné zboží na recept ($familyServings porcí): '
+            '${kc(saleCost(item, servings: familyServings.toDouble()).total)}',
             style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
           ),
           if (item.savings > 0)
