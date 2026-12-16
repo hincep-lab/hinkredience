@@ -1,0 +1,84 @@
+name: Hinkulín – samostatný náhled
+on:
+  push:
+    branches: [codex/hinkulin-3d-sada]
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Formát, analýza a testy
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze --no-fatal-infos
+        if: success() || failure()
+      - run: flutter test -r expanded
+        if: success() || failure()
+  apk:
+    name: Samostatné APK arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.0'
+          cache: true
+      - run: flutter pub get
+      - name: Oddělit náhled v dočasné pracovní kopii
+        run: |
+          test ! -f android/key.properties
+          sed -i 's/applicationId = "cz.hink.hinkredience"/applicationId = "cz.hink.hinkredience.hinkulin3d"/' android/app/build.gradle.kts
+          sed -i -e 's/android:label="HINKredience°"/android:label="HINK • Hinkulín 3D"/' \
+            -e 's/android:name="\.MainActivity"/android:name="cz.hink.hinkredience.MainActivity"/' \
+            -e 's/android:name="\.UpdateFileProvider"/android:name="cz.hink.hinkredience.UpdateFileProvider"/' android/app/src/main/AndroidManifest.xml
+      - name: Sestavit náhled
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=360 --dart-define=BUILD_NUMBER=360
+      - name: Zkontrolovat identitu, podpis, obsah a velikost
+        run: |
+          apk=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          aapt=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$aapt" dump badging "$apk" > "$RUNNER_TEMP/identity"
+          grep -F "package: name='cz.hink.hinkredience.hinkulin3d'" "$RUNNER_TEMP/identity"
+          grep -F "application-label:'HINK • Hinkulín 3D'" "$RUNNER_TEMP/identity"
+          grep -F "launchable-activity: name='cz.hink.hinkredience.MainActivity'" "$RUNNER_TEMP/identity"
+          "$(dirname "$aapt")/apksigner" verify "$apk"
+          python3 - "$apk" <<'PY'
+          import sys, zipfile
+          from pathlib import Path
+          with zipfile.ZipFile(sys.argv[1]) as apk:
+              prefix = 'assets/flutter_assets/assets/images/'
+              paths = [p for p in apk.namelist() if p.startswith((prefix+'chef-', prefix+'portrait-'))]
+              assert len(paths) == len(set(paths)) == 24
+              for path in paths:
+                  assert path.endswith('.webp') and apk.read(path) == Path(path.removeprefix('assets/flutter_assets/')).read_bytes()
+          PY
+          size=$(stat -c%s "$apk")
+          echo "APK $size B, proti 346 $((size-75024947)) B, proti 360 $((size-80674318)) B"
+          test "$size" -le 85024947
+          cp "$apk" HINKredience-Hinkulin-3D.apk
+          sha256sum HINKredience-Hinkulin-3D.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Hinkulin-arm64
+          path: HINKredience-Hinkulin-3D.apk
+          retention-days: 14
+          compression-level: 0

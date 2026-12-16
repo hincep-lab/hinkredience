@@ -432,6 +432,8 @@ void main() {
       find.byKey(const Key('home-scroll')),
       const Offset(0, -150),
     );
+    await Scrollable.ensureVisible(tester.element(tile), alignment: 0.5);
+    await tester.pumpAndSettle();
     await tester.tap(tile);
     await tester.pumpAndSettle();
     expect(find.text('Nalezeno: 1 recept'), findsOneWidget);
