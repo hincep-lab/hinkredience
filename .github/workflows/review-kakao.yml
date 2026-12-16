@@ -1,0 +1,318 @@
+name: Kontrola vzhledu HINKredience
+on:
+  push:
+    branches: [codex/hinkredience-kakao-346]
+
+# Zkušební větev. Žádné vydání, přístup k produkčnímu účtu ani zápis do git.
+permissions:
+  contents: read
+concurrency:
+  group: review-kakao-${{ github.sha }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    if: "!contains(github.event.head_commit.message, '[safari-only]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq libsqlite3-dev
+      - run: flutter pub get
+      - name: Zformátovat pracovní kopii pro kontrolu
+        run: dart format --set-exit-if-changed lib test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: format-kontrola
+          path: |
+            lib/
+            test/
+          retention-days: 3
+      - name: Analýza
+        id: analyze
+        if: success() || failure()
+        run: flutter analyze --no-fatal-infos
+      - name: Testy
+        if: success() || failure()
+        run: flutter test -r expanded
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kontrola-obrazovek
+          path: build/screenshots/
+          retention-days: 10
+  phone:
+    if: contains(github.event.head_commit.message, '[review]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ${{ fromJSON(contains(github.event.head_commit.message, '[both]') && '["nahled","puvodni"]' || '["nahled"]') }}
+    env:
+      VARIANT: ${{ matrix.version }}
+      EXPECTED_ID: ${{ matrix.version == 'puvodni' && 'cz.hink.hinkredience.puvodni' || 'cz.hink.hinkredience.kakao5' }}
+      EXPECTED_LABEL: ${{ matrix.version == 'puvodni' && 'HINK • 346' || 'HINK • Náhled 5' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cp tool/review/prepare.py "$RUNNER_TEMP/prepare.py"
+      - name: Původní zdrojové soubory 346 pro porovnání
+        if: matrix.version == 'puvodni'
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 9d4f1a2b3b6f30e589595b53a2319ef608e2f827
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Připravit samostatné místní sestavení
+        run: python3 "$RUNNER_TEMP/prepare.py"
+      - name: Sestavit pro 64bitový Android
+        run: |
+          build_preview() {
+            flutter build apk --release --split-per-abi --target-platform android-arm64 --build-number=${{ github.run_number }}
+          }
+          if ! build_preview; then
+            # Druhý pokus přidá pro Kotlin původní zdroj závislostí Maven Central.
+            mkdir -p "$HOME/.gradle/init.d"
+            cat > "$HOME/.gradle/init.d/hink-review.gradle" <<'GRADLE'
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  mavenCentral()
+                  google()
+                  gradlePluginPortal()
+              }
+          }
+          GRADLE
+            build_preview
+          fi
+      - name: Ověřit identitu balíčku
+        run: |
+          APK=build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/identity"
+          grep -F "package: name='$EXPECTED_ID'" "$RUNNER_TEMP/identity"
+          grep -F "application-label:'$EXPECTED_LABEL'" "$RUNNER_TEMP/identity"
+          grep -F "launchable-activity: name='cz.hink.hinkredience.MainActivity'" "$RUNNER_TEMP/identity"
+          "$(dirname "$AAPT")/apksigner" verify "$APK"
+          cp "$APK" "HINKredience-$VARIANT.apk"
+          sha256sum "HINKredience-$VARIANT.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.version }}
+          path: HINKredience-${{ matrix.version }}.apk
+          retention-days: 10
+  # Testovací APK ke stažení přímým odkazem (zkušební vydání, ne ostré).
+  # Aktualizace v aplikaci čte apk.json z hinkredience-login, ne tato vydání.
+  publish:
+    if: contains(github.event.head_commit.message, '[apk]')
+    needs: phone
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-nahled
+      - name: Zkušební vydání s APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "nahled-5-${{ github.run_number }}" HINKredience-nahled.apk \
+            --repo "${{ github.repository }}" --target "${{ github.sha }}" \
+            --prerelease --latest=false \
+            --title "HINK • Náhled 5 (testovací, ${{ github.run_number }})" \
+            --notes "Testovací verze Náhled 5 z větve codex/hinkredience-kakao-346. Má vlastní identitu (cz.hink.hinkredience.kakao5), ostrou aplikaci nepřepíše a pracuje jen s daty v telefonu."
+  screens:
+    if: contains(github.event.head_commit.message, '[compare]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [nahled, puvodni]
+    env:
+      REVIEW_SCREENS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cp tool/review/compare.py tool/review/prepare.py tool/review/seed_check.dart tool/review/review_start.dart "$RUNNER_TEMP/"
+      - uses: actions/checkout@v4
+        if: matrix.version == 'puvodni'
+        with:
+          persist-credentials: false
+          ref: 9d4f1a2b3b6f30e589595b53a2319ef608e2f827
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Vykreslit shodné situace pro kontrolu
+        run: |
+          python3 "$RUNNER_TEMP/compare.py"
+          flutter test -r expanded test/review_pages_test.dart test/review_chef_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: porovnani-${{ matrix.version }}
+          path: build/screenshots/
+          retention-days: 10
+      - name: Zkouška prvního a druhého spuštění se stejnou SQLite databází
+        env:
+          VARIANT: ${{ matrix.version }}
+        run: |
+          python3 "$RUNNER_TEMP/prepare.py"
+          mkdir -p tool/review
+          cp "$RUNNER_TEMP/seed_check.dart" tool/review/
+          cp "$RUNNER_TEMP/review_start.dart" test/review_seed_test.dart
+          flutter test -r expanded test/review_seed_test.dart
+
+  report:
+    needs: screens
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: porovnani-*
+          path: snimky
+      - name: Vytvořit samostatné porovnání ze snímků
+        run: python3 tool/review/report.py snimky/porovnani-puvodni snimky/porovnani-nahled
+      - name: Zkouška pěti šířek, výběru verze a místních poznámek
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps webkit > "$RUNNER_TEMP/install-webkit.log" 2>&1 || { tail -30 "$RUNNER_TEMP/install-webkit.log"; exit 1; }
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tool/review/report.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: porovnani-pro-kontrolu
+          path: |
+            HINKredience-Porovnani.html
+            HINKredience-Domu.png
+            testdesk*.jpg
+          retention-days: 10
+
+  device:
+    if: contains(github.event.head_commit.message, '[device]')
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VARIANT: nahled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - uses: actions/download-artifact@v4
+        if: contains(github.event.head_commit.message, '[apk2019]')
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49620738435
+          name: android-nahled
+          path: ${{ runner.temp }}/armcheck
+      - name: Zkouška v emulátoru Androidu s ukázkovými daty
+        run: bash tool/review/device.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: zkouska-android
+          path: build/device/
+          retention-days: 3
+
+  webpreview:
+    if: contains(github.event.head_commit.message, '[webcheck]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      VARIANT: nahled
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Sestavit web s místní databází
+        run: |
+          python3 tool/review/prepare.py
+          if [ ! -s web/sqlite3.wasm ]; then dart run sqflite_common_ffi_web:setup; fi
+          ls web
+          flutter build web -v --help > "$RUNNER_TEMP/flags"
+          flags=()
+          if grep -q 'web-resources-cdn' "$RUNNER_TEMP/flags"; then flags+=(--no-web-resources-cdn); fi
+          flutter build web --release "${flags[@]}"
+          test -s build/web/sqlite3.wasm
+          python3 tool/review/ios.py build/web
+          du -sh build/web
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lokalni-web
+          path: build/web/
+          retention-days: 7
+
+  safari:
+    if: contains(github.event.head_commit.message, '[safari]')
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 49622767196
+          name: lokalni-web
+          path: build/web
+      - name: Dotyková zkouška ve WebKitu bez přístupu k vnějším službám
+        run: |
+          npm install --prefix "$RUNNER_TEMP/qa" --ignore-scripts --no-audit --no-fund playwright@1.58.2
+          "$RUNNER_TEMP/qa/node_modules/.bin/playwright" install --with-deps webkit > "$RUNNER_TEMP/install-webkit.log" 2>&1 || { tail -30 "$RUNNER_TEMP/install-webkit.log"; exit 1; }
+          mkdir -p build/webtest
+          python3 -m http.server 8431 --bind 127.0.0.1 -d build/web > "$RUNNER_TEMP/http.log" 2>&1 &
+          NODE_PATH="$RUNNER_TEMP/qa/node_modules" node tool/review/web.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kontrola-webu
+          path: build/webtest/
+          retention-days: 3

@@ -12,6 +12,7 @@ class HinkulinSettings {
     this.jokes = true,
     this.useAi = true,
     this.motion = true,
+    this.portrait = true,
     this.voice = true,
     this.hiddenOn,
   });
@@ -27,6 +28,7 @@ class HinkulinSettings {
 
   /// Animace (dýchání, mávání, poskoky…). Vypnutím se šetří baterie.
   final bool motion;
+  final bool portrait;
 
   /// Mluví nahlas (hlas „Jan“ ze Speko).
   final bool voice;
@@ -50,6 +52,7 @@ class HinkulinSettings {
     bool? jokes,
     bool? useAi,
     bool? motion,
+    bool? portrait,
     bool? voice,
     String? hiddenOn,
     bool clearHidden = false,
@@ -59,6 +62,7 @@ class HinkulinSettings {
     jokes: jokes ?? this.jokes,
     useAi: useAi ?? this.useAi,
     motion: motion ?? this.motion,
+    portrait: portrait ?? this.portrait,
     voice: voice ?? this.voice,
     hiddenOn: clearHidden ? null : hiddenOn ?? this.hiddenOn,
   );
@@ -70,6 +74,7 @@ class HinkulinSettingsController extends Notifier<HinkulinSettings> {
   static const _jokes = 'hinkulin.jokes';
   static const _ai = 'hinkulin.ai';
   static const _motion = 'hinkulin.motion';
+  static const _portrait = 'hinkulin.portrait';
   static const _voice = 'hinkulin.voice';
   static const _hidden = 'hinkulin.hidden_on';
 
@@ -97,6 +102,7 @@ class HinkulinSettingsController extends Notifier<HinkulinSettings> {
       jokes: prefs.getBool(_jokes) ?? true,
       useAi: prefs.getBool(_ai) ?? true,
       motion: prefs.getBool(_motion) ?? true,
+      portrait: prefs.getBool(_portrait) ?? true,
       voice: prefs.getBool(_voice) ?? true,
       hiddenOn: prefs.getString(_hidden),
     );
@@ -110,6 +116,7 @@ class HinkulinSettingsController extends Notifier<HinkulinSettings> {
     await prefs.setBool(_jokes, next.jokes);
     await prefs.setBool(_ai, next.useAi);
     await prefs.setBool(_motion, next.motion);
+    await prefs.setBool(_portrait, next.portrait);
     await prefs.setBool(_voice, next.voice);
     final hidden = next.hiddenOn;
     if (hidden == null) {

@@ -13,6 +13,7 @@ import 'support.dart';
 class FakeRemoteDocs implements RemoteDocs {
   @override
   String? userId = 'user-1';
+  bool online = true;
   bool supported = true;
   String? household;
   final rows = <String, Map<String, RemoteDoc>>{
@@ -28,6 +29,7 @@ class FakeRemoteDocs implements RemoteDocs {
 
   @override
   Future<String?> householdId() async {
+    if (!online) throw const SocketException('offline');
     if (!supported) throw const DocsNotSupported();
     return household;
   }
@@ -352,4 +354,68 @@ void main() {
     final result = await sync.sync();
     expect(result.news.map((n) => n.title), ['Její']);
   });
+
+  test(
+    'Dva členové rodiny odškrtnou a přidají položku během výpadku',
+    () async {
+      final other = await env.docs('second.db');
+      remote.household = 'home';
+      final second = DocsSync(
+        docs: other,
+        remote: remote,
+        photos: PhotoStore(env.directory),
+      );
+      final list = await docs.createShoppingList(
+        'Na neděli',
+        householdId: 'home',
+      );
+      await docs.addToShopping(const [
+        ShoppingDraft(name: 'Máslo', quantity: 250, unit: 'g'),
+        ShoppingDraft(name: 'Vejce', quantity: 4, unit: 'ks'),
+      ], listId: list.id);
+      expect((await sync.sync()).errors, isEmpty);
+      remote.userId = 'user-2';
+      expect((await second.sync()).errors, isEmpty);
+      expect((await other.shoppingList(list.id))?.shared, isTrue);
+      final items = await other.shopping(listId: list.id);
+      expect(items, hasLength(2));
+      env.advance(const Duration(minutes: 2));
+      remote.online = false;
+      await other.saveShoppingItem(
+        items.firstWhere((i) => i.name == 'Máslo').copyWith(checked: true),
+      );
+      expect((await second.sync()).offline, isTrue);
+      expect(await other.dirtyCount(), 1);
+      expect((await docs.shopping()).every((i) => !i.checked), isTrue);
+      remote.online = true;
+      remote.userId = 'user-1';
+      await docs.addToShopping(const [
+        ShoppingDraft(name: 'Mléko', quantity: 1, unit: 'l'),
+      ], listId: list.id);
+      expect((await sync.sync()).errors, isEmpty);
+      remote.userId = 'user-2';
+      expect((await second.sync()).errors, isEmpty);
+      remote.userId = 'user-1';
+      expect((await sync.sync()).errors, isEmpty);
+      for (final db in [docs, other]) {
+        final result = await db.shopping(listId: list.id);
+        expect(result, hasLength(3));
+        expect(result.where((i) => i.checked).single.name, 'Máslo');
+        final milk = result.singleWhere((i) => i.name == 'Mléko');
+        expect(milk.quantity, 1000);
+        expect(milk.unit, 'ml');
+        expect(await db.dirtyCount(), 0);
+      }
+      env.advance(const Duration(minutes: 1));
+      expect(await docs.clearChecked(list.id), 1);
+      await sync.sync();
+      remote.userId = 'user-2';
+      await second.sync();
+      await second.sync();
+      expect(
+        (await other.shopping(listId: list.id)).map((i) => i.name),
+        unorderedEquals(['Vejce', 'Mléko']),
+      );
+    },
+  );
 }

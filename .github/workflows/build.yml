@@ -223,6 +223,7 @@ jobs:
         run: >
           flutter build web --release
           --base-href /hinkredience-login/app/
+          --no-web-resources-cdn
           --dart-define=BUILD_NUMBER=${{ github.run_number }}
           --dart-define=SUPABASE_URL=${{ secrets.SUPABASE_URL || env.DEFAULT_SUPABASE_URL }}
           --dart-define=SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY || env.DEFAULT_SUPABASE_KEY }}
@@ -257,7 +258,8 @@ jobs:
           name: hinkredience-web
           path: build/web
       - name: Uložení sestavení do větve web-build
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        # Jen z main: ruční spuštění z testovací větve nesmí přepsat ostrý web.
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event_name == 'push')
         working-directory: build/web
         run: |
           git init -q -b web-build

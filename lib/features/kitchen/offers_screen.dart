@@ -40,13 +40,13 @@ class ChainBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
     decoration: BoxDecoration(
-      color: chainColor(chain),
+      color: Color.alphaBlend(const Color(0x35000000), chainColor(chain)),
       borderRadius: BorderRadius.circular(6),
     ),
     child: Text(
       chainById(chain)?.name ?? chain,
       style: const TextStyle(
-        color: Colors.white,
+        color: AppColors.text,
         fontSize: 12,
         fontWeight: FontWeight.w800,
         letterSpacing: 0.3,

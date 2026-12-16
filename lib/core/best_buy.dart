@@ -426,10 +426,7 @@ BestBuy computeBestBuy({
           if (prices[store] case final byItem? when byItem.isNotEmpty)
             StorePlan(
               store: store,
-              prices: [
-                for (final item in items)
-                  if (byItem[item.id] case final p?) p,
-              ],
+              prices: [for (final item in items) ?byItem[item.id]],
               missing: [
                 for (final item in items)
                   if (!byItem.containsKey(item.id)) item,
@@ -444,10 +441,7 @@ BestBuy computeBestBuy({
   final missing = <BuyItem>[];
   var savingsCombination = 0.0;
   for (final item in items) {
-    final known = [
-      for (final store in stores)
-        if (prices[store]?[item.id] case final p?) p,
-    ];
+    final known = [for (final store in stores) ?prices[store]?[item.id]];
     if (known.isEmpty) {
       missing.add(item);
       continue;

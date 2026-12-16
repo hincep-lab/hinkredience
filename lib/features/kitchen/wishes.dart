@@ -312,8 +312,9 @@ Future<void> deleteWish(
   final docs = await ref.read(docsRepositoryProvider.future);
   await docs.deleteWish(wish.id);
   ref.read(syncProvider.notifier).schedule(const Duration(seconds: 1));
-  if (context.mounted)
+  if (context.mounted) {
     showMessage(context, 'Přání „${wish.title}“ je smazané.');
+  }
 }
 
 /// Sekce v plánu vaření: na co má rodina chuť + tlačítko „Mám chuť na…“.

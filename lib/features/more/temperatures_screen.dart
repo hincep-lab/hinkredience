@@ -165,14 +165,13 @@ class _TemperaturesScreenState extends ConsumerState<TemperaturesScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Teploty a sous-vide')),
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'quick-timer',
-        onPressed: () => _askMinutes('Časovač', null),
-        icon: const Icon(Icons.timer_outlined),
-        label: const Text('Časovač'),
+      bottomNavigationBar: KitchenAction(
+        icon: Icons.timer_outlined,
+        label: 'Časovač',
+        onTap: () => _askMinutes('Časovač', null),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           for (final timer in timers)
             Padding(
@@ -231,6 +230,19 @@ class _TemperaturesScreenState extends ConsumerState<TemperaturesScreen> {
             'Sous-vide čas platí pro uvedenou tloušťku.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 24),
+              child: Column(
+                children: [
+                  const Text('Pro tento výraz tu žádná teplota není.'),
+                  TextButton(
+                    onPressed: () => setState(_search.clear),
+                    child: const Text('Zrušit hledání'),
+                  ),
+                ],
+              ),
+            ),
           for (final group in temperatureGroups)
             if (shown.any((g) => g.group == group)) ...[
               SectionTitle(group),
@@ -238,7 +250,15 @@ class _TemperaturesScreenState extends ConsumerState<TemperaturesScreen> {
                 padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    for (final guide in shown.where((g) => g.group == group))
+                    for (final (index, guide)
+                        in shown.where((g) => g.group == group).indexed) ...[
+                      if (index > 0)
+                        const Divider(
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                          color: AppColors.outlineSoft,
+                        ),
                       ListTile(
                         onTap: () => _detail(guide),
                         title: Text(guide.name),
@@ -250,15 +270,28 @@ class _TemperaturesScreenState extends ConsumerState<TemperaturesScreen> {
                                   '${guide.sousVideMinutes == null ? '' : ' / ${formatGuideMinutes(guide.sousVideMinutes!)}'}',
                           ].join(' · '),
                         ),
-                        trailing: Text(
-                          '${guide.coreC} °C',
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.copperGold,
+                        trailing: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.accentTint,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 7,
+                            ),
+                            child: Text(
+                              '${guide.coreC} °C',
+                              style: const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.copperGold,
+                              ),
+                            ),
                           ),
                         ),
                       ),
+                    ],
                   ],
                 ),
               ),

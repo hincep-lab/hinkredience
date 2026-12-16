@@ -210,24 +210,29 @@ GoRouter createRouter({String initialLocation = Routes.splash}) {
               ),
             ],
           ),
+          // Více: nabídka nástrojů. Nástroje (/more/…) se otevírají
+          // nad aktuální záložkou, takže Zpět vrací tam, odkud přišly.
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: Routes.favorites,
-                pageBuilder: (context, state) =>
-                    tab(state, const RecipesScreen(favoritesOnly: true)),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: Routes.tags,
-                pageBuilder: (context, state) => tab(state, const TagsScreen()),
+                path: Routes.more,
+                pageBuilder: (context, state) => tab(state, const MoreScreen()),
               ),
             ],
           ),
         ],
+      ),
+      // Oblíbené a Štítky: otevírají se z Receptů a z Domů, se šipkou zpět.
+      GoRoute(
+        path: Routes.favorites,
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) =>
+            page(state, const RecipesScreen(favoritesOnly: true)),
+      ),
+      GoRoute(
+        path: Routes.tags,
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const TagsScreen()),
       ),
       // Detail seznamu je mimo spodní lištu: otevírá se i z receptu nebo
       // plánu (tedy zvenku) a nesmí tím vzniknout druhá kopie hlavní obrazovky.
@@ -250,81 +255,71 @@ GoRouter createRouter({String initialLocation = Routes.splash}) {
         ),
       ),
       GoRoute(
-        path: Routes.more,
+        path: '/more/trash',
         parentNavigatorKey: rootKey,
-        pageBuilder: (context, state) => page(state, const MoreScreen()),
-        routes: [
-          GoRoute(
-            path: 'trash',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) => page(state, const TrashScreen()),
-          ),
-          GoRoute(
-            path: 'connection',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) =>
-                page(state, const ConnectionScreen()),
-          ),
-          GoRoute(
-            path: 'chatgpt',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) => page(state, const ChatGptScreen()),
-          ),
-          GoRoute(
-            path: 'wishes',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) => page(state, const WishesScreen()),
-          ),
-          GoRoute(
-            path: 'family',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) => page(state, const FamilyScreen()),
-          ),
-          GoRoute(
-            path: 'kitchen',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) => page(state, const KitchenScreen()),
-          ),
-          GoRoute(
-            path: 'hinkulin',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) =>
-                page(state, const HinkulinSettingsScreen()),
-          ),
-          GoRoute(
-            path: 'temperatures',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) =>
-                page(state, const TemperaturesScreen()),
-          ),
-          GoRoute(
-            path: 'timer',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) => page(state, const TimerScreen()),
-          ),
-          GoRoute(
-            path: 'convert',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) =>
-                page(state, const ConverterScreen()),
-          ),
-          GoRoute(
-            path: 'pantry',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) => page(state, const PantryScreen()),
-          ),
-          GoRoute(
-            path: 'offers',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) => page(state, const OffersScreen()),
-          ),
-          GoRoute(
-            path: 'sales',
-            parentNavigatorKey: rootKey,
-            pageBuilder: (context, state) =>
-                page(state, const SaleRecipesScreen()),
-          ),
-        ],
+        pageBuilder: (context, state) => page(state, const TrashScreen()),
+      ),
+      GoRoute(
+        path: '/more/connection',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const ConnectionScreen()),
+      ),
+      GoRoute(
+        path: '/more/chatgpt',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const ChatGptScreen()),
+      ),
+      GoRoute(
+        path: '/more/wishes',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const WishesScreen()),
+      ),
+      GoRoute(
+        path: '/more/family',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const FamilyScreen()),
+      ),
+      GoRoute(
+        path: '/more/kitchen',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const KitchenScreen()),
+      ),
+      GoRoute(
+        path: '/more/hinkulin',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) =>
+            page(state, const HinkulinSettingsScreen()),
+      ),
+      GoRoute(
+        path: '/more/temperatures',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) =>
+            page(state, const TemperaturesScreen()),
+      ),
+      GoRoute(
+        path: '/more/timer',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const TimerScreen()),
+      ),
+      GoRoute(
+        path: '/more/convert',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const ConverterScreen()),
+      ),
+      GoRoute(
+        path: '/more/pantry',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const PantryScreen()),
+      ),
+      GoRoute(
+        path: '/more/offers',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const OffersScreen()),
+      ),
+      GoRoute(
+        path: '/more/sales',
+        parentNavigatorKey: rootKey,
+        pageBuilder: (context, state) => page(state, const SaleRecipesScreen()),
       ),
       GoRoute(
         path: Routes.ai,

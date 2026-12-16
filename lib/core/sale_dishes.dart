@@ -564,6 +564,7 @@ Recipe dishToRecipe(
 }) => Recipe(
   id: newId(),
   title: dish.title,
+  dishId: dish.id,
   description: dish.description,
   category: dish.category,
   servings: Dish.servings.toDouble(),

@@ -17,7 +17,7 @@ Snímky generuje přímo z aplikace `flutter test tool/screenshots --update-gold
 | Etapa | Obsah | Stav |
 | --- | --- | --- |
 | 1 – Funkční základ | Flutter projekt, design, přihlášení, databáze, recepty, fotografie, synchronizace | **hotovo** |
-| 2 – AI a vyhledávání | AI kuchař, chat, vyhledávání receptů na internetu, import | **hotovo v kódu a nasazeno**, čeká na klíč OpenAI (viz níže) |
+| 2 – AI a vyhledávání | AI kuchař, chat, vyhledávání receptů na internetu, import | **hotovo a v provozu** na bezplatném Google Gemini (`gemini-3.5-flash-lite`); OpenAI zůstává jen jako volitelná záloha |
 | 3 – Propojení s ChatGPT | zabezpečené API, MCP server | **server hotový a otestovaný**, čeká na zapnutí přihlášení (viz [docs/chatgpt.md](docs/chatgpt.md)) |
 | Modernizace | fotky, fotky v ChatGPT, automatická synchronizace, offline, nevypínání obrazovky | **hotovo v kódu a otestováno v CI** (PR #2), na serveru čeká migrace 08 a nasazení `mcp` |
 | 4 – Pokročilé funkce | Vaříme spolu (časovače, oznámení, hlas), deník, plán, nákupní seznam, rodina | **hotovo v kódu a otestováno v CI** (PR #3), na serveru čeká migrace 09; na telefonu neověřeno |
@@ -52,10 +52,12 @@ MCP server pro ChatGPT se 12 nástroji nad stejnou databází, přihlášení p�
 OAuth 2.1 (Supabase Auth), data chrání Row Level Security. Postup zapnutí,
 seznam nástrojů a co je ověřeno: [docs/chatgpt.md](docs/chatgpt.md).
 
-### Co umí Etapa 2 (volitelné, placené přes OpenAI API)
+### Co umí Etapa 2 (volitelné, standardně bezplatné Gemini)
 
 Všechno AI běží v serverové funkci Supabase [`ai`](supabase/functions/ai/index.ts);
-klíč k OpenAI je jen na serveru, v aplikaci žádný tajný klíč není.
+klíče (Gemini, případně OpenAI) jsou jen na serveru, v aplikaci žádný tajný
+klíč není. Bez nastavení `AI_PROVIDER` server použije bezplatné Google
+Gemini, pokud má jeho klíč; jinak OpenAI (je-li nastavený jeho klíč).
 
 - **AI kuchař** – chat s uloženou historií, lze přiložit recept nebo fotografii.
   Návrh receptu se nikdy neuloží sám: otevře se ke kontrole a uloží až po potvrzení.

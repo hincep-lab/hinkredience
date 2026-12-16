@@ -40,8 +40,9 @@ class FamilyScreen extends ConsumerWidget {
       await ref.read(householdStoreProvider)!.create(name);
       ref.invalidate(householdProvider);
     } catch (error) {
-      if (context.mounted)
+      if (context.mounted) {
         showMessage(context, 'Rodinu se nepodařilo založit: $error');
+      }
     }
   }
 

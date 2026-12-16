@@ -17,17 +17,31 @@ class RecipeGroup {
   final String label;
   final IconData icon;
 
-  /// Záložní fotografie, když ve skupině není recept s fotkou. Snídaně a
-  /// dietní jídla vlastní nemají – dlaždice pak ukáže jen ikonu.
+  /// Záložní fotografie kategorie, když ve skupině není recept s fotkou.
   final String? asset;
 
   String get iconAsset => 'assets/images/icons/$id.webp';
 }
 
 const recipeGroups = <RecipeGroup>[
-  RecipeGroup('snidane', 'Snídaně', Icons.free_breakfast_rounded, null),
-  RecipeGroup('dietni', 'Dietní jídla', Icons.spa_rounded, null),
-  RecipeGroup('lahudky', 'Lahůdky', Icons.lunch_dining_rounded, null),
+  RecipeGroup(
+    'snidane',
+    'Snídaně',
+    Icons.free_breakfast_rounded,
+    'assets/images/categories/snidane.webp',
+  ),
+  RecipeGroup(
+    'dietni',
+    'Dietní jídla',
+    Icons.spa_rounded,
+    'assets/images/categories/dietni.webp',
+  ),
+  RecipeGroup(
+    'lahudky',
+    'Lahůdky',
+    Icons.lunch_dining_rounded,
+    'assets/images/categories/lahudky.webp',
+  ),
   RecipeGroup(
     'hovezi',
     'Hovězí maso',
@@ -68,9 +82,14 @@ const recipeGroups = <RecipeGroup>[
     'dipy',
     'Dipy',
     Icons.ramen_dining_rounded,
-    'assets/images/categories/omacky.webp',
+    'assets/images/categories/dipy.webp',
   ),
-  RecipeGroup('marinady', 'Marinády', Icons.water_drop_outlined, null),
+  RecipeGroup(
+    'marinady',
+    'Marinády',
+    Icons.water_drop_outlined,
+    'assets/images/categories/marinady.webp',
+  ),
   RecipeGroup(
     'testoviny',
     'Těstoviny a rýže',
@@ -432,8 +451,7 @@ final _sousVide = RegExp(r'sous-vide|sous vide|sousvide|vodni lazn');
 
 /// Způsoby přípravy uložené u receptu jako štítky.
 Set<PrepMethod> savedPrepMethods(Recipe r) => {
-  for (final t in r.tags)
-    if (PrepMethod.fromTag(t) case final m?) m,
+  for (final t in r.tags) ?PrepMethod.fromTag(t),
 };
 
 /// Odhad způsobů přípravy z postupu, vybavení, surovin, teplot a časů.
@@ -524,6 +542,7 @@ enum TimeMode {
 enum TimeFilter {
   upTo15('Do 15 min'),
   upTo30('Do 30 min'),
+  upTo40('Do 40 min'),
   upTo60('Do 60 min'),
   h1to3('1–3 hodiny'),
   over3('Nad 3 hodiny');
@@ -535,6 +554,7 @@ enum TimeFilter {
   bool accepts(int minutes) => switch (this) {
     TimeFilter.upTo15 => minutes <= 15,
     TimeFilter.upTo30 => minutes <= 30,
+    TimeFilter.upTo40 => minutes <= 40,
     TimeFilter.upTo60 => minutes <= 60,
     TimeFilter.h1to3 => minutes > 60 && minutes <= 180,
     TimeFilter.over3 => minutes > 180,

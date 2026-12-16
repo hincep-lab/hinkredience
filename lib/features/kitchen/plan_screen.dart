@@ -14,6 +14,7 @@ import '../../data/recipe.dart';
 import 'recipe_picker.dart';
 import 'add_to_shopping_sheet.dart';
 import 'shopping_screen.dart';
+import 'serving_time.dart';
 import 'wishes.dart';
 
 const _dayNames = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
@@ -118,11 +119,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   }
 
   Future<void> _mealOptions(MealPlanEntry entry, Recipe? recipe) async {
+    final at = servingTime(entry, ref.read(servingTimesProvider));
     final action = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: ListView(
+          shrinkWrap: true,
           children: [
             if (recipe != null)
               ListTile(
@@ -143,6 +147,30 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                   'Počet: ${yieldLabel(entry.servings ?? recipe.servings, recipe.yieldUnit)}',
                 ),
                 onTap: () => Navigator.of(context).pop('servings'),
+              ),
+            if (recipe != null)
+              ListTile(
+                key: const Key('serve-meal'),
+                leading: const Icon(Icons.schedule_rounded),
+                title: Text(
+                  at == null
+                      ? 'Kdy začít vařit?'
+                      : 'Na stole v ${clockText(at)}',
+                ),
+                subtitle: Text(
+                  at == null
+                      ? 'Vyber čas podávání. Uloží se v tomto zařízení.'
+                      : '${startCaption(at, recipe.effectiveTotalMinutes)} · změnit čas',
+                ),
+                trailing: at == null
+                    ? null
+                    : IconButton(
+                        tooltip: 'Zrušit čas podávání',
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: () =>
+                            Navigator.of(context).pop('forgetTime'),
+                      ),
+                onTap: () => Navigator.of(context).pop('serve'),
               ),
             ListTile(
               leading: const Icon(Icons.sticky_note_2_outlined),
@@ -166,6 +194,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       ),
     );
     if (!mounted || action == null) return;
+    if (action == 'serve' && recipe != null) {
+      await pickServingTime(context, ref, entry, recipe);
+      return;
+    }
+    if (action == 'forgetTime') {
+      await ref.read(servingTimesProvider.notifier).put(entry.id, null);
+      return;
+    }
     final docs = await ref.read(docsRepositoryProvider.future);
     switch (action) {
       case 'open':
@@ -188,6 +224,9 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         if (note != null) await docs.saveMeal(entry.copyWith(note: note));
       case 'remove':
         await docs.deleteMeal(entry.id);
+        if (mounted) {
+          await ref.read(servingTimesProvider.notifier).put(entry.id, null);
+        }
     }
   }
 
@@ -234,6 +273,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final sunday = _monday.add(const Duration(days: 6));
     final today = dayKey(DateTime.now());
     final shared = ref.watch(householdProvider).value != null;
+    final times = ref.watch(servingTimesProvider);
     final aiEnabled = ref.watch(aiEnabledProvider);
 
     return Scaffold(
@@ -313,10 +353,16 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                         ),
                       ),
                       for (final meal in MealType.all)
-                        _mealRow(day, meal, [
-                          for (final e in entries)
-                            if (e.day == key && e.mealType == meal) e,
-                        ], recipes),
+                        _mealRow(
+                          day,
+                          meal,
+                          [
+                            for (final e in entries)
+                              if (e.day == key && e.mealType == meal) e,
+                          ],
+                          recipes,
+                          times,
+                        ),
                     ],
                   ),
                 ),
@@ -332,6 +378,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     String meal,
     List<MealPlanEntry> planned,
     List<Recipe> recipes,
+    Map<String, int> times,
   ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,27 +402,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               for (final entry in planned)
-                ActionChip(
-                  label: Text(
-                    entry.recipeId == null
-                        ? entry.title
-                        : (recipes
-                                  .firstWhereOrNull(
-                                    (r) => r.id == entry.recipeId,
-                                  )
-                                  ?.title ??
-                              entry.title),
-                  ),
-                  avatar: Icon(
-                    entry.recipeId == null
-                        ? Icons.edit_note_rounded
-                        : Icons.menu_book_rounded,
-                    size: 18,
-                  ),
-                  onPressed: () => _mealOptions(
-                    entry,
-                    recipes.firstWhereOrNull((r) => r.id == entry.recipeId),
-                  ),
+                _plannedMeal(
+                  entry,
+                  recipes.firstWhereOrNull((r) => r.id == entry.recipeId),
+                  servingTime(entry, times),
                 ),
               IconButton(
                 tooltip:
@@ -387,6 +417,66 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _plannedMeal(MealPlanEntry entry, Recipe? recipe, DateTime? at) {
+    final timed = at != null && recipe != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      child: Material(
+        color: AppColors.backgroundSecondary,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _mealOptions(entry, recipe),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  recipe?.title ?? entry.title,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                if (recipe != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      yieldLabel(
+                        entry.servings ?? recipe.servings,
+                        recipe.yieldUnit,
+                      ),
+                      style: const TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                if (timed) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    startCaption(at, recipe.effectiveTotalMinutes),
+                    style: const TextStyle(
+                      color: AppColors.copperGold,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Podávej v ${clockText(at)}',
+                    style: const TextStyle(fontSize: 13),
+                  ),
+                ],
+                if (entry.note.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(entry.note),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

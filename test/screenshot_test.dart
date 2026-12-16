@@ -258,7 +258,7 @@ void main() {
       logical: const Size(375, 812),
       dpr: 2,
     );
-    expect(find.text('Štítky'), findsOneWidget);
+    expect(find.text('Více'), findsOneWidget);
   });
 
   testWidgets('snímek: filtry Sous-vide + Do 60 min (S24 Ultra)', (

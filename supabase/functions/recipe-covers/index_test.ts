@@ -13,7 +13,7 @@ function assertEquals(a: unknown, b: unknown, msg = "") {
 function assertStringIncludes(s: string, part: string) {
   if (!s.includes(part)) throw new Error(`„${part}“ chybí v: ${s}`);
 }
-import { buildPrompt, type Env, handle, type Job, run, validPath } from "./index.ts";
+import { buildPrompt, catalogPrompt, type Env, handle, type Job, run, validPath } from "./index.ts";
 
 const OWNER = "db9e200c-4beb-4559-b9ab-ed8b71dee597";
 const RECIPE = "4a5a092e-91e6-4a15-8b1c-5558293ebc83";
@@ -287,4 +287,71 @@ Deno.test("HTTP: bez klíče plánované úlohy 401, cizí adresa projektu 503",
   const ok = await handle(post({ "x-cron-key": CRON }, { action: "dry-run", limit: 2 }), env, fake({}).fetchImpl);
   assertEquals(ok.status, 200);
   assertEquals((await handle(post({ "x-cron-key": CRON }, { action: "smazat" }), env, f.fetchImpl)).status, 400);
+});
+
+// ------------------------------------------------------------ katalog jídel
+
+function catalogRequest(items: unknown[], key = CRON) {
+  return new Request(`https://${HOST}/functions/v1/recipe-covers`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-cron-key": key },
+    body: JSON.stringify({ action: "catalog", items }),
+  });
+}
+
+Deno.test("katalog: vytvoří dish-art/<id>.jpg a nic nepřiřazuje k receptům", async () => {
+  const { fetchImpl, calls, world } = fake({ objectExists: false });
+  const res = await handle(
+    catalogRequest([{ id: "svickova", title: "Svíčková na smetaně", ingredients: ["Hovězí zadní"] }]),
+    env,
+    fetchImpl,
+  );
+  assertEquals(res.status, 200);
+  const out = await res.json();
+  assertEquals(out.results, [{ id: "svickova", status: "created" }]);
+  assertEquals(world.uploaded.length, 1);
+  assertStringIncludes(world.uploaded[0], "/storage/v1/object/dish-art/1024/svickova.jpg");
+  assertFalse(calls.some((c) => c.url.includes("/rpc/")), "žádné přiřazení k receptu");
+  const upload = calls.find((c) => c.method === "POST" && c.url.includes("/storage/v1/object/dish-art/"))!;
+  assertEquals(upload.headers["x-upsert"], "false");
+});
+
+Deno.test("katalog: existující soubor se nepřepíše a negeneruje", async () => {
+  const { fetchImpl, world } = fake({ objectExists: true });
+  const res = await handle(catalogRequest([{ id: "gulas", title: "Hovězí guláš" }]), env, fetchImpl);
+  const out = await res.json();
+  assertEquals(out.results, [{ id: "gulas", status: "exists" }]);
+  assertEquals(world.aiCalls, 0);
+  assertEquals(world.uploaded.length, 0);
+});
+
+Deno.test("katalog: neplatné id, bez klíče a po vyčerpání přídělu", async () => {
+  const bad = fake({ objectExists: false });
+  const denied = await handle(catalogRequest([{ id: "x", title: "y" }], "spatny".repeat(10)), env, bad.fetchImpl);
+  assertEquals(denied.status, 401);
+
+  const { fetchImpl, world } = fake({
+    objectExists: false,
+    ai: () => new Response(JSON.stringify({ success: false, errors: [{ message: "daily neurons" }] }), { status: 429 }),
+  });
+  const res = await handle(
+    catalogRequest([
+      { id: "../hack", title: "x" },
+      { id: "prvni", title: "První" },
+      { id: "druhe", title: "Druhé" },
+    ]),
+    env,
+    fetchImpl,
+  );
+  const out = await res.json();
+  assertEquals(out.results.map((r: { status: string }) => r.status), ["failed", "failed", "skipped"]);
+  assertEquals(world.aiCalls, 1);
+  assertEquals(world.uploaded.length, 0);
+});
+
+Deno.test("katalog: anglický popis vzhledu má přednost před českým názvem", () => {
+  const p = catalogPrompt({ title: "Svíčková na smetaně", look: "braised beef in creamy sauce with bread dumplings" });
+  assertStringIncludes(p, "braised beef in creamy sauce with bread dumplings");
+  assertStringIncludes(p, "Svíčková na smetaně");
+  assertStringIncludes(p, "no text");
 });

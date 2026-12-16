@@ -53,9 +53,11 @@ class _HinkulinStageState extends ConsumerState<HinkulinStage> {
     final d = widget.director;
     return HinkulinPlayer(
       clip: d.clip,
+      playOnce: settings.portrait && d.playingOneShot,
       take: d.take,
       size: widget.size,
       animate: settings.moves,
+      portrait: settings.portrait,
       onFinish: () {
         if (!mounted) return;
         setState(d.finished);
@@ -242,7 +244,7 @@ class HinkulinHeroTip extends ConsumerWidget {
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 14,
-            color: Colors.white,
+            color: AppColors.text,
             shadows: [Shadow(blurRadius: 10, color: Colors.black)],
           ),
         ),
@@ -253,16 +255,77 @@ class HinkulinHeroTip extends ConsumerWidget {
 
 // ------------------------------------------------------------ recept
 
+/// Krátké gesto na místě stávající ikony, bez dalšího hlasu a bez smyčky.
+/// Nové pořadové číslo přeruší staré gesto i při rychlém odškrtávání.
+class HinkulinReaction extends ConsumerStatefulWidget {
+  const HinkulinReaction({
+    super.key,
+    required this.cue,
+    required this.size,
+    this.fallback,
+  });
+  final (int, String)? cue;
+  final double size;
+  final Widget? fallback;
+
+  @override
+  ConsumerState<HinkulinReaction> createState() => _HinkulinReactionState();
+}
+
+class _HinkulinReactionState extends ConsumerState<HinkulinReaction> {
+  (int, String)? _finished;
+  @override
+  Widget build(BuildContext context) {
+    final prefs = ref.watch(hinkulinSettingsProvider);
+    final cue = widget.cue;
+    final fallback =
+        widget.fallback ??
+        (prefs.visible
+            ? Image.asset(
+                prefs.portrait
+                    ? 'assets/images/portrait-still.webp'
+                    : hinkulinStill,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+                width: widget.size,
+                height: widget.size,
+              )
+            : const SizedBox.shrink());
+    if (cue == null ||
+        cue == _finished ||
+        !prefs.talks ||
+        !prefs.moves ||
+        prefs.hiddenToday(DateTime.now()) ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return fallback;
+    }
+    return RepaintBoundary(
+      child: HinkulinPlayer(
+        clip: cue.$2,
+        playOnce: true,
+        take: cue.$1,
+        size: widget.size,
+        portrait: prefs.portrait,
+        onFinish: () {
+          if (mounted && widget.cue == cue) setState(() => _finished = cue);
+        },
+      ),
+    );
+  }
+}
+
 /// Malé tlačítko s Hinkulínem do lišty receptu. Otevře chat nad receptem.
 class HinkulinRecipeButton extends ConsumerWidget {
   const HinkulinRecipeButton({
     super.key,
     required this.recipe,
     required this.servings,
+    this.cue,
   });
 
   final Recipe recipe;
   final double servings;
+  final (int, String)? cue;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -286,11 +349,7 @@ class HinkulinRecipeButton extends ConsumerWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.all(2),
-              child: Image.asset(
-                hinkulinStill,
-                fit: BoxFit.contain,
-                excludeFromSemantics: true,
-              ),
+              child: HinkulinReaction(cue: cue, size: 36),
             ),
           ),
         ),

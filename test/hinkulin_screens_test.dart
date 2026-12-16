@@ -91,7 +91,7 @@ Widget _cooking() => Scaffold(
   body: ListView(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 120),
     children: [
-      const Text('Krok 2 z 5'),
+      Text('Krok 2 z ${_recipe.steps.length}'),
       const SizedBox(height: 12),
       Text(
         _recipe.steps[1].instruction,

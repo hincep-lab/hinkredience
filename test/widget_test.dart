@@ -19,7 +19,9 @@ import 'package:hinkredience/data/recipe_repository.dart';
 import 'package:hinkredience/features/cooking/cooking_screen.dart';
 import 'package:hinkredience/features/kitchen/wishes.dart';
 import 'package:hinkredience/features/photos/photo_editor.dart';
+import 'package:hinkredience/features/more/timer_screen.dart';
 import 'package:hinkredience/features/recipes/recipe_detail_screen.dart';
+import 'package:hinkredience/features/recipes/tags_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -148,14 +150,7 @@ void main() {
       const Offset(0, -200),
     );
     expect(find.text('Přidej první recept'), findsOneWidget);
-    for (final label in [
-      'Domů',
-      'Recepty',
-      'Nákupní seznam',
-      'Plánování',
-      'Oblíbené',
-      'Štítky',
-    ]) {
+    for (final label in ['Domů', 'Recepty', 'Nákup', 'Plán', 'Více']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
   });
@@ -392,7 +387,7 @@ void main() {
       location: Routes.home,
       recipes: [recipe],
     );
-    expect(find.text('Plánování'), findsOneWidget);
+    expect(find.text('Plán'), findsOneWidget);
     for (final section in ['prep', 'time', 'occasion']) {
       expect(find.byKey(Key('filter-open-$section')), findsOneWidget);
     }
@@ -632,7 +627,7 @@ void main() {
     // AI je placená a ve výchozím stavu vypnutá (import funguje i bez ní).
     expect(find.text('Vypnuto'), findsNWidgets(2));
 
-    await tester.tap(find.text('Plánování'));
+    await tester.tap(find.text('Plán'));
     await tester.pumpAndSettle();
     expect(find.text('Snídaně'), findsWidgets);
     expect(find.byTooltip('Nakoupit na tento týden'), findsOneWidget);
@@ -785,12 +780,9 @@ void main() {
     final router = await pumpApp(tester, location: Routes.home);
     await tester.tap(find.text('Recepty').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Oblíbené').last);
+    await tester.tap(find.text('Plán').last);
     await tester.pumpAndSettle();
-    expect(
-      router.routerDelegate.currentConfiguration.uri.path,
-      Routes.favorites,
-    );
+    expect(router.routerDelegate.currentConfiguration.uri.path, Routes.plan);
     expect(await tester.binding.handlePopRoute(), isTrue);
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, Routes.recipes);
@@ -1000,6 +992,13 @@ void main() {
     expect(
       find.text('Vypnuto – připojení k Supabase není nastavené.'),
       findsOneWidget,
+    );
+    // Více je záložka: spodní lišta zabere část výšky, položka může být
+    // až pod okrajem seznamu.
+    await tester.dragUntilVisible(
+      find.text('Propojení s ChatGPT'),
+      find.byType(ListView),
+      const Offset(0, -250),
     );
     expect(find.text('Propojení s ChatGPT'), findsOneWidget);
     await tester.dragUntilVisible(
@@ -1409,21 +1408,21 @@ void main() {
     tester,
   ) async {
     final router = await pumpApp(tester, location: Routes.home);
-    router.push(Routes.more);
+    router.go(Routes.more);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Plán vaření'));
     await tester.tap(find.text('Plán vaření'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('Na co mám chuť'), findsOneWidget);
-    expect(find.text('Plánování'), findsOneWidget);
+    expect(find.text('Plán'), findsOneWidget);
   });
 
   testWidgets('Mám chuť má vlastní obrazovku v nabídce i na hlavní', (
     tester,
   ) async {
     final router = await pumpApp(tester, location: Routes.home);
-    router.push(Routes.more);
+    router.go(Routes.more);
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Mám chuť'));
     await tester.tap(find.text('Mám chuť'));
@@ -1459,5 +1458,38 @@ void main() {
     await tester.tap(find.text('Zrušit'));
     await tester.pumpAndSettle();
     expect(find.text('Smazat přání?'), findsNothing);
+  });
+
+  testWidgets('Pět záložek: Štítky z Receptů a nástroj z Více se vrátí zpět', (
+    tester,
+  ) async {
+    final router = await pumpApp(tester, location: Routes.recipes);
+    String path() => router.routerDelegate.currentConfiguration.uri.path;
+
+    final tags = find.widgetWithText(ActionChip, 'Štítky');
+    await tester.ensureVisible(tags);
+    await tester.pumpAndSettle();
+    await tester.tap(tags);
+    await tester.pumpAndSettle();
+    expect(find.byType(TagsScreen), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(TagsScreen), findsNothing);
+    expect(path(), Routes.recipes);
+
+    await tester.tap(find.text('Více').last);
+    await tester.pumpAndSettle();
+    expect(path(), Routes.more);
+    expect(find.text('Minutka'), findsOneWidget);
+
+    router.go(Routes.home);
+    await tester.pumpAndSettle();
+    router.push(Routes.timer);
+    await tester.pumpAndSettle();
+    expect(find.byType(TimerScreen), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.byType(TimerScreen), findsNothing);
+    expect(path(), Routes.home);
   });
 }

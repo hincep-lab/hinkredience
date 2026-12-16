@@ -1,7 +1,10 @@
 {{flutter_js}}
 {{flutter_build_config}}
 
-// Bez Flutter service workeru (je zastaralý a sám se odregistruje). Místo něj
-// běží push_sw.js, který jen zobrazuje oznámení od rodiny – nic neukládá
-// do mezipaměti a nemění načítání aplikace.
-_flutter.loader.load();
+// Flutter service worker se nepoužívá (je zastaralý). Oznámení i spuštění
+// bez internetu obstarává push_sw.js.
+// Aplikace se vykreslí do #cookbook, který respektuje výřez displeje,
+// systémovou lištu a klávesnici (viz index.html).
+_flutter.loader.load({
+  config: { hostElement: document.getElementById('cookbook') },
+});

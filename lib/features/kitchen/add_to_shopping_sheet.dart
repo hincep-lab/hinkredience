@@ -20,6 +20,7 @@ Future<void> showAddRecipeToShopping(
   BuildContext context, {
   required Recipe recipe,
   double? servings,
+  Set<String> atHomeIds = const {},
 }) async {
   final result =
       await showModalBottomSheet<({ShoppingList list, ShoppingMerge merge})>(
@@ -30,6 +31,7 @@ Future<void> showAddRecipeToShopping(
         builder: (context) => _AddRecipeSheet(
           recipe: recipe,
           initialServings: servings ?? recipe.servings,
+          atHomeIds: Set.of(atHomeIds),
         ),
       );
   if (result == null || !context.mounted) return;
@@ -51,7 +53,12 @@ Future<void> showAddRecipeToShopping(
 }
 
 class _AddRecipeSheet extends ConsumerStatefulWidget {
-  const _AddRecipeSheet({required this.recipe, required this.initialServings});
+  const _AddRecipeSheet({
+    required this.recipe,
+    required this.initialServings,
+    required this.atHomeIds,
+  });
+  final Set<String> atHomeIds;
 
   final Recipe recipe;
   final double initialServings;
@@ -68,7 +75,10 @@ class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
   late final _newName = TextEditingController(text: widget.recipe.title);
 
   /// Indexy surovin, které uživatel má doma (nepřidávat).
-  final _atHome = <int>{};
+  late final _atHome = <int>{
+    for (final (index, item) in widget.recipe.ingredients.indexed)
+      if (item.id.isNotEmpty && widget.atHomeIds.contains(item.id)) index,
+  };
 
   /// Indexy návrhů (v [_drafts]), které se NEMAJÍ sloučit.
   final _keepSeparate = <int>{};
@@ -239,6 +249,20 @@ class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
                   'Suroviny – odškrtněte, co máte doma',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
+                if (_atHome.isNotEmpty)
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text('Doma · ${_atHome.length} z ${_ingredients.length}'),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _atHome.clear();
+                          _keepSeparate.clear();
+                        }),
+                        child: const Text('Zahrnout vše'),
+                      ),
+                    ],
+                  ),
                 for (var i = 0; i < _ingredients.length; i++)
                   CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
@@ -303,11 +327,12 @@ class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
                         _save(drafts);
                       },
                 icon: const Icon(Icons.add_shopping_cart_rounded),
-                label: Text(
-                  drafts.isEmpty
-                      ? 'Vše máte doma'
-                      : 'Přidat ${drafts.length} surovin',
-                ),
+                label: Text(switch (drafts.length) {
+                  0 => 'Vše máte doma',
+                  1 => 'Přidat 1 surovinu',
+                  2 || 3 || 4 => 'Přidat ${drafts.length} suroviny',
+                  _ => 'Přidat ${drafts.length} surovin',
+                }),
               ),
             ),
           ),

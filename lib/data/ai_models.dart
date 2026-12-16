@@ -61,8 +61,7 @@ class AiSource {
   }
 
   static List<AiSource> listFrom(Object? value) => [
-    for (final item in (value as List?) ?? const [])
-      if (tryParse(item) case final source?) source,
+    for (final item in (value as List?) ?? const []) ?tryParse(item),
   ];
 }
 
@@ -431,7 +430,7 @@ class SearchOutcome {
     return SearchOutcome(
       results: [
         for (final item in (json['results'] as List?) ?? const [])
-          if (WebRecipe.tryParse(item) case final recipe?) recipe,
+          ?WebRecipe.tryParse(item),
       ],
       compareIngredients: (comparison['ingredients'] as String?) ?? '',
       compareMethod: (comparison['method'] as String?) ?? '',

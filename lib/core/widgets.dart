@@ -6,6 +6,8 @@ import 'app_colors.dart';
 import 'app_theme.dart';
 import 'formatters.dart';
 import 'material.dart';
+import 'recipe_groups.dart' show groupOf;
+import 'sale_dishes.dart' show allSaleDishes;
 
 /// Nápis HINKredience° – „HINK“ stříbrně, „redience°“ měděně.
 class Wordmark extends StatelessWidget {
@@ -171,9 +173,11 @@ class RecipePhotoView extends ConsumerWidget {
     required this.photo,
     this.fit = BoxFit.cover,
     this.thumbnail = false,
+    this.fallback = const PhotoPlaceholder(),
   });
 
   final RecipePhoto photo;
+  final Widget fallback;
   final BoxFit fit;
 
   /// Malý náhled (seznamy, karty). Načte se rychleji a šetří paměť.
@@ -191,8 +195,8 @@ class RecipePhotoView extends ConsumerWidget {
         fit: fit,
         // Velkou fotku v seznamu dekódujeme zmenšenou – rychlejší posouvání.
         cacheWidth: thumbnail ? 600 : null,
-        gaplessPlayback: true,
-        errorBuilder: (context, error, stack) => const PhotoPlaceholder(),
+        gaplessPlayback: false,
+        errorBuilder: (context, error, stack) => fallback,
       );
     }
     // Fotka zatím není v telefonu (stáhne se při synchronizaci) – načteme
@@ -200,22 +204,22 @@ class RecipePhotoView extends ConsumerWidget {
     final remotePath = thumbnail
         ? (photo.thumbPath ?? photo.remotePath)
         : photo.remotePath;
-    if (remotePath == null) return const PhotoPlaceholder();
+    if (remotePath == null) return fallback;
     final url = ref.watch(signedPhotoUrlProvider(remotePath));
     return url.when(
       data: (value) => value == null
-          ? const PhotoPlaceholder()
+          ? fallback
           : Image.network(
               value,
               fit: fit,
               cacheWidth: thumbnail ? 600 : null,
-              gaplessPlayback: true,
-              errorBuilder: (context, error, stack) => const PhotoPlaceholder(),
+              gaplessPlayback: false,
+              errorBuilder: (context, error, stack) => fallback,
               loadingBuilder: (context, child, progress) => progress == null
                   ? child
                   : const PhotoPlaceholder(loading: true),
             ),
-      error: (error, stack) => const PhotoPlaceholder(),
+      error: (error, stack) => fallback,
       loading: () => const PhotoPlaceholder(loading: true),
     );
   }
@@ -260,17 +264,92 @@ class PhotoPlaceholder extends StatelessWidget {
   }
 }
 
-/// Titulní fotografie receptu (první v pořadí) nebo zástupná plocha.
-class RecipeCover extends StatelessWidget {
-  const RecipeCover({super.key, required this.recipe});
+final _dishIds = {for (final dish in allSaleDishes) dish.id};
 
+String? dishIllustration(Recipe recipe) =>
+    recipe.photos.isEmpty && _dishIds.contains(recipe.dishId)
+    ? 'assets/images/dish-${recipe.dishId}.webp'
+    : null;
+
+String? categoryIllustration(Recipe recipe) {
+  final group = groupOf(recipe);
+  if (group.id == 'bezmasa' &&
+      recipe.category.trim().isEmpty &&
+      recipe.ingredients.isEmpty) {
+    return null;
+  }
+  return group.asset;
+}
+
+/// Funkce recipe-covers ukládá hotovou obálku mezi běžné fotografie.
+/// Novou obálku odsud nikdy negenerujeme. Dodržujeme ruční volbu titulní
+/// fotky a při nedostupnosti souboru zkusíme ostatní, pak místní podklady.
+class RecipeCover extends StatelessWidget {
+  const RecipeCover({super.key, required this.recipe, this.label = true});
   final Recipe recipe;
+  final bool label;
 
   @override
   Widget build(BuildContext context) {
-    if (recipe.photos.isEmpty) return const PhotoPlaceholder();
-    // První fotka je hlavní.
-    return RecipePhotoView(photo: recipe.photos.first, thumbnail: true);
+    const book = PhotoPlaceholder(icon: Icons.menu_book_rounded);
+    final category = categoryIllustration(recipe);
+    final dish = _dishIds.contains(recipe.dishId)
+        ? 'assets/images/dish-${recipe.dishId}.webp'
+        : null;
+    Widget artwork(String file, String caption, Widget fallback) {
+      final picture = Image.asset(
+        file,
+        fit: BoxFit.cover,
+        semanticLabel: caption,
+        errorBuilder: (_, _, _) => fallback,
+      );
+      if (!label && recipe.photos.isEmpty) return picture;
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          picture,
+          Positioned(
+            left: 4,
+            bottom: 4,
+            right: 4,
+            child: Align(
+              alignment: Alignment.bottomLeft,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.scrimStrong,
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      caption,
+                      style: const TextStyle(
+                        color: AppColors.text,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    Widget result = book;
+    if (category != null) result = artwork(category, 'Ilustrační', result);
+    if (dish != null) result = artwork(dish, 'Ilustrace AI', result);
+    for (final photo in recipe.photos.reversed) {
+      result = RecipePhotoView(photo: photo, thumbnail: true, fallback: result);
+    }
+    return result;
   }
 }
 
@@ -486,7 +565,14 @@ class SectionTitle extends StatelessWidget {
       child: Row(
         children: [
           Expanded(
-            child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontFamily: 'NotoSerifHome',
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
+            ),
           ),
           ?trailing,
         ],
@@ -530,4 +616,98 @@ Future<bool> confirm(
     ),
   );
   return result ?? false;
+}
+
+/// Stejná odezva pro nákup, suroviny i jednotlivé kroky.
+class ChecklistBar extends StatelessWidget {
+  const ChecklistBar({
+    super.key,
+    required this.value,
+    required this.color,
+    required this.background,
+    required this.height,
+  });
+  final double value;
+  final Color color;
+  final Color background;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget bar(double fraction) => LinearProgressIndicator(
+      value: fraction,
+      minHeight: height,
+      color: color,
+      backgroundColor: background,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return bar(value);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: value),
+      curve: Curves.easeOutCubic,
+      duration: const Duration(milliseconds: 260),
+      builder: (context, fraction, _) => bar(fraction),
+    );
+  }
+}
+
+/// Animuje změnu ikony, původní ikona už nereaguje na dotek ani čtečku.
+class StatusMark extends StatelessWidget {
+  const StatusMark({super.key, required this.selected, required this.child});
+  final bool selected;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 210),
+      reverseDuration: const Duration(milliseconds: 95),
+      transitionBuilder: (icon, animation) => FadeTransition(
+        opacity: animation,
+        child: ScaleTransition(
+          scale: Tween<double>(
+            begin: .68,
+            end: 1,
+          ).chain(CurveTween(curve: Curves.easeOutBack)).animate(animation),
+          child: icon,
+        ),
+      ),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.center,
+        children: [
+          for (final old in previous)
+            ExcludeSemantics(child: IgnorePointer(child: old)),
+          ?current,
+        ],
+      ),
+      child: KeyedSubtree(key: ValueKey(selected), child: child),
+    );
+  }
+}
+
+/// Vyhrazené místo pro hlavní akci pod seznamem i nad lištou systému.
+class KitchenAction extends StatelessWidget {
+  const KitchenAction({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      child: FilledButton.icon(
+        onPressed: onTap,
+        icon: Icon(icon),
+        label: Text(label),
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+      ),
+    ),
+  );
 }
