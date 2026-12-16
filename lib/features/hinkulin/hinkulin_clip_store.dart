@@ -80,9 +80,14 @@ class RemoteCachedClipStore implements HinkulinClipStore {
   final _pending = <String, Future<Uint8List>>{};
 
   @override
-  Future<Uint8List> load(HinkulinClip clip) =>
-      _pending[clip.id] ??= _load(clip.id)
-          .whenComplete(() => _pending.remove(clip.id));
+  Future<Uint8List> load(HinkulinClip clip) => _start(clip.id);
+
+  /// Pozor: úklid nesmí vracet odebranou budoucnost, jinak by
+  /// `whenComplete` čekal sám na sebe a stažení by nikdy neskončilo.
+  Future<Uint8List> _start(String id) =>
+      _pending[id] ??= _load(id).whenComplete(() {
+        _pending.remove(id);
+      });
 
   Future<Uint8List> _load(String id) async {
     final name = '$id.webp';
@@ -113,10 +118,7 @@ class RemoteCachedClipStore implements HinkulinClipStore {
     var ok = true;
     for (final id in ids) {
       try {
-        await _pending.putIfAbsent(
-          id,
-          () => _load(id).whenComplete(() => _pending.remove(id)),
-        );
+        await _start(id);
       } on Object {
         ok = false;
       }

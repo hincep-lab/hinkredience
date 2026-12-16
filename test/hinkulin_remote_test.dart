@@ -74,4 +74,20 @@ void main() {
     expect(cache.files, isEmpty);
     expect(await store.prefetchAll(), isFalse);
   });
+
+  test('souběžné načtení stejné animace stáhne soubor jen jednou', () async {
+    var calls = 0;
+    final store = RemoteCachedClipStore(
+      cache: _MemoryCache(),
+      fetch: (url) async {
+        calls++;
+        final id = url.pathSegments.last.replaceAll('.webp', '');
+        return File('assets/hinkulin/anim/$id.webp').readAsBytesSync();
+      },
+    );
+    final clip = hinkulinClips.first;
+    final results = await Future.wait([store.load(clip), store.load(clip)]);
+    expect(calls, 1);
+    expect(results[0], same(results[1]));
+  });
 }
