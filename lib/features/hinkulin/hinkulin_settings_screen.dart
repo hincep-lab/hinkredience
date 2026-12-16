@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import '../../core/material.dart';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
 import '../../core/app_colors.dart';
 import '../../core/widgets.dart';
+import 'hinkulin_clip_store.dart';
 import 'hinkulin_clips.dart';
 import 'hinkulin_logic.dart';
 import 'hinkulin_player.dart';
+import 'hinkulin_remote_manifest.dart';
 import 'hinkulin_settings.dart';
 
 /// Nastavení maskota Hinkulína.
@@ -141,11 +146,20 @@ class HinkulinSettingsScreen extends ConsumerWidget {
                 SwitchListTile(
                   title: const Text('3D portrét Hinkulína'),
                   subtitle: const Text(
-                    'Vypnutím zvolíš kreslené animace v celé kuchařce.',
+                    'Vypnutím zvolíš kreslené animace v celé kuchařce. '
+                    'Ty se jednou stáhnou a pak fungují i bez internetu.',
                   ),
                   value: s.portrait,
                   onChanged: s.visible
-                      ? (v) => set(s.copyWith(portrait: v))
+                      ? (v) async {
+                          if (v) {
+                            set(s.copyWith(portrait: true));
+                            return;
+                          }
+                          if (await downloadCartoonHinkulin(context)) {
+                            set(s.copyWith(portrait: false));
+                          }
+                        }
                       : null,
                 ),
                 divider,
@@ -273,4 +287,61 @@ class _HinkulinGalleryState extends ConsumerState<HinkulinGallery> {
       ),
     );
   }
+}
+
+/// Stáhne kreslené animace před přepnutím stylu. Ukáže průběh; když se
+/// stažení nepovede, nechá 3D Hinkulína a vrátí false.
+Future<bool> downloadCartoonHinkulin(BuildContext context) async {
+  final store = HinkulinPlayer.store;
+  // Na webu (a v testech s vlastním zdrojem) se animace načítají průběžně.
+  if (kIsWeb || store is! HinkulinClips || !store.remoteEnabled) return true;
+  final remote = store.remote;
+  if (await remote.hasAll()) return true;
+  if (!context.mounted) return false;
+  final progress = ValueNotifier<double>(0);
+  final mb = (hinkulinRemoteTotalBytes / 1000000).toStringAsFixed(1);
+  final done = remote.prefetchAll(onProgress: (p) => progress.value = p);
+  unawaited(
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => PopScope(
+        canPop: false,
+        child: AlertDialog(
+          title: const Text('Stahuji kresleného Hinkulína'),
+          content: ValueListenableBuilder<double>(
+            valueListenable: progress,
+            builder: (_, value, _) => Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '44 animací, $mb MB. Stačí jednou, pak fungují i offline.',
+                ),
+                const SizedBox(height: 16),
+                LinearProgressIndicator(value: value),
+                const SizedBox(height: 8),
+                Text('${(value * 100).round()} %'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  final ok = await done;
+  progress.dispose();
+  if (!context.mounted) return ok;
+  Navigator.of(context, rootNavigator: true).pop();
+  if (!ok) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Kreslené animace se nepodařilo stáhnout. Zkus to znovu s internetem, '
+          'zatím zůstává 3D Hinkulín.',
+        ),
+      ),
+    );
+  }
+  return ok;
 }

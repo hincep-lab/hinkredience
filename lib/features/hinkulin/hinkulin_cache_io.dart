@@ -3,8 +3,9 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
-/// Mezipaměť stažených animací v telefonu (složka mezipaměti aplikace,
-/// systém ji může při nedostatku místa smazat – pak se stáhne znovu).
+/// Uložené stažené animace v telefonu. Trvalá složka aplikace (ne
+/// mezipaměť, kterou by systém mohl smazat), aby kreslený Hinkulín
+/// fungoval i bez internetu.
 class HinkulinCache {
   HinkulinCache([this._dir]);
 
@@ -12,7 +13,7 @@ class HinkulinCache {
 
   Future<Directory?> _folder() async {
     try {
-      final base = _dir ?? await getApplicationCacheDirectory();
+      final base = _dir ?? await getApplicationSupportDirectory();
       final dir = Directory('${base.path}/hinkulin');
       if (!dir.existsSync()) dir.createSync(recursive: true);
       return _dir = base;

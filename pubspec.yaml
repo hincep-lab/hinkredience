@@ -21,6 +21,7 @@ dependencies:
   share_plus: ^13.3.1
   pdfrx: ^3.2.0
   url_launcher: ^6.3.2
+  http: ^1.6.0
   uuid: ^4.6.0
   shared_preferences: ^2.5.6
   collection: ^1.19.1
@@ -50,7 +51,6 @@ flutter:
     - assets/images/categories/
     - assets/images/icons/
     - assets/hinkulin/
-    - assets/hinkulin/anim/
     - assets/fonts/OFL-Caveat.txt
     - assets/fonts/OFL-NotoSerif.txt
   fonts:
