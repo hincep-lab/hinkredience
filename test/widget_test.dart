@@ -812,17 +812,18 @@ void main() {
     );
 
     expect(find.text('Žebra BBQ'), findsOneWidget);
-    expect(find.text('Suroviny (4 porce)'), findsOneWidget);
-    expect(find.text('2 kg'), findsOneWidget);
-    expect(find.text('200 ml'), findsOneWidget);
+    // Recept na 4 porce se otevře přepočtený na výchozích 6 porcí.
+    expect(find.text('Suroviny (6 porcí)'), findsOneWidget);
+    expect(find.text('3 kg'), findsOneWidget);
+    expect(find.text('300 ml'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Více porcí'));
     await tester.pump();
     await tester.tap(find.byTooltip('Více porcí'));
     await tester.pumpAndSettle();
-    expect(find.text('Suroviny (6 porcí)'), findsOneWidget);
-    expect(find.text('3 kg'), findsOneWidget);
-    expect(find.text('300 ml'), findsOneWidget);
+    expect(find.text('Suroviny (8 porcí)'), findsOneWidget);
+    expect(find.text('4 kg'), findsOneWidget);
+    expect(find.text('400 ml'), findsOneWidget);
 
     await tester.tap(find.text('Postup'));
     await tester.pumpAndSettle();
@@ -894,6 +895,8 @@ void main() {
       tester,
       location: Routes.recipe('recipe-1'),
       recipes: [sampleRecipe().copyWith(altYield: 1.0, altYieldUnit: 'l')],
+      // Přepínání variant výnosu, ne výchozí počet porcí.
+      preferences: {'servings.default': 4},
     );
     expect(find.text('Suroviny (4 porce)'), findsOneWidget);
     expect(find.text('1 l'), findsOneWidget);

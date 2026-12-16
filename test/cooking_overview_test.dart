@@ -12,7 +12,8 @@ void main() {
   testWidgets('příprava: množství, odškrtnutí, zbývající a obnovení', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({});
+    // Recept na 4 porce vařený na 4 porce (bez přepočtu na výchozích 6).
+    SharedPreferences.setMockInitialValues({'servings.default': 4});
     final prefs = await SharedPreferences.getInstance();
     final recipe = sampleRecipe();
     Ingredient? adjusted;

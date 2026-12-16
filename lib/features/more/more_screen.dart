@@ -156,8 +156,6 @@ class MoreScreen extends ConsumerWidget {
                   onTap: () => _editGreeting(context, ref),
                 ),
                 divider,
-                const _DefaultServingsTile(),
-                divider,
                 ListTile(
                   leading: Icon(look.icon, color: look.color),
                   title: const Text('Synchronizace'),
@@ -292,6 +290,8 @@ class MoreScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
+                const _DefaultServingsTile(),
+                divider,
                 ListTile(
                   leading: const Icon(Icons.restaurant_menu_rounded),
                   title: const Text('Kuchyně a chutě'),
