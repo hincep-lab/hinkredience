@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/default_servings.dart';
 import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
@@ -95,6 +96,11 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
   double? _servings;
 
+  /// Zobrazený počet: zvolený uživatelem, jinak výchozí počet domácnosti
+  /// (u receptů na porce; recept sám se nemění).
+  double _shown(Recipe recipe) =>
+      _servings ?? startServings(recipe, ref.read(defaultServingsProvider));
+
   /// Zobrazit výnos ve druhé variantě (kusy, litry…) místo hlavní.
   bool _altYield = false;
   final _checked = <String>{};
@@ -170,7 +176,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
   Future<void> _toShopping(Recipe recipe) => showAddRecipeToShopping(
     context,
     recipe: recipe,
-    servings: _servings ?? recipe.servings,
+    servings: _shown(recipe),
     atHomeIds: _checked,
   );
 
@@ -207,7 +213,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       mealType: meal,
       recipeId: recipe.id,
       title: recipe.title,
-      servings: _servings ?? recipe.servings,
+      servings: _shown(recipe),
       updatedAt: docs.now(),
     );
     await docs.saveMeal(entry);
@@ -418,7 +424,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
 
   Widget _content(BuildContext context, Recipe recipe) {
     final theme = Theme.of(context);
-    final servings = _servings ?? recipe.servings;
+    final servings = _shown(recipe);
     final aiEnabled = ref.watch(aiEnabledProvider);
     final marinade = schnitzelMarinadeFor(
       recipe,
@@ -447,8 +453,9 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
               onShopping: shown.ingredients.isEmpty
                   ? null
                   : () => _toShopping(shown),
-              onPressed: () =>
-                  context.push(Routes.cook(recipe.id, servings: _servings)),
+              onPressed: () => context.push(
+                Routes.cook(recipe.id, servings: _shown(recipe)),
+              ),
             ),
       body: CustomScrollView(
         slivers: [

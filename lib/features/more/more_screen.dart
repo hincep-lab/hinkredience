@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/default_servings.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
@@ -14,8 +15,8 @@ const _buildNumber = String.fromEnvironment('BUILD_NUMBER');
 
 /// Verze aplikace včetně čísla sestavení z GitHub Actions, je-li známé.
 const appVersionLabel = _buildNumber == ''
-    ? 'Verze 1.5.0 · Etapa 4'
-    : 'Verze 1.5.0 · sestavení $_buildNumber · Etapa 4';
+    ? 'Verze 1.6.0 · Etapa 4'
+    : 'Verze 1.6.0 · sestavení $_buildNumber · Etapa 4';
 
 /// Záložka „Více“: účet, synchronizace, koš, nastavení.
 class MoreScreen extends ConsumerWidget {
@@ -154,6 +155,8 @@ class MoreScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.edit_outlined, size: 20),
                   onTap: () => _editGreeting(context, ref),
                 ),
+                divider,
+                const _DefaultServingsTile(),
                 divider,
                 ListTile(
                   leading: Icon(look.icon, color: look.color),
@@ -466,6 +469,46 @@ class _MenuTile extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Výchozí počet porcí, se kterým se otevírají recepty a nákupní košík.
+class _DefaultServingsTile extends ConsumerWidget {
+  const _DefaultServingsTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final servings = ref.watch(defaultServingsProvider);
+    final controller = ref.read(defaultServingsProvider.notifier);
+    return ListTile(
+      leading: const Icon(
+        Icons.restaurant_rounded,
+        color: AppColors.copperGold,
+      ),
+      title: const Text('Výchozí počet porcí'),
+      subtitle: const Text('Recepty se otevřou přepočtené na tento počet.'),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            tooltip: 'Méně porcí',
+            icon: const Icon(Icons.remove_rounded),
+            onPressed: servings > 1 ? () => controller.set(servings - 1) : null,
+          ),
+          Text(
+            '$servings',
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+          ),
+          IconButton(
+            tooltip: 'Více porcí',
+            icon: const Icon(Icons.add_rounded),
+            onPressed: servings < 30
+                ? () => controller.set(servings + 1)
+                : null,
+          ),
         ],
       ),
     );

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/default_servings.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
@@ -140,7 +141,9 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
             recipeTitle: recipe.title,
             versionNumber: recipe.currentVersion,
             status: SessionStatus.inProgress,
-            servings: widget.servings ?? recipe.servings,
+            servings:
+                widget.servings ??
+                startServings(recipe, ref.read(defaultServingsProvider)),
             cookedAt: now,
             updatedAt: now,
             resumedAt: now,

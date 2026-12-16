@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/default_servings.dart';
 import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
@@ -93,7 +94,9 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
   final _formKey = GlobalKey<FormState>();
   final _title = TextEditingController();
   final _description = TextEditingController();
-  final _servings = TextEditingController(text: '4');
+  late final _servings = TextEditingController(
+    text: '${ref.read(defaultServingsProvider)}',
+  );
   final _prep = TextEditingController();
   final _cook = TextEditingController();
   final _rest = TextEditingController();
@@ -371,7 +374,9 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
       title: _title.text.trim(),
       description: _description.text.trim(),
       category: _category,
-      servings: parseQuantity(_servings.text) ?? 4,
+      servings:
+          parseQuantity(_servings.text) ??
+          ref.read(defaultServingsProvider).toDouble(),
       householdId: _shared || _autoShare ? _householdFor(base) : null,
       visibility: (_shared || _autoShare) && _householdFor(base) != null
           ? RecipeVisibility.household
