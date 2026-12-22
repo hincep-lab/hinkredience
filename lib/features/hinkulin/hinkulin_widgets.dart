@@ -344,7 +344,7 @@ class HinkulinRecipeButton extends ConsumerWidget {
             width: 40,
             height: 40,
             decoration: const BoxDecoration(
-              color: Color(0x99000000),
+              color: AppColors.card,
               shape: BoxShape.circle,
             ),
             child: Padding(

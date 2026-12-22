@@ -17,6 +17,7 @@ import 'package:hinkredience/core/app_theme.dart';
 import 'package:hinkredience/core/material.dart';
 import 'package:hinkredience/core/sale_dishes.dart';
 import 'package:hinkredience/data/docs_repository.dart';
+import 'package:hinkredience/data/kitchen_docs.dart';
 import 'package:hinkredience/data/photo_store.dart';
 import 'package:hinkredience/data/recipe.dart';
 import 'package:hinkredience/data/recipe_repository.dart';
@@ -39,12 +40,13 @@ Future<void> _loadFonts() async {
     await loader.load();
   }
 
-  await load('Roboto', [
-    'Roboto-Regular.ttf',
-    'Roboto-Medium.ttf',
-    'Roboto-Bold.ttf',
-    'Roboto-Black.ttf',
-  ]);
+  // Stejné soubory, jaké jsou v aplikaci.
+  final roboto = FontLoader('Roboto');
+  for (final w in const ['Regular', 'Medium', 'Bold']) {
+    final bytes = File('assets/fonts/Roboto-$w.ttf').readAsBytesSync();
+    roboto.addFont(Future.value(ByteData.sublistView(bytes)));
+  }
+  await roboto.load();
   await load('MaterialIcons', ['MaterialIcons-Regular.otf']);
   // Ručně psané akcenty z aplikace.
   final caveat = FontLoader('Caveat')
@@ -118,6 +120,7 @@ Future<void> _shot(
   List<Finder> taps = const [],
   String location = Routes.home,
   List<Recipe>? recipes,
+  List<MealPlanEntry> plan = const [],
 }) async {
   tester.view.physicalSize = logical * dpr;
   tester.view.devicePixelRatio = dpr;
@@ -150,6 +153,7 @@ Future<void> _shot(
             (ref) => Stream.value(recipes ?? _recipes()),
           ),
           shoppingProvider.overrideWith((ref) => Stream.value(const [])),
+          weekPlanProvider.overrideWith((ref, monday) => Stream.value(plan)),
         ],
         child: MaterialApp.router(
           routerConfig: router,
@@ -348,6 +352,48 @@ void main() {
       dpr: 2,
       location: Routes.recipe('id0'),
       taps: [find.text('Postup')],
+    );
+  });
+
+  testWidgets('snímek: plán vaření s fotkami (S24 Ultra)', (tester) async {
+    final now = DateTime.now();
+    final recipes = _recipes();
+    MealPlanEntry meal(String id, String type, Recipe? recipe, String title) =>
+        MealPlanEntry(
+          id: id,
+          day: dayKey(now),
+          mealType: type,
+          recipeId: recipe?.id,
+          title: recipe?.title ?? title,
+          updatedAt: now,
+        );
+    await _shot(
+      tester,
+      name: 'plan_s24_ultra',
+      logical: const Size(412, 891),
+      dpr: 2,
+      location: Routes.plan,
+      recipes: recipes,
+      plan: [
+        meal('m1', MealType.lunch, recipes.first, ''),
+        meal('m2', MealType.dinner, null, '${recipes.first.title} (zbytek)'),
+      ],
+    );
+    expect(find.text('Dnes'), findsOneWidget);
+    expect(find.text(recipes.first.title), findsOneWidget);
+    // Každý den nabízí snídani, oběd i večeři.
+    expect(find.byType(ActionChip), findsAtLeastNWidgets(6));
+    expect(find.text('Další…'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('snímek: přihlášení (S24 Ultra)', (tester) async {
+    await _shot(
+      tester,
+      name: 'auth_s24_ultra',
+      logical: const Size(412, 891),
+      dpr: 2,
+      location: Routes.auth,
     );
   });
 

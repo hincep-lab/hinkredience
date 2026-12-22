@@ -31,3 +31,9 @@ Bez sítě a bez uložené kopie přehrávač ukáže statický portrét.
 
 `recommendFor` vybírá podle skupiny receptu (`recipe_groups.dart`): nová
 kategorie se musí zařadit tam, jinak ji Hinkulín nabídne ve špatnou dobu.
+
+## 3D pózy (`assets/images/chef-*.webp`, `portrait-*.webp`)
+
+450 × 450 px, 24 snímků/s, smyčka 2 s, neprůhledné pozadí `#120D09`. Přehrávač
+z tmavého pozadí udělá průhlednou, takže není vidět na žádné tmavé ploše.
+Krájení, míchání, těsto, sůl a pepř mají rozpohybované ruce i náčiní.

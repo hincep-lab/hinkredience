@@ -132,7 +132,7 @@ class _IngredientsTab extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(
-              'Přepočítáno z ${yieldLabel(roundForDisplay(baseShown), unit)}. '
+              'Původní recept: ${yieldLabel(roundForDisplay(baseShown), unit)}. '
               'Množství jsou zaokrouhlená, aby šla odměřit.',
               style: const TextStyle(
                 color: AppColors.copperGold,

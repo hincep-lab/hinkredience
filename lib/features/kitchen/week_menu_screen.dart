@@ -203,6 +203,7 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
                 ),
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(
                       value: MealType.lunch,
@@ -249,23 +250,22 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
                     ),
                   ],
                 ),
-                Row(
-                  children: [
-                    const Expanded(child: Text('Vystačí na jídel')),
-                    SegmentedButton<int>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(value: 1, label: Text('1')),
-                        ButtonSegment(value: 2, label: Text('2')),
-                        ButtonSegment(value: 3, label: Text('3')),
-                        ButtonSegment(value: 4, label: Text('4')),
-                      ],
-                      selected: {_portions.meals},
-                      onSelectionChanged: (v) => _setPortions(
-                        MenuPortions(_portions.portions, v.first),
-                      ),
-                    ),
-                  ],
+                const Text('Na kolik jídel to vystačí'),
+                const SizedBox(height: 6),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: const [
+                      ButtonSegment(value: 1, label: Text('1')),
+                      ButtonSegment(value: 2, label: Text('2')),
+                      ButtonSegment(value: 3, label: Text('3')),
+                      ButtonSegment(value: 4, label: Text('4')),
+                    ],
+                    selected: {_portions.meals},
+                    onSelectionChanged: (v) =>
+                        _setPortions(MenuPortions(_portions.portions, v.first)),
+                  ),
                 ),
                 if (_chains.length > 1) ...[
                   const SizedBox(height: 12),

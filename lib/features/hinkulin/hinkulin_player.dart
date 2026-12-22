@@ -106,6 +106,15 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
 
   bool get _once => widget.playOnce || !_clip.loop;
 
+  /// Krájení, míchání a další práce trvají 2 s; při kroku receptu se
+  /// zopakují dvakrát, aby je člověk u plotny stihl zahlédnout.
+  int _rounds(ui.Codec codec) =>
+      widget.portrait &&
+          codec.frameCount > 1 &&
+          poseMotionFor(_clip.id) == PoseMotion.work
+      ? 2
+      : 1;
+
   bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
@@ -191,7 +200,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
       _waitingForResume = true;
       return;
     }
-    if (_once && _shown >= codec.frameCount) {
+    if (_once && _shown >= codec.frameCount * _rounds(codec)) {
       widget.onFinish?.call();
       return;
     }
@@ -211,7 +220,10 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     }
     final old = _frame;
     setState(() => _frame = info.image);
-    old?.dispose();
+    // Starý snímek může být do dalšího vykreslení ještě na obrazovce.
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
     _shown++;
     var wait = info.duration;
     if (codec.frameCount == 1) {
@@ -259,13 +271,15 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
         excludeFromSemantics: true,
       );
     }
-    final photo = RawImage(
-      image: frame,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
-    );
+    final photo = widget.portrait
+        ? CustomPaint(size: Size.square(size), painter: _PosePainter(frame))
+        : RawImage(
+            image: frame,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+          );
     if (!widget.portrait || _codec?.frameCount != 1) return photo;
     final id = _clip.id;
     final steam = const {
@@ -298,8 +312,39 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
   }
 }
 
+/// 3D pózy mají pevné tmavé pozadí. Při kreslení se z něj stane průhledná,
+/// takže kolem postavy zůstane to, co je pod ní (fotka, plocha chatu, karta).
+class _PosePainter extends CustomPainter {
+  const _PosePainter(this.image);
+
+  final ui.Image image;
+
+  /// Barva pozadí (#120D09 a drobný šum komprese) se stane průhlednou:
+  /// krytí = 3 × (R + G + B) − 180. Funguje v jakékoli vrstvě a na každé
+  /// tmavé ploše; barvy postavy se nemění.
+  static const _dropBackground = ColorFilter.matrix([
+    ...[1, 0, 0, 0, 0],
+    ...[0, 1, 0, 0, 0],
+    ...[0, 0, 1, 0, 0],
+    ...[3, 3, 3, 0, -180],
+  ]);
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
+    image,
+    Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+    Offset.zero & size,
+    Paint()
+      ..colorFilter = _dropBackground
+      ..filterQuality = FilterQuality.high,
+  );
+
+  @override
+  bool shouldRepaint(_PosePainter oldDelegate) => oldDelegate.image != image;
+}
+
 /// Druh pohybu nehybné 3D pózy.
-enum PoseMotion { work, cheer, sad, surprise, ring, lean }
+enum PoseMotion { work, cheer, sad, surprise, ring, lean, leanRight }
 
 PoseMotion poseMotionFor(String clipId) => switch (clipId) {
   'chop' ||
@@ -320,6 +365,7 @@ PoseMotion poseMotionFor(String clipId) => switch (clipId) {
   'surprise' => PoseMotion.surprise,
   'timer' || 'timer_done' || 'oven' => PoseMotion.ring,
   'point_left' => PoseMotion.lean,
+  'point_right' => PoseMotion.leanRight,
   _ => PoseMotion.cheer,
 };
 
@@ -358,6 +404,9 @@ Matrix4 poseTransform(PoseMotion motion, double t, double size) {
     case PoseMotion.lean:
       dx = -size * .04 * arc;
       turn = -.04 * arc;
+    case PoseMotion.leanRight:
+      dx = size * .04 * arc;
+      turn = .04 * arc;
   }
   return Matrix4.identity()
     ..translateByDouble(dx, dy, 0, 1)
@@ -380,7 +429,8 @@ String chefAsset(HinkulinClip clip, {required bool portrait}) {
   final pose = switch (clip.id) {
     'thumb_up' => 'thumb',
     'point_left' => 'left',
-    'point_right' || 'point_up' || 'point_down' || 'idea' => 'idea',
+    'point_right' => 'right',
+    'point_up' || 'point_down' || 'idea' => 'idea',
     'timer_done' || 'timer' => 'timer',
     'sad' || 'sorry' || 'burnt_toast' => 'sad',
     'pepper_sneeze' ||

@@ -7,6 +7,7 @@ import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
+import '../../core/app_theme.dart';
 import '../../core/kitchen_math.dart';
 import '../../core/material.dart';
 import '../../core/widgets.dart';
@@ -277,7 +278,6 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     final entries = ref.watch(weekPlanProvider(_monday)).value ?? const [];
     final recipes = ref.watch(recipesProvider).value ?? const <Recipe>[];
     final sunday = _monday.add(const Duration(days: 6));
-    final today = dayKey(DateTime.now());
     final shared = ref.watch(householdProvider).value != null;
     final times = ref.watch(servingTimesProvider);
     final aiEnabled = ref.watch(aiEnabledProvider);
@@ -343,35 +343,14 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                 _monday.month,
                 _monday.day + i,
               );
-              final key = dayKey(day);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: HkCard(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 8, 6),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${_dayNames[i]} ${day.day}. ${day.month}.${key == today ? ' · dnes' : ''}',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: key == today ? AppColors.copperGold : null,
-                        ),
-                      ),
-                      for (final meal in MealType.all)
-                        _mealRow(
-                          day,
-                          meal,
-                          [
-                            for (final e in entries)
-                              if (e.day == key && e.mealType == meal) e,
-                          ],
-                          recipes,
-                          times,
-                        ),
-                    ],
-                  ),
-                ),
+              return _dayCard(
+                day,
+                [
+                  for (final e in entries)
+                    if (e.day == dayKey(day)) e,
+                ],
+                recipes,
+                times,
               );
             }(),
         ],
@@ -379,57 +358,145 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     );
   }
 
-  Widget _mealRow(
+  /// Jeden den: vlevo datum, vpravo naplánovaná jídla a pod nimi krátká
+  /// tlačítka pro to, co ještě chybí. Prázdný den tak zabere jen řádek.
+  Widget _dayCard(
     DateTime day,
-    String meal,
     List<MealPlanEntry> planned,
     List<Recipe> recipes,
     Map<String, int> times,
   ) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 70,
-          child: Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(
-              MealType.label(meal),
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 13,
-              ),
-            ),
-          ),
+    final now = DateTime.now();
+    final isToday = dayKey(day) == dayKey(now);
+    final past = !isToday && day.isBefore(now);
+    final accent = isToday
+        ? AppColors.copperGold
+        : past
+        ? AppColors.textMuted
+        : AppColors.text;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AppTheme.radius),
+          border: isToday
+              ? Border.all(color: AppColors.copper, width: 1.5)
+              : null,
         ),
-        Expanded(
-          child: Wrap(
-            spacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
+        child: HkCard(
+          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final entry in planned)
-                _plannedMeal(
-                  entry,
-                  recipes.firstWhereOrNull((r) => r.id == entry.recipeId),
-                  servingTime(entry, times),
+              SizedBox(
+                width: 46,
+                child: Column(
+                  children: [
+                    Text(
+                      isToday ? 'Dnes' : _dayNames[day.weekday - 1],
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      '${day.day}.',
+                      semanticsLabel: '${day.day}. ${day.month}.',
+                      style: TextStyle(
+                        fontFamily: AppText.serifFamily,
+                        fontSize: 24,
+                        height: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: accent,
+                      ),
+                    ),
+                  ],
                 ),
-              IconButton(
-                tooltip:
-                    'Přidat: ${MealType.label(meal)} ${day.day}. ${day.month}.',
-                icon: const Icon(Icons.add_circle_outline_rounded, size: 22),
-                onPressed: () => _addMeal(day, meal),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final meal in MealType.all)
+                      for (final entry in planned)
+                        if (entry.mealType == meal)
+                          _plannedMeal(
+                            entry,
+                            recipes.firstWhereOrNull(
+                              (r) => r.id == entry.recipeId,
+                            ),
+                            servingTime(entry, times),
+                          ),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final meal in MealType.all)
+                          if (!planned.any((e) => e.mealType == meal))
+                            _addChip(day, meal),
+                        if (planned.isNotEmpty) _moreChip(day),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
         ),
-      ],
+      ),
     );
   }
+
+  /// Druhé jídlo k už naplánovanému obědu a podobně.
+  Widget _moreChip(DateTime day) => ActionChip(
+    tooltip: 'Přidat další jídlo ${day.day}. ${day.month}.',
+    label: const Text('Další…'),
+    labelStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+    backgroundColor: Colors.transparent,
+    side: const BorderSide(color: AppColors.outlineSoft),
+    onPressed: () async {
+      final meal = await showModalBottomSheet<String>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final meal in MealType.all)
+                ListTile(
+                  leading: const Icon(Icons.add_rounded),
+                  title: Text(MealType.label(meal)),
+                  onTap: () => Navigator.of(context).pop(meal),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (meal != null && mounted) await _addMeal(day, meal);
+    },
+  );
+
+  Widget _addChip(DateTime day, String meal) => ActionChip(
+    tooltip: 'Přidat: ${MealType.label(meal)} ${day.day}. ${day.month}.',
+    avatar: const Icon(
+      Icons.add_rounded,
+      size: 17,
+      color: AppColors.copperGold,
+    ),
+    label: Text(MealType.label(meal)),
+    labelStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+    labelPadding: const EdgeInsets.only(right: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    backgroundColor: Colors.transparent,
+    side: const BorderSide(color: AppColors.outlineSoft),
+    onPressed: () => _addMeal(day, meal),
+  );
 
   Widget _plannedMeal(MealPlanEntry entry, Recipe? recipe, DateTime? at) {
     final timed = at != null && recipe != null;
     return Padding(
-      padding: const EdgeInsets.only(top: 4, bottom: 4),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Material(
         color: AppColors.backgroundSecondary,
         borderRadius: BorderRadius.circular(14),
@@ -437,51 +504,75 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         child: InkWell(
           onTap: () => _mealOptions(entry, recipe),
           child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            padding: const EdgeInsets.all(8),
+            child: Row(
               children: [
-                Text(
-                  recipe?.title ?? entry.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
                 if (recipe != null)
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: Text(
-                      yieldLabel(
-                        entry.servings ??
-                            startServings(
-                              recipe,
-                              ref.read(defaultServingsProvider),
+                    padding: const EdgeInsets.only(right: 10),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.s),
+                      child: SizedBox.square(
+                        dimension: 54,
+                        child: RecipeCover(recipe: recipe, label: false),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        MealType.label(entry.mealType),
+                        style: const TextStyle(
+                          color: AppColors.textMuted,
+                          fontSize: 12,
+                        ),
+                      ),
+                      Text(
+                        recipe?.title ?? entry.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      if (recipe != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            yieldLabel(
+                              entry.servings ??
+                                  startServings(
+                                    recipe,
+                                    ref.read(defaultServingsProvider),
+                                  ),
+                              recipe.yieldUnit,
                             ),
-                        recipe.yieldUnit,
-                      ),
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                      ),
-                    ),
+                            style: const TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      if (timed) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          startCaption(at, recipe.effectiveTotalMinutes),
+                          style: const TextStyle(
+                            color: AppColors.copperGold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Podávej v ${clockText(at)}',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                      ],
+                      if (entry.note.trim().isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text(entry.note),
+                        ),
+                    ],
                   ),
-                if (timed) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    startCaption(at, recipe.effectiveTotalMinutes),
-                    style: const TextStyle(
-                      color: AppColors.copperGold,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    'Podávej v ${clockText(at)}',
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                ],
-                if (entry.note.trim().isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Text(entry.note),
-                  ),
+                ),
               ],
             ),
           ),

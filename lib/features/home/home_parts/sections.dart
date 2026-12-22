@@ -63,55 +63,41 @@ class _FeatureTile extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
 
-  /// Štítek v rohu („Brzy“, „Vypnuto“); dlaždice se štítkem je ztlumená.
+  /// Štítek místo popisu („Brzy“, „Vypnuto“); dlaždice je ztlumená.
   final String? badge;
 
   @override
   Widget build(BuildContext context) {
+    final off = badge != null;
     return HkCard(
       onTap: onTap,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
-      child: Stack(
-        children: [
-          Opacity(
-            opacity: badge != null ? 0.55 : 1,
-            child: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(icon, color: AppColors.copperGold, size: 32),
-                  const SizedBox(height: 8),
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15.5,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              icon,
+              color: off ? AppColors.textMuted : AppColors.copperGold,
+              size: 32,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontSize: 15.5,
+                color: off ? AppColors.textSecondary : AppColors.text,
               ),
             ),
-          ),
-          if (badge != null)
-            Positioned(
-              top: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            const SizedBox(height: 3),
+            if (off)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 1),
                 decoration: BoxDecoration(
-                  color: AppColors.background.withValues(alpha: 0.7),
+                  color: AppColors.background.withValues(alpha: 0.6),
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(color: AppColors.outline),
                 ),
@@ -119,13 +105,23 @@ class _FeatureTile extends StatelessWidget {
                   badge!,
                   style: const TextStyle(
                     color: AppColors.copperGold,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
+              )
+            else
+              Text(
+                subtitle,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -166,7 +166,7 @@ class _Hero extends StatelessWidget {
             image: const DecorationImage(
               image: AssetImage('assets/images/hero.webp'),
               fit: BoxFit.cover,
-              opacity: .25,
+              opacity: .34,
             ),
           ),
           child: DecoratedBox(

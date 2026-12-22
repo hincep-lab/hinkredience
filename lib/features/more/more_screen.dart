@@ -15,8 +15,8 @@ const _buildNumber = String.fromEnvironment('BUILD_NUMBER');
 
 /// Verze aplikace včetně čísla sestavení z GitHub Actions, je-li známé.
 const appVersionLabel = _buildNumber == ''
-    ? 'Verze 1.6.0 · Etapa 4'
-    : 'Verze 1.6.0 · sestavení $_buildNumber · Etapa 4';
+    ? 'Verze 1.7.0'
+    : 'Verze 1.7.0 · sestavení $_buildNumber';
 
 /// Záložka „Více“: účet, synchronizace, koš, nastavení.
 class MoreScreen extends ConsumerWidget {
@@ -206,12 +206,12 @@ class MoreScreen extends ConsumerWidget {
                 onTap: () => context.push(Routes.pantry),
               ),
               _MenuTile(
-                icon: Icons.sell_outlined,
+                icon: Icons.storefront_outlined,
                 label: 'Akce v Sušici',
                 onTap: () => context.push(Routes.offers),
               ),
               _MenuTile(
-                icon: Icons.local_offer_outlined,
+                icon: Icons.soup_kitchen_outlined,
                 label: 'Recepty z akcí',
                 onTap: () => context.push(Routes.saleRecipes),
               ),
@@ -330,9 +330,9 @@ class MoreScreen extends ConsumerWidget {
                   title: const Text('AI funkce v aplikaci'),
                   subtitle: Text(
                     settings.aiEnabled
-                        ? 'Zapnuto – AI kuchař, hledání a import. '
-                              'Každý požadavek se platí přes OpenAI API.'
-                        : 'Vypnuto – aplikace neodesílá žádné placené '
+                        ? 'Zapnuto – AI kuchař, hledání a import přes '
+                              'bezplatné Google Gemini (s denním limitem).'
+                        : 'Vypnuto – aplikace neodesílá žádné '
                               'požadavky na AI.',
                   ),
                   value: settings.aiEnabled,

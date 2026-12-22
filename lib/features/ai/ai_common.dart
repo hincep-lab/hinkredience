@@ -102,8 +102,8 @@ class AiUnavailable extends ConsumerWidget {
         icon: Icons.power_settings_new_rounded,
         title: 'AI funkce jsou vypnuté',
         message:
-            'AI kuchař, hledání na internetu a import jsou volitelné a placené '
-            'přes OpenAI API. Kuchařka funguje i bez nich. Zapnout je můžete '
+            'AI kuchař, hledání na internetu a import jsou volitelné '
+            'a jedou zdarma přes Google Gemini. Kuchařka funguje i bez nich. Zapnout je můžete '
             'v nabídce Více.',
         actionLabel: 'Otevřít nastavení',
         onAction: () => context.go(Routes.more),
