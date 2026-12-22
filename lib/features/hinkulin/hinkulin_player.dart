@@ -23,6 +23,7 @@ class HinkulinPlayer extends StatefulWidget {
     this.take = 0,
     this.animate = true,
     this.portrait = false,
+    this.backdrop,
     this.playOnce = false,
     this.onFinish,
   });
@@ -37,6 +38,9 @@ class HinkulinPlayer extends StatefulWidget {
 
   /// Stejná výtvarná řada pro všechny reakce včetně kuchyňských úkonů.
   final bool portrait;
+
+  /// Barva plochy pod postavou, když není stejná jako pozadí stránky.
+  final Color? backdrop;
 
   /// Jednorázová odezva v liště i pro klipy, které v galerii běží dokola.
   final bool playOnce;
@@ -105,6 +109,15 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
       hinkulinClipById[widget.clip] ?? hinkulinClipById['idle']!;
 
   bool get _once => widget.playOnce || !_clip.loop;
+
+  /// Krájení, míchání a další práce trvají 2 s; při kroku receptu se
+  /// zopakují dvakrát, aby je člověk u plotny stihl zahlédnout.
+  int _rounds(ui.Codec codec) =>
+      widget.portrait &&
+          codec.frameCount > 1 &&
+          poseMotionFor(_clip.id) == PoseMotion.work
+      ? 2
+      : 1;
 
   bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
@@ -191,7 +204,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
       _waitingForResume = true;
       return;
     }
-    if (_once && _shown >= codec.frameCount) {
+    if (_once && _shown >= codec.frameCount * _rounds(codec)) {
       widget.onFinish?.call();
       return;
     }
@@ -245,6 +258,12 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     super.dispose();
   }
 
+  /// 3D pózy mají pevné tmavé pozadí v barvě stránky. Na světlejší ploše
+  /// (chat) by kolem postavy byl vidět čtverec, proto se tmavá místa
+  /// zesvětlí na barvu plochy.
+  Color? get _backdrop => widget.portrait ? widget.backdrop : null;
+  BlendMode? get _blend => _backdrop == null ? null : BlendMode.lighten;
+
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
@@ -257,10 +276,14 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
         fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
         excludeFromSemantics: true,
+        color: _backdrop,
+        colorBlendMode: _blend,
       );
     }
     final photo = RawImage(
       image: frame,
+      color: _backdrop,
+      colorBlendMode: _blend,
       width: size,
       height: size,
       fit: BoxFit.contain,
@@ -299,7 +322,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
 }
 
 /// Druh pohybu nehybné 3D pózy.
-enum PoseMotion { work, cheer, sad, surprise, ring, lean }
+enum PoseMotion { work, cheer, sad, surprise, ring, lean, leanRight }
 
 PoseMotion poseMotionFor(String clipId) => switch (clipId) {
   'chop' ||
@@ -320,6 +343,7 @@ PoseMotion poseMotionFor(String clipId) => switch (clipId) {
   'surprise' => PoseMotion.surprise,
   'timer' || 'timer_done' || 'oven' => PoseMotion.ring,
   'point_left' => PoseMotion.lean,
+  'point_right' => PoseMotion.leanRight,
   _ => PoseMotion.cheer,
 };
 
@@ -358,6 +382,9 @@ Matrix4 poseTransform(PoseMotion motion, double t, double size) {
     case PoseMotion.lean:
       dx = -size * .04 * arc;
       turn = -.04 * arc;
+    case PoseMotion.leanRight:
+      dx = size * .04 * arc;
+      turn = .04 * arc;
   }
   return Matrix4.identity()
     ..translateByDouble(dx, dy, 0, 1)
@@ -380,7 +407,8 @@ String chefAsset(HinkulinClip clip, {required bool portrait}) {
   final pose = switch (clip.id) {
     'thumb_up' => 'thumb',
     'point_left' => 'left',
-    'point_right' || 'point_up' || 'point_down' || 'idea' => 'idea',
+    'point_right' => 'right',
+    'point_up' || 'point_down' || 'idea' => 'idea',
     'timer_done' || 'timer' => 'timer',
     'sad' || 'sorry' || 'burnt_toast' => 'sad',
     'pepper_sneeze' ||

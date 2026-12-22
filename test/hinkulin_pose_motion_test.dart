@@ -38,6 +38,7 @@ void main() {
   test('Každá reakce má přiřazený pohyb podle činnosti', () {
     expect(poseMotionFor('chop'), PoseMotion.work);
     expect(poseMotionFor('sad'), PoseMotion.sad);
+    expect(poseMotionFor('point_right'), PoseMotion.leanRight);
     expect(poseMotionFor('timer_done'), PoseMotion.ring);
     expect(poseMotionFor('pepper_sneeze'), PoseMotion.surprise);
     expect(poseMotionFor('thumb_up'), PoseMotion.cheer);

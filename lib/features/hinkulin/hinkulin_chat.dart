@@ -390,8 +390,11 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                     tween: Tween(end: figure),
                     duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOut,
-                    builder: (context, size, _) =>
-                        HinkulinStage(director: _director, size: size),
+                    builder: (context, size, _) => HinkulinStage(
+                      director: _director,
+                      size: size,
+                      backdrop: AppColors.backgroundSecondary,
+                    ),
                   ),
                   const SizedBox(width: 6),
                   Expanded(
