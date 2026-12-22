@@ -419,10 +419,15 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
   @override
   void initState() {
     super.initState();
-    _line = _lines.pick(_last ? 'posledni_krok' : 'vareni_start')!;
-    _director
-      ..timerRunning = widget.timerRunning
-      ..push(HinkulinEvent.cookingStarted);
+    _director.timerRunning = widget.timerRunning;
+    // Obrazovka vaření skládá každý krok znovu, takže sem Hinkulín přijde
+    // i uprostřed receptu – pak rovnou reaguje na daný krok.
+    if (widget.stepIndex == 0) {
+      _line = _lines.pick(_last ? 'posledni_krok' : 'vareni_start')!;
+      _director.push(HinkulinEvent.cookingStarted);
+    } else {
+      _enterStep();
+    }
     _voice = ref.read(hinkulinVoiceProvider);
     _speak();
   }
@@ -433,23 +438,30 @@ class _HinkulinCookingStripState extends ConsumerState<HinkulinCookingStrip> {
     super.dispose();
   }
 
+  /// Nový krok: krájí, míchá, solí… podle textu, občas zažertuje.
+  void _enterStep() {
+    if (_last) {
+      _director.push(HinkulinEvent.lastStep);
+      _line = _lines.pick('posledni_krok')!;
+    } else if (ref.read(hinkulinSettingsProvider).jokes &&
+        _random.nextInt(8) == 0) {
+      _director.playClip(gagForStep(_step, _random), 40);
+      _line = _lines.pick('vtip')!;
+    } else {
+      _director.push(HinkulinEvent.stepNext, step: _step);
+      _line = _lines.pick('krok')!;
+    }
+  }
+
   @override
   void didUpdateWidget(HinkulinCookingStrip oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final settings = ref.read(hinkulinSettingsProvider);
     if (widget.stepIndex != oldWidget.stepIndex) {
       if (widget.stepIndex < oldWidget.stepIndex) {
         _director.push(HinkulinEvent.stepPrevious);
         _line = _lines.pick('krok')!;
-      } else if (_last) {
-        _director.push(HinkulinEvent.lastStep);
-        _line = _lines.pick('posledni_krok')!;
-      } else if (settings.jokes && _random.nextInt(8) == 0) {
-        _director.playClip(gagForStep(_step, _random), 40);
-        _line = _lines.pick('vtip')!;
       } else {
-        _director.push(HinkulinEvent.stepNext, step: _step);
-        _line = _lines.pick('krok')!;
+        _enterStep();
       }
     }
     final before = _line;
