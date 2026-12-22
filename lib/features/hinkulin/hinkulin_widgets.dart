@@ -358,7 +358,7 @@ class HinkulinRecipeButton extends ConsumerWidget {
             ),
             child: Padding(
               padding: const EdgeInsets.all(2),
-              child: HinkulinReaction(cue: cue, size: 36),
+              child: ClipOval(child: HinkulinReaction(cue: cue, size: 36)),
             ),
           ),
         ),

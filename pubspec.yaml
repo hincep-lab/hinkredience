@@ -53,11 +53,22 @@ flutter:
     - assets/hinkulin/
     - assets/fonts/OFL-Caveat.txt
     - assets/fonts/OFL-NotoSerif.txt
+    - assets/fonts/Roboto_LICENSE.txt
   fonts:
     # Ručně psané akcenty (SIL OFL 1.1, zmenšeno na české znaky).
     - family: Caveat
       fonts:
         - asset: assets/fonts/Caveat-Bold.ttf
+          weight: 700
+    # Základní písmo (zmenšeno na latinku). Bez něj web zná jen obyčejný řez
+    # a tučné písmo dopočítává, takže je rozmazané.
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Roboto-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Roboto-Bold.ttf
           weight: 700
     - family: NotoSerifHome
       fonts:

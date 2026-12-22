@@ -106,6 +106,19 @@ abstract final class AppText {
   /// znaky (≈ 100 kB), proto ho používat jen na krátké nadpisy.
   static const scriptFamily = 'Caveat';
 
+  /// Patkové písmo nadpisů obrazovek a sekcí.
+  static const serifFamily = 'NotoSerifHome';
+
+  /// Nadpis obrazovky v horní liště a v dialogu. Velikost musí být uvedená:
+  /// styly z `ThemeData.textTheme` ji samy o sobě nemají.
+  static const screenTitle = TextStyle(
+    fontFamily: serifFamily,
+    fontSize: 21,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.3,
+    color: AppColors.text,
+  );
+
   static const script = TextStyle(
     fontFamily: scriptFamily,
     fontWeight: FontWeight.w700,

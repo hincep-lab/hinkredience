@@ -46,8 +46,9 @@ class HomeSectionHeader extends StatelessWidget {
                 title,
                 maxLines: 1,
                 style: const TextStyle(
+                  fontFamily: AppText.serifFamily,
                   fontSize: 19,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.text,
                 ),
               ),
@@ -644,7 +645,7 @@ class FavoritesStrip extends StatelessWidget {
       return const Padding(
         padding: EdgeInsets.symmetric(horizontal: 16),
         child: Text(
-          'Zatím nemáte oblíbené recepty. Přidáte je srdíčkem u receptu.',
+          'Zatím tu nic není. Oblíbený recept přidáš srdíčkem.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
       );

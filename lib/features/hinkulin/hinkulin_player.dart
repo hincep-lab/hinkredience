@@ -224,7 +224,10 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     }
     final old = _frame;
     setState(() => _frame = info.image);
-    old?.dispose();
+    // Starý snímek může být do dalšího vykreslení ještě na obrazovce.
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
     _shown++;
     var wait = info.duration;
     if (codec.frameCount == 1) {
@@ -258,9 +261,7 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     super.dispose();
   }
 
-  /// 3D pózy mají pevné tmavé pozadí v barvě stránky. Na světlejší ploše
-  /// (chat) by kolem postavy byl vidět čtverec, proto se tmavá místa
-  /// zesvětlí na barvu plochy.
+  /// Barva pod nehybným portrétem (pohyblivé pózy řeší [_PosePainter]).
   Color? get _backdrop => widget.portrait ? widget.backdrop : null;
   BlendMode? get _blend => _backdrop == null ? null : BlendMode.lighten;
 
@@ -280,15 +281,15 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
         colorBlendMode: _blend,
       );
     }
-    final photo = RawImage(
-      image: frame,
-      color: _backdrop,
-      colorBlendMode: _blend,
-      width: size,
-      height: size,
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.high,
-    );
+    final photo = widget.portrait
+        ? CustomPaint(size: Size.square(size), painter: _PosePainter(frame))
+        : RawImage(
+            image: frame,
+            width: size,
+            height: size,
+            fit: BoxFit.contain,
+            filterQuality: FilterQuality.high,
+          );
     if (!widget.portrait || _codec?.frameCount != 1) return photo;
     final id = _clip.id;
     final steam = const {
@@ -319,6 +320,28 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
       child: photo,
     );
   }
+}
+
+/// 3D pózy mají pevné tmavé pozadí. Kreslí se proto režimem „zesvětlit“:
+/// tmavé pozadí zmizí a kolem postavy zůstane to, co je pod ní (fotka na
+/// úvodu, plocha chatu, karta).
+class _PosePainter extends CustomPainter {
+  const _PosePainter(this.image);
+
+  final ui.Image image;
+
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawImageRect(
+    image,
+    Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+    Offset.zero & size,
+    Paint()
+      ..blendMode = BlendMode.lighten
+      ..filterQuality = FilterQuality.high,
+  );
+
+  @override
+  bool shouldRepaint(_PosePainter oldDelegate) => oldDelegate.image != image;
 }
 
 /// Druh pohybu nehybné 3D pózy.

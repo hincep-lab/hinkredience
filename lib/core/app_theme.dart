@@ -110,7 +110,7 @@ abstract final class AppTheme {
         scrolledUnderElevation: 0,
         centerTitle: true,
         systemOverlayStyle: SystemUiOverlayStyle.light,
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: AppText.screenTitle,
       ),
       cardTheme: CardThemeData(
         color: AppColors.card,
@@ -338,7 +338,7 @@ abstract final class AppTheme {
           borderRadius: BorderRadius.circular(AppRadius.xl),
           side: const BorderSide(color: AppColors.outline),
         ),
-        titleTextStyle: textTheme.titleLarge,
+        titleTextStyle: AppText.screenTitle,
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.backgroundSecondary,
