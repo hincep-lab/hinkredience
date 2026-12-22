@@ -16,9 +16,16 @@ const _copper = AppColors.copper;
 /// Výběr se opírá o živý seznam a identitu receptu. Při změně pořadí
 /// po přidání srdíčka tak zůstane tlačítko vždy u zobrazeného jídla.
 class HomeDishDeck extends StatefulWidget {
-  const HomeDishDeck({super.key, required this.recipes});
+  const HomeDishDeck({
+    super.key,
+    required this.recipes,
+    this.captions = const {},
+  });
 
   final List<Recipe> recipes;
+
+  /// Vlastní popisek tipu podle id receptu (třeba „V akci · Tesco“).
+  final Map<String, String> captions;
 
   @override
   State<HomeDishDeck> createState() => _HomeDishDeckState();
@@ -63,7 +70,7 @@ class _HomeDishDeckState extends State<HomeDishDeck> {
             child: HomeDishCard(
               key: ValueKey(r.id),
               recipe: r,
-              caption: 'Tip z kuchařky',
+              caption: widget.captions[r.id] ?? 'Tip z kuchařky',
               onOpen: () => context.push(Routes.recipe(r.id)),
               onCook: () => context.push(Routes.cook(r.id)),
             ),

@@ -1046,7 +1046,7 @@ void main() {
       find.text('Zatím nejsou uložené žádné ověřené akce.'),
       findsOneWidget,
     );
-    expect(find.text('Klepněte na Najít akce'), findsOneWidget);
+    expect(find.text('Klepni na Najít akce'), findsOneWidget);
     expect(find.text('Najít akce'), findsOneWidget);
   });
 
@@ -1305,6 +1305,9 @@ void main() {
         shoppingLists: [kure, tyden],
         shoppingItems: items,
       );
+      // Vyšší displej, ať jsou vidět všechny položky najednou.
+      tester.view.physicalSize = const Size(1080, 3300);
+      await tester.pumpAndSettle();
       expect(find.text('Kuře na paprice'), findsOneWidget);
       expect(find.text('Maso a ryby'), findsOneWidget);
       expect(find.text('Zelenina a ovoce'), findsOneWidget);

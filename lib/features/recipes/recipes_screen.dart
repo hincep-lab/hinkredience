@@ -511,7 +511,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       return const EmptyState(
         icon: Icons.favorite_outline_rounded,
         title: 'Zatím žádné oblíbené',
-        message: 'Recept přidáte mezi oblíbené srdíčkem v jeho detailu.',
+        message: 'Recept přidáš mezi oblíbené srdíčkem v jeho detailu.',
       );
     }
     for (final group in applianceGroups) {
@@ -531,7 +531,7 @@ class _RecipesScreenState extends ConsumerState<RecipesScreen> {
       icon: Icons.menu_book_rounded,
       title: _category == null ? 'Kuchařka je prázdná' : 'Tady zatím nic není',
       message: _category == null
-          ? 'Přidejte svůj první recept.'
+          ? 'Přidej svůj první recept.'
           : 'V kategorii $_category zatím není žádný recept.',
       actionLabel: 'Nový recept',
       onAction: () => context.push(Routes.newRecipeIn(_category)),

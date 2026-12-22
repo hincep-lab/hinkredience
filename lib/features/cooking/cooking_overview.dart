@@ -421,7 +421,7 @@ class _OverviewStep extends StatelessWidget {
                 Expanded(
                   child: Text(
                     active
-                        ? 'Krok ${index + 1} · Teď vaříte'
+                        ? 'Krok ${index + 1} · Teď vaříš'
                         : 'Krok ${index + 1}',
                     style: Theme.of(context).textTheme.titleSmall,
                   ),

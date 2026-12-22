@@ -103,7 +103,7 @@ class AiUnavailable extends ConsumerWidget {
         title: 'AI funkce jsou vypnuté',
         message:
             'AI kuchař, hledání na internetu a import jsou volitelné '
-            'a jedou zdarma přes Google Gemini. Kuchařka funguje i bez nich. Zapnout je můžete '
+            'a jedou zdarma přes Google Gemini. Kuchařka funguje i bez nich. Zapnout je můžeš '
             'v nabídce Více.',
         actionLabel: 'Otevřít nastavení',
         onAction: () => context.go(Routes.more),
@@ -114,9 +114,9 @@ class AiUnavailable extends ConsumerWidget {
       title: 'AI kuchař potřebuje účet',
       message: hasBackend
           ? 'AI běží na serveru, aby v telefonu nebyl žádný tajný klíč. '
-                'Přihlaste se a můžete začít.'
-          : 'AI běží na serveru. Nejdřív nastavte připojení k Supabase '
-                'v nabídce Více a přihlaste se.',
+                'Přihlas se a můžeš začít.'
+          : 'AI běží na serveru. Nejdřív nastav připojení k Supabase '
+                'v nabídce Více a přihlas se.',
       actionLabel: hasBackend ? 'Přihlásit se' : 'Otevřít nastavení',
       onAction: () => context.go(hasBackend ? Routes.auth : Routes.more),
     );

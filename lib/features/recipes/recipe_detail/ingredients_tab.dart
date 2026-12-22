@@ -255,8 +255,8 @@ class _IngredientsTab extends StatelessWidget {
         if (recipe.ingredients.isNotEmpty) ...[
           const SizedBox(height: 4),
           const Text(
-            'Nevážíte předem? Klepněte na množství a zadejte, kolik suroviny '
-            'máte – zbytek se přepočítá.',
+            'Nevážíš předem? Klepni na množství a zadej, kolik suroviny '
+            'máš – zbytek se přepočítá.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
           Theme(
@@ -328,7 +328,7 @@ class _EquipmentFitSection extends ConsumerWidget {
         key: const Key('equipment-fit'),
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Na vašem vybavení', style: theme.textTheme.titleMedium),
+          Text('Na tvém vybavení', style: theme.textTheme.titleMedium),
           const SizedBox(height: 6),
           for (final missing in fit.missing)
             _FitLine(

@@ -176,7 +176,7 @@ EquipmentFit equipmentFit(Recipe recipe, List<Appliance> appliances) {
         tips.add(
           EquipmentTip(
             oven.name,
-            'Teplotní sonda trouby pohlídá teplotu uvnitř masa – zapíchněte '
+            'Teplotní sonda trouby pohlídá teplotu uvnitř masa – zapíchni '
             'ji do nejsilnějšího místa.',
           ),
         );
@@ -264,7 +264,7 @@ EquipmentFit equipmentFit(Recipe recipe, List<Appliance> appliances) {
     tips.add(
       const EquipmentTip(
         '',
-        'Gril nemáte v seznamu – poslouží rozpálená pánev nebo gril v troubě.',
+        'Gril nemáš v seznamu – poslouží rozpálená pánev nebo gril v troubě.',
       ),
     );
   }

@@ -425,7 +425,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
   Future<void> _save() async {
     if (_saving) return;
     if (!_formKey.currentState!.validate()) {
-      showMessage(context, 'Zkontrolujte označená pole.');
+      showMessage(context, 'Zkontroluj označená pole.');
       return;
     }
     setState(() => _saving = true);
@@ -564,7 +564,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
                       validator: (value) {
                         final parsed = parseQuantity(value ?? '');
                         return parsed == null || parsed <= 0
-                            ? 'Zadejte číslo.'
+                            ? 'Zadej číslo.'
                             : null;
                       },
                     ),
@@ -613,7 +613,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
                         if (_altYieldUnit == null) return null;
                         final parsed = parseQuantity(value ?? '');
                         return parsed == null || parsed <= 0
-                            ? 'Zadejte číslo.'
+                            ? 'Zadej číslo.'
                             : null;
                       },
                     ),
@@ -645,7 +645,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
                 padding: EdgeInsets.only(top: 6, left: 4),
                 child: Text(
                   'Stejné množství surovin jinak: třeba 10 porcí = 55 ks, '
-                  'nebo 4 porce = 1 l omáčky. V receptu si pak přepnete.',
+                  'nebo 4 porce = 1 l omáčky. V receptu si pak přepneš.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 12.5,
@@ -1083,7 +1083,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
                             final text = value?.trim() ?? '';
                             return text.isNotEmpty &&
                                     parseQuantity(text) == null
-                                ? 'Zadejte číslo.'
+                                ? 'Zadej číslo.'
                                 : null;
                           },
                         ),
@@ -1194,7 +1194,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
         children: [
           Text(
             draft.ingredientIds == null
-                ? 'Suroviny v kroku (odhad z textu – klepnutím upravíte)'
+                ? 'Suroviny v kroku (odhad z textu – klepnutím upravíš)'
                 : 'Suroviny v kroku',
             style: const TextStyle(
               color: AppColors.textSecondary,

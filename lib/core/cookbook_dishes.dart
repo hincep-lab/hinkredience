@@ -208,3 +208,13 @@ List<DishOnSale> cookbookDishesFromSales(
   }
   return out..sort(compareDishes);
 }
+
+/// Nejlepší akce pro každý recept (id receptu → jídlo v akci).
+Map<String, DishOnSale> bestDeals(List<DishOnSale> dishes) {
+  final out = <String, DishOnSale>{};
+  for (final d in [...dishes]..sort(compareDishes)) {
+    final id = d.dish.recipeId;
+    if (id != null) out.putIfAbsent(id, () => d);
+  }
+  return out;
+}

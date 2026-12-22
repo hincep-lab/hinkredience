@@ -404,7 +404,7 @@ export function collectSources(response: any): Source[] {
 /** Text odpovědi modelu; vyhodí chybu při odmítnutí nebo useknutí. */
 export function outputText(response: any): string {
   if (response?.status === "incomplete") {
-    throw new ApiError(502, "ai_incomplete", "Odpověď AI byla příliš dlouhá a nedokončila se. Zkuste dotaz zúžit.");
+    throw new ApiError(502, "ai_incomplete", "Odpověď AI byla příliš dlouhá a nedokončila se. Zkus dotaz zúžit.");
   }
   let text = "";
   for (const item of response?.output ?? []) {
@@ -517,10 +517,10 @@ class Supabase {
       headers: this.headers(),
     });
     if (!response.ok) {
-      throw new ApiError(401, "unauthorized", "Přihlášení vypršelo. Přihlaste se znovu.");
+      throw new ApiError(401, "unauthorized", "Přihlášení vypršelo. Přihlas se znovu.");
     }
     const body = await response.json();
-    if (!body?.id) throw new ApiError(401, "unauthorized", "Přihlášení vypršelo. Přihlaste se znovu.");
+    if (!body?.id) throw new ApiError(401, "unauthorized", "Přihlášení vypršelo. Přihlas se znovu.");
     return { id: body.id };
   }
 
@@ -828,7 +828,7 @@ async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions
       throw new ApiError(
         503,
         "ai_busy",
-        "Bezplatné Gemini je teď přetížené. Zkuste to prosím za chvíli znovu.",
+        "Bezplatné Gemini je teď přetížené. Zkus to prosím za chvíli znovu.",
       );
     }
     if (response.status === 429) {
@@ -837,7 +837,7 @@ async function callGemini(env: Env, fetchImpl: FetchLike, options: OpenAiOptions
         search ? "search_unavailable" : "ai_quota",
         search
           ? "Hledání na internetu teď bezplatné Gemini neumožňuje nebo je dnešní limit vyčerpaný."
-          : "Bezplatný limit Gemini je teď vyčerpaný. Zkuste to za chvíli nebo zítra.",
+          : "Bezplatný limit Gemini je teď vyčerpaný. Zkus to za chvíli nebo zítra.",
       );
     }
     throw new ApiError(502, "ai_error", `Gemini vrátilo chybu ${response.status}.`);
@@ -996,7 +996,7 @@ async function actionSearch(env: Env, fetchImpl: FetchLike, db: Supabase, body: 
     : [];
   const similar = body.similar_to ? compactRecipe(body.similar_to) : null;
   if (!query && !image && !ingredients.length && !similar) {
-    throw new ApiError(400, "empty", "Zadejte, co chcete najít.");
+    throw new ApiError(400, "empty", "Zadej, co chceš najít.");
   }
   const cuisine = clampText(body.cuisine, 60);
   const maxMinutes = typeof body.max_minutes === "number" && body.max_minutes > 0 ? Math.round(body.max_minutes) : 0;
@@ -1071,8 +1071,8 @@ V "comparison" porovnej nalezené recepty: suroviny, postupy, teploty a časy, h
       404,
       "no_results",
       sources.length
-        ? "Vyhledávání nenašlo žádný recept, který by šel ověřit odkazem. Zkuste dotaz upravit."
-        : "Vyhledávání na internetu nevrátilo žádné zdroje. Zkuste to znovu nebo dotaz upravte.",
+        ? "Vyhledávání nenašlo žádný recept, který by šel ověřit odkazem. Zkus dotaz upravit."
+        : "Vyhledávání na internetu nevrátilo žádné zdroje. Zkus to znovu nebo dotaz uprav.",
     );
   }
   const comparison = parsed.comparison ?? {};
@@ -1100,7 +1100,7 @@ async function actionOurVersion(env: Env, fetchImpl: FetchLike, db: Supabase, bo
     }))
     .filter((s: { title: string; url: string }) => s.title && s.url)
     .slice(0, 6);
-  if (!picked.length) throw new ApiError(400, "empty", "Vyberte aspoň jeden nalezený recept.");
+  if (!picked.length) throw new ApiError(400, "empty", "Vyber aspoň jeden nalezený recept.");
   const wish = clampText(body.wish, 600);
   const memory = await loadMemory(db);
 
@@ -1198,7 +1198,7 @@ async function fetchPage(fetchImpl: FetchLike, url: string): Promise<string> {
     throw new ApiError(502, "page_unreachable", "Stránku se nepodařilo načíst.");
   }
   if (!response.ok) {
-    throw new ApiError(502, "page_error", `Stránka vrátila chybu ${response.status}. Zkuste recept vložit jako text.`);
+    throw new ApiError(502, "page_error", `Stránka vrátila chybu ${response.status}. Zkus recept vložit jako text.`);
   }
   const type = response.headers.get("content-type") ?? "";
   if (type && !type.includes("html") && !type.includes("text")) {

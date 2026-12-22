@@ -48,7 +48,7 @@ Future<RecipePhoto?> pickRecipePhoto(
   if (!ref.read(photoStoreProvider).canStore) {
     showMessage(
       context,
-      'Ve webové verzi se fotky jen zobrazují. Přidejte je v aplikaci '
+      'Ve webové verzi se fotky jen zobrazují. Přidej je v aplikaci '
       'v telefonu s Androidem nebo přes ChatGPT.',
     );
     return null;
@@ -75,7 +75,7 @@ Future<RecipePhoto?> pickRecipePhoto(
         context,
         error.code.contains('denied') || error.code.contains('access')
             ? 'Aplikace nemá povolený přístup k fotkám nebo fotoaparátu. '
-                  'Povolte ho v nastavení telefonu.'
+                  'Povol ho v nastavení telefonu.'
             : 'Fotku se nepodařilo přidat.',
       );
     }

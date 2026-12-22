@@ -15,8 +15,8 @@ const _buildNumber = String.fromEnvironment('BUILD_NUMBER');
 
 /// Verze aplikace včetně čísla sestavení z GitHub Actions, je-li známé.
 const appVersionLabel = _buildNumber == ''
-    ? 'Verze 1.7.0'
-    : 'Verze 1.7.0 · sestavení $_buildNumber';
+    ? 'Verze 1.8.0'
+    : 'Verze 1.8.0 · sestavení $_buildNumber';
 
 /// Záložka „Více“: účet, synchronizace, koš, nastavení.
 class MoreScreen extends ConsumerWidget {
@@ -41,7 +41,7 @@ class MoreScreen extends ConsumerWidget {
           autofocus: true,
           textCapitalization: TextCapitalization.words,
           decoration: const InputDecoration(
-            labelText: 'Jak vás má aplikace oslovovat?',
+            labelText: 'Jak tě má aplikace oslovovat?',
             helperText: 'Zobrazí se jako „Ahoj …“. Prázdné = jen „Ahoj“.',
           ),
         ),
@@ -112,7 +112,7 @@ class MoreScreen extends ConsumerWidget {
     if (!hasBackend) {
       syncText = 'Vypnuto – připojení k Supabase není nastavené.';
     } else if (!session.isSignedIn) {
-      syncText = 'Vypnuto – přihlaste se.';
+      syncText = 'Vypnuto – přihlas se.';
     } else if (phase == SyncPhase.synced && sync.lastSuccess != null) {
       syncText = 'Synchronizováno ${_time(sync.lastSuccess!)} · automaticky';
     } else {

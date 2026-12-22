@@ -101,7 +101,7 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
             const Padding(
               padding: EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text(
-                'Vyberte jeden nebo víc štítků. Recept musí mít všechny '
+                'Vyber jeden nebo víc štítků. Recept musí mít všechny '
                 'vybrané štítky; u kuchyní stačí kterákoli z vybraných.',
                 style: TextStyle(
                   color: AppColors.textSecondary,
@@ -167,7 +167,7 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: EmptyHint(
-                  'Zatím žádný recept nemá štítek kuchyně. Přidáte ho v úpravě '
+                  'Zatím žádný recept nemá štítek kuchyně. Přidáš ho v úpravě '
                   'receptu.',
                 ),
               )
@@ -194,7 +194,7 @@ class _TagsScreenState extends ConsumerState<TagsScreen> {
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: EmptyHint(
-                  'Zatím žádné další štítky. Přidáte je v úpravě receptu.',
+                  'Zatím žádné další štítky. Přidáš je v úpravě receptu.',
                 ),
               )
             else

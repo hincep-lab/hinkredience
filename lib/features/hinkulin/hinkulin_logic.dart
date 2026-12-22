@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../core/best_buy.dart' show PriceOffer;
 import '../../core/kitchen_math.dart';
 import '../../core/recipe_groups.dart' show groupOf;
+import '../../core/sale_dishes.dart' show DishOnSale, compareDishes;
 import '../../core/stores.dart' show chainById;
 import '../../data/recipe.dart';
 import 'hinkulin_lines.dart';
@@ -319,9 +320,115 @@ bool _light(Recipe r) =>
     _hasAny(r.category, ['dietn']) ||
     r.tags.any((t) => _hasAny(t, ['dietn', 'lehk', 'fit', 'nízkokalor']));
 
+/// Jak dlouho se uvařené jídlo znovu nedoporučuje.
+const _repeatDays = 10;
+
+/// Kolik dní uplynulo od posledního vaření (kalendářně), nebo `null`.
+int? daysSinceCooked(Recipe r, DateTime now) {
+  final at = r.lastCookedAt?.toLocal();
+  if (at == null) return null;
+  final days = DateTime.utc(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime.utc(at.year, at.month, at.day)).inDays;
+  return days < 0 ? 0 : days;
+}
+
+/// Naposledy vařené recepty (nejnovější první), nejvýš [days] dní zpátky.
+List<Recipe> recentlyCooked(
+  List<Recipe> recipes,
+  DateTime now, {
+  int days = _repeatDays,
+}) => [
+  for (final r in recipes)
+    if (!r.isDeleted && (daysSinceCooked(r, now) ?? days + 1) <= days) r,
+]..sort((a, b) => b.lastCookedAt!.compareTo(a.lastCookedAt!));
+
+String _when(int days) => switch (days) {
+  0 => 'dnes',
+  1 => 'včera',
+  2 => 'předevčírem',
+  _ => 'před $days dny',
+};
+
+/// Připomenutí, co se nedávno vařilo – jen když je to pár dní.
+String? hinkulinMemoryLine(List<Recipe> recipes, DateTime now) {
+  final last = recentlyCooked(recipes, now, days: 4).firstOrNull;
+  if (last == null) return null;
+  final days = daysSinceCooked(last, now)!;
+  final when = _when(days);
+  return '${when[0].toUpperCase()}${when.substring(1)} bylo na stole: '
+      '${last.title}. Příště navrhnu něco jiného.';
+}
+
+/// Nedávno vařená jídla pro AI, aby je nenavrhovala znovu.
+String hinkulinRecentContext(List<Recipe> recipes, DateTime now) {
+  final recent = recentlyCooked(recipes, now).take(6).toList();
+  if (recent.isEmpty) return '';
+  final list = [
+    for (final r in recent) '${r.title} (${_when(daysSinceCooked(r, now)!)})',
+  ].join(', ');
+  return 'Nedávno se vařilo: $list. Když vymýšlíš, co uvařit, navrhni něco '
+      'jiného, pokud si o to uživatel sám neřekne.';
+}
+
+/// Akce na hlavní surovinu jídla.
+PriceOffer? mainOffer(DishOnSale deal) => deal.onSale[deal.mainGroup];
+
+String _money(double v) => '${v.toStringAsFixed(2).replaceAll('.', ',')} Kč';
+
+/// Proč se jídlo vyplatí: „V akci: Kuřecí prsa 119,90 Kč, Tesco, do 24. 12.“.
+String? dealLine(DishOnSale deal) {
+  final o = mainOffer(deal);
+  if (o == null) return null;
+  final shop = chainById(o.chain)?.name ?? o.chain;
+  return 'V akci: ${o.product}${o.label.isNotEmpty ? ' (${o.label})' : ''} '
+      '${_money(o.price)}, $shop${o.needsLoyalty ? ' s kartou' : ''}'
+      ', do ${o.validTo.day}. ${o.validTo.month}.';
+}
+
+/// Několik jídel z kuchařky, na která je teď něco v akci. Nedávno vařená
+/// jsou až na konci a stejná hlavní surovina se neopakuje, dokud je z čeho
+/// vybírat.
+List<Recipe> dealRecipes(
+  List<Recipe> recipes,
+  Map<String, DishOnSale> deals,
+  DateTime now, {
+  int limit = 3,
+}) {
+  final found = [
+    for (final r in recipes)
+      if (!r.isDeleted && deals.containsKey(r.id)) r,
+  ];
+  bool recent(Recipe r) =>
+      (daysSinceCooked(r, now) ?? _repeatDays) < _repeatDays;
+  found.sort((a, b) {
+    if (recent(a) != recent(b)) return recent(a) ? 1 : -1;
+    final byDeal = compareDishes(deals[a.id]!, deals[b.id]!);
+    return byDeal != 0 ? byDeal : a.id.compareTo(b.id);
+  });
+  final groups = <String>{};
+  final varied = [
+    for (final r in found)
+      if (groups.add(deals[r.id]!.mainGroup)) r,
+  ];
+  return [
+    ...varied,
+    for (final r in found)
+      if (!varied.contains(r)) r,
+  ].take(limit).toList();
+}
+
 /// Doporučí jeden recept podle části dne. Výběr je stálý po celou část
-/// dne (stejný seed), takže doporučení „neposkakuje“ při každém překreslení.
-Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
+/// dne, takže doporučení „neposkakuje“ při každém překreslení. Ze dne na den
+/// se vhodné recepty střídají, než se zopakují. Co se nedávno vařilo, se
+/// vynechá, a dva dny ze tří má přednost jídlo z akce ([deals]).
+Recipe? recommendFor(
+  List<Recipe> recipes,
+  DateTime now, {
+  Map<String, DishOnSale> deals = const {},
+}) {
   final usable = [
     for (final r in recipes)
       if (!r.isDeleted) r,
@@ -371,8 +478,37 @@ Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
       : dishes.isNotEmpty
       ? dishes
       : usable;
-  pool.sort((a, b) => a.id.compareTo(b.id));
-  return pool[Random(seed * 10 + slot.index).nextInt(pool.length)];
+  final day =
+      DateTime.utc(now.year, now.month, now.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
+  final recent = recentlyCooked(usable, now);
+  // Po včerejším kuřeti raději ne zase kuře (platí pro oběd a večeři).
+  final lastGroups = {
+    if (meal)
+      for (final r in recent)
+        if (daysSinceCooked(r, now)! <= 2) groupOf(r).id,
+  };
+  var choice = pool;
+  void prefer(bool Function(Recipe) test) {
+    final better = [
+      for (final r in choice)
+        if (test(r)) r,
+    ];
+    if (better.isNotEmpty) choice = better;
+  }
+
+  prefer((r) => !recent.contains(r));
+  if (lastGroups.isNotEmpty) {
+    prefer((r) => !lastGroups.contains(groupOf(r).id));
+  }
+  if (meal && deals.isNotEmpty && day % 3 != 0) {
+    prefer((r) => deals.containsKey(r.id));
+  }
+  // Pořadí je zamíchané, ale stálé; každý den se posune o jedno místo.
+  final order = [...choice]
+    ..sort((a, b) => a.id.compareTo(b.id))
+    ..shuffle(Random(slot.index));
+  return order[day % order.length];
 }
 
 /// Úvod doporučení podle části dne.

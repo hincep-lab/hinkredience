@@ -97,7 +97,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       if (mounted) {
         showMessage(
           context,
-          'Fotografii se nepodařilo načíst. Zkuste to prosím znovu.',
+          'Fotografii se nepodařilo načíst. Zkus to prosím znovu.',
         );
       }
     }
@@ -107,20 +107,20 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   String _pickerErrorMessage(PlatformException error, ImageSource source) {
     final code = error.code.toLowerCase();
     if (code.contains('camera_access_denied')) {
-      return 'Aplikace nemá povolený fotoaparát. Povolte ho v Nastavení '
+      return 'Aplikace nemá povolený fotoaparát. Povol ho v Nastavení '
           'telefonu → Aplikace → HINKredience° → Oprávnění.';
     }
     if (code.contains('photo_access_denied') ||
         code.contains('access_denied')) {
-      return 'Aplikace nemá přístup k fotkám. Povolte ho v Nastavení '
+      return 'Aplikace nemá přístup k fotkám. Povol ho v Nastavení '
           'telefonu → Aplikace → HINKredience° → Oprávnění.';
     }
     if (code.contains('no_available_camera')) {
-      return 'Fotoaparát není k dispozici. Vyberte fotku z galerie.';
+      return 'Fotoaparát není k dispozici. Vyber fotku z galerie.';
     }
     return source == ImageSource.camera
-        ? 'Vyfotit se nepodařilo. Zkuste to znovu nebo vyberte fotku z galerie.'
-        : 'Fotografii se nepodařilo načíst. Zkuste to znovu nebo vyberte '
+        ? 'Vyfotit se nepodařilo. Zkus to znovu nebo vyber fotku z galerie.'
+        : 'Fotografii se nepodařilo načíst. Zkus to znovu nebo vyber '
               'jinou.';
   }
 
@@ -128,13 +128,13 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
   String _friendlyError(Object error) {
     if (error is OcrException) return error.message;
     if (error is PlatformException) {
-      return 'Text z fotky se nepodařilo přečíst. Zkuste to znovu, případně '
-          'vyberte jinou nebo ostřejší fotku.';
+      return 'Text z fotky se nepodařilo přečíst. Zkus to znovu, případně '
+          'vyber jinou nebo ostřejší fotku.';
     }
     final text = error.toString().replaceFirst('Exception: ', '');
     // Technické výpisy (třídy Javy, zásobníky) uživateli neukazujeme.
     if (RegExp(r'java\.|\.kt|Exception|Error:|null object').hasMatch(text)) {
-      return 'Něco se nepovedlo. Zkuste to prosím znovu.';
+      return 'Něco se nepovedlo. Zkus to prosím znovu.';
     }
     return text;
   }
@@ -167,21 +167,21 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
       switch (_source) {
         case _Source.text:
           final text = _text.text.trim();
-          if (text.length < 15) throw Exception('Vložte celý text receptu.');
+          if (text.length < 15) throw Exception('Vlož celý text receptu.');
           proposal = _fromText(
             text,
-            summary: 'Rozděleno na suroviny a postup bez AI – zkontrolujte.',
+            summary: 'Rozděleno na suroviny a postup bez AI – zkontroluj.',
           );
           if (proposal == null) {
             throw Exception(
-              'V textu jsem nenašel suroviny ani postup. Zkuste nad suroviny '
+              'V textu jsem nenašel suroviny ani postup. Zkus nad suroviny '
               'napsat „Suroviny:“ a nad postup „Postup:“.',
             );
           }
         case _Source.link:
           final url = normalizeWebUrl(_link.text);
           if (url == null) {
-            throw Exception('Zadejte platný odkaz na stránku nebo video.');
+            throw Exception('Zadej platný odkaz na stránku nebo video.');
           }
           final importer = ref.read(linkImporterProvider);
           if (importer == null) {
@@ -192,22 +192,22 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
           proposal = await importer.fromUrl(url);
         case _Source.photo:
           final photo = _photo;
-          if (photo == null) throw Exception('Nejdřív přidejte fotografii.');
+          if (photo == null) throw Exception('Nejdřív přidej fotografii.');
           if (!ocrAvailable) {
             throw const OcrException(
-              'Čtení textu z fotky se nenačetlo. Zavřete aplikaci, otevřete '
-              'ji znovu a zkuste to ještě jednou.',
+              'Čtení textu z fotky se nenačetlo. Zavři aplikaci, otevři '
+              'ji znovu a zkus to ještě jednou.',
             );
           }
           final text = await readTextFromImage(photo.path);
           if (text.trim().isEmpty) {
             throw Exception(
-              'Na fotce jsem nenašel žádný text. Zkuste ostřejší fotku.',
+              'Na fotce jsem nenašel žádný text. Zkus ostřejší fotku.',
             );
           }
           proposal = _fromText(
             text,
-            summary: 'Přečteno z fotky bez AI – zkontrolujte, prosím.',
+            summary: 'Přečteno z fotky bez AI – zkontroluj, prosím.',
           );
           if (proposal == null) {
             // Text se přečetl, ale nejde rozdělit – nabídneme ho k úpravě.
@@ -215,7 +215,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             setState(() => _source = _Source.text);
             throw Exception(
               'Text z fotky jsem přečetl, ale nepoznal suroviny a postup. '
-              'Upravte ho níže a dejte „Převést na recept“.',
+              'Uprav ho níže a dej „Převést na recept“.',
             );
           }
       }
@@ -275,9 +275,9 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
     final aiAvailable = ref.watch(aiServiceProvider) != null;
     final error = _error;
     final photoHint = kIsWeb
-        ? 'Vyfoťte nebo vyberte fotku receptu. Text se přečte přímo '
+        ? 'Vyfoť nebo vyber fotku receptu. Text se přečte přímo '
               'v prohlížeči, bez AI. Poprvé se stáhne čtečka textu (asi 9 MB).'
-        : 'Vyfoťte stránku z kuchařky nebo lísteček. Text se přečte přímo '
+        : 'Vyfoť stránku z kuchařky nebo lísteček. Text se přečte přímo '
               'v telefonu, bez internetu a bez AI.';
 
     return Scaffold(
@@ -351,7 +351,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                     child: Text(
                       _photo == null
                           ? photoHint
-                          : 'Fotografie je připravená. Klepnutím vyberete '
+                          : 'Fotografie je připravená. Klepnutím vybereš '
                                 'jinou.',
                       style: const TextStyle(height: 1.4),
                     ),
@@ -365,11 +365,11 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             switch (_source) {
               _Source.text =>
                 'Rozpozná nadpisy „Suroviny“ a „Postup“, množství, porce, '
-                    'časy a teploty. Před uložením vše zkontrolujete.',
+                    'časy a teploty. Před uložením vše zkontroluješ.',
               _Source.link =>
                 'Funguje s většinou receptových webů (strukturovaná data) '
                     'a s popisem videa na YouTube. Recept z obrazu a zvuku '
-                    'videa umí sepsat váš ChatGPT – pošlete mu video a napište '
+                    'videa umí sepsat tvůj ChatGPT – pošli mu video a napiš '
                     '„ulož to do HINKredience“.',
               _Source.photo =>
                 'Nejlépe funguje tištěný text na rovné, dobře osvětlené '

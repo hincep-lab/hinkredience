@@ -24,18 +24,18 @@ Future<String> readTextFromImage(String path) async {
   } on PlatformException catch (error) {
     if (error.code == 'InputImageConverterError') {
       throw const OcrException(
-        'Fotku se nepodařilo otevřít. Vyberte ji prosím znovu, případně '
+        'Fotku se nepodařilo otevřít. Vyber ji prosím znovu, případně '
         'jinou fotku (JPG nebo PNG).',
         pickAnother: true,
       );
     }
     throw const OcrException(
-      'Čtečka textu v telefonu teď nefunguje. Zkuste to znovu; když to '
-      'nepomůže, vložte text receptu ručně (záložka Text).',
+      'Čtečka textu v telefonu teď nefunguje. Zkus to znovu; když to '
+      'nepomůže, vlož text receptu ručně (záložka Text).',
     );
   } catch (_) {
     throw const OcrException(
-      'Text z fotky se nepodařilo přečíst. Zkuste to znovu nebo vyberte '
+      'Text z fotky se nepodařilo přečíst. Zkus to znovu nebo vyber '
       'ostřejší fotku.',
     );
   } finally {
@@ -51,7 +51,7 @@ Future<String> readTextFromImage(String path) async {
 Future<void> _checkFile(String path) async {
   if (path.trim().isEmpty) {
     throw const OcrException(
-      'Fotografie chybí. Vyberte ji prosím znovu.',
+      'Fotografie chybí. Vyber ji prosím znovu.',
       pickAnother: true,
     );
   }
@@ -59,14 +59,14 @@ Future<void> _checkFile(String path) async {
   try {
     if (!await file.exists() || await file.length() == 0) {
       throw const OcrException(
-        'Fotografie už není k dispozici. Vyberte ji prosím znovu.',
+        'Fotografie už není k dispozici. Vyber ji prosím znovu.',
         pickAnother: true,
       );
     }
     final head = await file.openRead(0, 16).expand((b) => b).toList();
     if (imageFormatOf(head) == null) {
       throw const OcrException(
-        'Tento soubor nejde přečíst jako obrázek. Vyberte fotku ve formátu '
+        'Tento soubor nejde přečíst jako obrázek. Vyber fotku ve formátu '
         'JPG nebo PNG.',
         pickAnother: true,
       );
@@ -75,7 +75,7 @@ Future<void> _checkFile(String path) async {
     rethrow;
   } catch (_) {
     throw const OcrException(
-      'Fotku se nepodařilo otevřít (možná chybí oprávnění). Vyberte ji '
+      'Fotku se nepodařilo otevřít (možná chybí oprávnění). Vyber ji '
       'prosím znovu.',
       pickAnother: true,
     );

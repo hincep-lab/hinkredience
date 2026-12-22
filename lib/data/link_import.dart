@@ -31,7 +31,7 @@ class LinkImporter {
         : response.data;
     final result = data is Map ? data['result'] : null;
     if (result is! Map) {
-      throw Exception('Server odpověděl neočekávaně. Zkuste to znovu.');
+      throw Exception('Server odpověděl neočekávaně. Zkus to znovu.');
     }
     if (result['isError'] == true) {
       final content = result['content'];
@@ -54,7 +54,7 @@ class LinkImporter {
       recipe: recipe,
       summary: method == 'structured'
           ? 'Načteno ze stránky bez AI.'
-          : 'Načteno z popisu bez AI – zkontrolujte suroviny a postup.',
+          : 'Načteno z popisu bez AI – zkontroluj suroviny a postup.',
       sourceUrl: url,
     );
   }

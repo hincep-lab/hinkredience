@@ -9,7 +9,7 @@ import '../../data/recipe.dart';
 /// Výběr receptu z kuchařky (s hledáním). Vrací recept, nebo `null`.
 Future<Recipe?> pickRecipe(
   BuildContext context, {
-  String title = 'Vyberte recept',
+  String title = 'Vyber recept',
 }) => showModalBottomSheet<Recipe>(
   context: context,
   isScrollControlled: true,

@@ -105,7 +105,7 @@ class _BestBuyPanelState extends ConsumerState<BestBuyPanel> {
       if (mounted) {
         showMessage(
           context,
-          'Akce se teď nepodařilo načíst. Zkuste to prosím později.',
+          'Akce se teď nepodařilo načíst. Zkus to prosím později.',
         );
       }
     } finally {
@@ -292,7 +292,7 @@ class _BestBuyPanelState extends ConsumerState<BestBuyPanel> {
                   const Expanded(
                     child: Text(
                       'Jen ověřené ceny z aktuálních letáků obchodů a z '
-                      'vašich účtenek.',
+                      'tvých účtenek.',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 11.5,
@@ -337,8 +337,8 @@ class _Money extends StatelessWidget {
     final saved = savings > 0
         ? Text(
             complete
-                ? 'ušetříte ${kc(savings)}'
-                : 'na nich ušetříte ${kc(savings)}',
+                ? 'ušetříš ${kc(savings)}'
+                : 'na nich ušetříš ${kc(savings)}',
             style: const TextStyle(
               color: AppColors.success,
               fontWeight: FontWeight.w600,
@@ -838,7 +838,7 @@ class _ReceiptSheetState extends ConsumerState<ReceiptSheet> {
         if (parsed.date != null) _date = parsed.date!;
         if (parsed.lines.isEmpty) {
           _error =
-              'V PDF jsem nenašel položky s cenou. Zkuste účtenku '
+              'V PDF jsem nenašel položky s cenou. Zkus účtenku '
               'vyfotit nebo položky zapsat ručně.';
         }
       });
@@ -874,15 +874,15 @@ class _ReceiptSheetState extends ConsumerState<ReceiptSheet> {
         if (parsed.date != null) _date = parsed.date!;
         if (parsed.lines.isEmpty) {
           _error =
-              'Na účtence jsem nenašel položky s cenou. Zkuste ostřejší '
-              'fotku nebo je zapište ručně.';
+              'Na účtence jsem nenašel položky s cenou. Zkus ostřejší '
+              'fotku nebo je zapiš ručně.';
         }
       });
     } catch (error) {
       setState(
         () => _error = error is OcrException
             ? error.message
-            : 'Účtenku se nepodařilo přečíst. Zkuste to znovu.',
+            : 'Účtenku se nepodařilo přečíst. Zkus to znovu.',
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -943,7 +943,7 @@ class _ReceiptSheetState extends ConsumerState<ReceiptSheet> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Skutečné ceny z vašeho nákupu. Uloží se k prodejně a porovnání '
+              'Skutečné ceny z tvého nákupu. Uloží se k prodejně a porovnání '
               'je použije (sdílí se s rodinou).',
               style: TextStyle(color: AppColors.textSecondary),
             ),
@@ -994,7 +994,7 @@ class _ReceiptSheetState extends ConsumerState<ReceiptSheet> {
               const Padding(
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
-                  'Tip: v aplikaci Můj Albert otevřete účtenku → Exportovat '
+                  'Tip: v aplikaci Můj Albert otevři účtenku → Exportovat '
                   'účtenku → HINKredience. Ceny se načtou přesně, bez focení.',
                   style: TextStyle(
                     color: AppColors.textSecondary,
@@ -1122,7 +1122,7 @@ String refreshMessage(PriceRefresh r) {
 /// Jednou větou, zda Google Gemini v tomto hledání fungovalo.
 String geminiStatusText(PriceRefresh r) {
   if (r.version.isEmpty) {
-    return 'Na serveru běží stará verze funkce „prices“ – nasaďte prosím '
+    return 'Na serveru běží stará verze funkce „prices“ – nasaď prosím '
         'novou (čtení letáků).';
   }
   final model = r.geminiModel.isEmpty ? '' : ' (${r.geminiModel})';

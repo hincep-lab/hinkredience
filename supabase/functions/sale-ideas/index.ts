@@ -227,10 +227,10 @@ function geminiProblem(status: number, body: string): string {
     msg = String(JSON.parse(body)?.error?.message ?? body);
   } catch { /* text */ }
   msg = msg.replace(/AIza[0-9A-Za-z_-]+/g, "…").slice(0, 200);
-  if (status === 429) return "Bezplatný limit Gemini je pro dnešek vyčerpaný. Zkuste to zítra.";
+  if (status === 429) return "Bezplatný limit Gemini je pro dnešek vyčerpaný. Zkus to zítra.";
   if (status === 404) return `Model Gemini není dostupný: ${msg}`;
   if (status === 400 && /api key/i.test(msg)) return "Klíč Gemini je neplatný.";
-  if (status >= 500) return "Gemini je teď přetížené, zkuste to za chvíli.";
+  if (status >= 500) return "Gemini je teď přetížené, zkus to za chvíli.";
   return `Gemini ${status}: ${msg}`;
 }
 
@@ -330,11 +330,11 @@ export async function handle(
     if (payload?.action !== "suggest") return reply(400, { error: "Neznámá akce." });
     if (!env.geminiKey) return reply(200, { ...base, ideas: [], error: "Gemini není na serveru nastavené." });
     if (offers.length === 0) {
-      return reply(200, { ...base, ideas: [], error: "Nejsou uložené žádné platné ověřené akce. Nejdřív klepněte na Najít akce." });
+      return reply(200, { ...base, ideas: [], error: "Nejsou uložené žádné platné ověřené akce. Nejdřív klepni na Najít akce." });
     }
     const used = await db.usage(today);
     if (used >= env.dailyLimit) {
-      return reply(200, { ...base, ideas: [], error: `Dnešní bezplatný limit (${env.dailyLimit} dotazů) je vyčerpaný. Zkuste to zítra.` });
+      return reply(200, { ...base, ideas: [], error: `Dnešní bezplatný limit (${env.dailyLimit} dotazů) je vyčerpaný. Zkus to zítra.` });
     }
     const count = Math.min(Math.max(Number(payload?.count) || 3, 1), 5);
     const wish = str(payload?.wish, 200);
@@ -379,7 +379,7 @@ export async function handle(
       ideas,
       rejected,
       offers: offers.length,
-      error: ideas.length ? "" : "Gemini nenavrhlo žádný použitelný recept. Zkuste to znovu.",
+      error: ideas.length ? "" : "Gemini nenavrhlo žádný použitelný recept. Zkus to znovu.",
     });
   } catch (e) {
     return reply(500, { ...base, ideas: [], error: `Chyba serveru: ${(e as Error).message}` });

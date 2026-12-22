@@ -51,7 +51,7 @@ class DiaryReminderCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Příště nezapomeňte',
+                    'Příště nezapomeň',
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
                       fontSize: size,

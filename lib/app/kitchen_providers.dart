@@ -4,8 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/best_buy.dart';
+import '../core/cookbook_dishes.dart';
 import '../core/equipment_fit.dart';
 import '../core/personalization.dart';
+import '../core/sale_dishes.dart' show DishOnSale;
 import '../data/docs_repository.dart';
 import '../data/kitchen_docs.dart';
 import '../data/price_service.dart';
@@ -185,6 +187,15 @@ class PriceOffersNotifier extends AsyncNotifier<List<PriceOffer>> {
     state = AsyncData(await service.offers(DateTime.now()));
   }
 }
+
+/// Recepty z kuchařky, na které je dnes něco v akci (id receptu → jídlo).
+/// Počítá se jen při změně receptů nebo letáků, ne při každém překreslení.
+final cookbookDealsProvider = Provider<Map<String, DishOnSale>>((ref) {
+  final offers = ref.watch(priceOffersProvider).value ?? const [];
+  if (offers.isEmpty) return const {};
+  final recipes = ref.watch(recipesProvider).value ?? const [];
+  return bestDeals(cookbookDishesFromSales(recipes, offers, DateTime.now()));
+});
 
 /// Nastavení panelu „Nejvýhodnější nákup“ (zapnuto, sbaleno, varianta,
 /// seskupení podle prodejen) – pamatuje si ho telefon.
@@ -372,7 +383,7 @@ class HouseholdStore {
     } on PostgrestException catch (error) {
       if (error.code == 'PGRST202') {
         throw Exception(
-          'Na serveru ještě chybí migrace 09 (rodina). Spusťte ji v Supabase.',
+          'Na serveru ještě chybí migrace 09 (rodina). Spusť ji v Supabase.',
         );
       }
       throw Exception(error.message);
@@ -410,7 +421,7 @@ class HouseholdStore {
       if (error.code == 'PGRST202' || error.code == '42703') {
         throw Exception(
           'Na serveru ještě chybí migrace 11 (sdílení receptů). '
-          'Spusťte ji v Supabase.',
+          'Spusť ji v Supabase.',
         );
       }
       throw Exception(error.message);

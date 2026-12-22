@@ -245,7 +245,7 @@ void main() {
     );
     expect(find.textContaining('★ 4,7 (312)'), findsOneWidget);
     expect(find.textContaining('Vyřazeno výsledků'), findsOneWidget);
-    expect(find.text('Vyberte recepty pro naši verzi'), findsOneWidget);
+    expect(find.text('Vyber recepty pro naši verzi'), findsOneWidget);
 
     await tester.tap(find.text('Svíčková podle babičky'));
     await tester.pumpAndSettle();
@@ -267,7 +267,7 @@ void main() {
     await tester.tap(find.text('Převést na recept'));
     await tester.pumpAndSettle();
     expect(backend.requests, isEmpty);
-    expect(find.text('Vložte celý text receptu.'), findsOneWidget);
+    expect(find.text('Vlož celý text receptu.'), findsOneWidget);
   });
 
   testWidgets('import přes zapnutou AI otevře návrh ke kontrole', (
@@ -363,7 +363,7 @@ void main() {
     await pumpAiApp(tester, location: Routes.chatGpt);
     expect(find.text('Propojení s ChatGPT'), findsOneWidget);
     expect(find.text('Jak propojit'), findsOneWidget);
-    expect(find.textContaining('Nejdřív nastavte připojení'), findsOneWidget);
+    expect(find.textContaining('Nejdřív nastav připojení'), findsOneWidget);
   });
 
   testWidgets('detail receptu nabízí AI akce', (tester) async {

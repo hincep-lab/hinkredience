@@ -110,7 +110,7 @@ void main() {
     expect(result.first.reasons, contains('Na Rohnson R-2844'));
     expect(result.last.recipe.id, 'vcera', reason: 'vařilo se včera');
     final old = result.firstWhere((r) => r.recipe.id == 'davno');
-    expect(old.reasons.first, 'Dlouho jste nevařili (2 měsíce)');
+    expect(old.reasons.first, 'Dlouho nevařeno (2 měsíce)');
     expect(old.reasons, contains('Minule se povedlo'));
     final hot = result.firstWhere((r) => r.recipe.id == 'palive');
     expect(hot.reasons, contains('Jde i bez chilli'));

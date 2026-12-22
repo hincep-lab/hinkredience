@@ -373,7 +373,7 @@ class ShoppingListMenu extends ConsumerWidget {
           if (context.mounted) {
             showMessage(
               context,
-              'Nejste v rodině. Rodinu založíte v záložce Více → Rodina.',
+              'Nejsi v rodině. Rodinu založíš v záložce Více → Rodina.',
             );
           }
           return;
@@ -384,7 +384,7 @@ class ShoppingListMenu extends ConsumerWidget {
         }
       case 'unshare':
         await docs.saveShoppingList(list.copyWith(householdId: null));
-        if (context.mounted) showMessage(context, 'Seznam je jen váš.');
+        if (context.mounted) showMessage(context, 'Seznam je jen tvůj.');
       case 'delete':
         final ok = await confirm(
           context,

@@ -43,7 +43,7 @@ class RecipePhotosScreen extends ConsumerWidget {
                 const SizedBox(height: 16),
                 const Text(
                   'První fotka je hlavní – zobrazuje se v seznamu receptů a '
-                  'nahoře v detailu. Pořadí změníte podržením a přetažením '
+                  'nahoře v detailu. Pořadí změníš podržením a přetažením '
                   'fotky, nebo přes tlačítko ⋯ u fotky. Fotky se samy '
                   'synchronizují a uvidí je i ChatGPT.',
                   style: TextStyle(color: AppColors.textSecondary, height: 1.4),

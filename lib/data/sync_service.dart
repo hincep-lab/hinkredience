@@ -95,7 +95,7 @@ class SyncService {
   Future<SyncResult> sync() async {
     final uid = remote.userId;
     if (uid == null) {
-      return const SyncResult(errors: ['Pro synchronizaci se přihlaste.']);
+      return const SyncResult(errors: ['Pro synchronizaci se přihlas.']);
     }
     final errors = <String>[];
     var offline = false;
@@ -255,7 +255,7 @@ class SyncService {
         await photos.deleteFiles(result.orphanPhotoPaths);
         errors.add(
           '„${recipe.title}“ bylo na jiném zařízení natrvalo smazáno. '
-          'Vaše neodeslané úpravy jsou uložené jako kopie.',
+          'Tvoje neodeslané úpravy jsou uložené jako kopie.',
         );
       } catch (error) {
         fail('„${recipe.title}“ se nepodařilo odeslat', error);

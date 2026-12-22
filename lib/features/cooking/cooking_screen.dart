@@ -105,7 +105,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
         builder: (context) => AlertDialog(
           title: const Text('Rozvařený jiný recept'),
           content: Text(
-            'Právě vaříte „${open!.recipeTitle}“. Chcete v něm pokračovat, '
+            'Právě vaříš „${open!.recipeTitle}“. Chceš v něm pokračovat, '
             'nebo ho ukončit bez zápisu a začít „${recipe.title}“?',
           ),
           actions: [
@@ -552,7 +552,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
       case null:
         showMessage(
           context,
-          'Nerozuměl jsem. Zkuste „další“, „zpět“, „časovač“.',
+          'Nerozuměl jsem. Zkus „další“, „zpět“, „časovač“.',
         );
     }
   }
@@ -694,7 +694,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
       children: [
         LinearProgressIndicator(
           value: steps.isEmpty ? 1 : (index + 1) / steps.length,
-          minHeight: 4,
+          minHeight: 7,
         ),
         for (final timer in ringing)
           MaterialBanner(
@@ -723,227 +723,300 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
             ],
           ),
         Expanded(
-          child: ListView(
-            key: ValueKey((recipe.id, index)),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-            children: [
-              if (index == 0) ...[
-                DiaryReminderCard(recipeId: recipe.id, large: true),
-                const SizedBox(height: 12),
-              ],
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      steps.isEmpty
-                          ? 'Recept nemá postup'
-                          : 'Krok ${index + 1} z ${steps.length}',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 16,
+          // Kroky jde měnit i přejetím prstu – stačí hřbet ruky.
+          child: GestureDetector(
+            key: const Key('cooking-swipe'),
+            onHorizontalDragEnd: (d) {
+              final v = d.primaryVelocity ?? 0;
+              if (v < -400 && !last) _goTo(index + 1, recipe);
+              if (v > 400 && index > 0) _goTo(index - 1, recipe);
+            },
+            child: ListView(
+              key: ValueKey((recipe.id, index)),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+              children: [
+                if (index == 0) ...[
+                  DiaryReminderCard(recipeId: recipe.id, large: true),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          steps.isEmpty
+                              ? 'Recept nemá postup'
+                              : 'Krok ${index + 1} z ${steps.length}',
+                          style: AppText.screenTitle.copyWith(
+                            color: AppColors.copperGold,
+                            fontSize: 24,
+                          ),
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    flex: 2,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          paused
-                              ? Icons.pause_circle_outline_rounded
-                              : Icons.timer_outlined,
-                          size: 18,
-                          color: AppColors.textSecondary,
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            '${paused ? 'Pozastaveno · ' : ''}${formatCountdown(session.elapsedSeconds(now))}',
-                            textAlign: TextAlign.end,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 16,
+                    const SizedBox(width: 8),
+                    // Čas vaření je zároveň velké tlačítko pauzy.
+                    Flexible(
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Tooltip(
+                          message: paused
+                              ? 'Pokračovat ve vaření'
+                              : 'Pozastavit vaření',
+                          child: FilledButton.tonalIcon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              backgroundColor: paused
+                                  ? AppColors.copper
+                                  : AppColors.card,
+                              foregroundColor: paused
+                                  ? AppColors.onAccent
+                                  : AppColors.text,
+                            ),
+                            onPressed: _togglePause,
+                            icon: Icon(
+                              paused
+                                  ? Icons.play_arrow_rounded
+                                  : Icons.pause_rounded,
+                              size: 26,
+                            ),
+                            label: Text(
+                              formatCountdown(session.elapsedSeconds(now)),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
                             ),
                           ),
                         ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (paused)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Pozastaveno',
+                      style: TextStyle(
+                        color: AppColors.copperGold,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                Text(
+                  step == null
+                      ? 'Postup doplníš v úpravě receptu. Vaření můžeš i tak zapsat do deníku.'
+                      : _instruction(recipe, step),
+                  style: const TextStyle(
+                    fontSize: 28,
+                    height: 1.38,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                if (step != null)
+                  if (stepIngredients(step, recipe.ingredients) case final used
+                      when used.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final item in used)
+                          ActionChip(
+                            avatar: const Icon(Icons.scale_outlined, size: 18),
+                            label: Text(
+                              cookingIngredientLabel(
+                                item,
+                                from: recipe.servings,
+                                to: session.servings ?? recipe.servings,
+                              ),
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 11,
+                            ),
+                            onPressed: item.quantity == null
+                                ? null
+                                : () => _adjustTo(recipe, item),
+                          ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              Wrap(
-                spacing: 8,
-                children: [
-                  if (steps.isNotEmpty)
-                    TextButton.icon(
-                      onPressed: () => _showSteps(recipe),
-                      icon: const Icon(Icons.view_list_outlined),
-                      label: const Text('Přehled kroků'),
-                    ),
-                  TextButton.icon(
-                    onPressed: _editNextTime,
-                    icon: Icon(
-                      session.toImprove.isEmpty
-                          ? Icons.edit_note_rounded
-                          : Icons.sticky_note_2_outlined,
-                    ),
-                    label: const Text('Příště jinak'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                step == null
-                    ? 'Postup doplníte v úpravě receptu. Vaření můžete i tak zapsat do deníku.'
-                    : _instruction(recipe, step),
-                style: const TextStyle(
-                  fontSize: 26,
-                  height: 1.4,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              if (step != null)
-                if (stepIngredients(step, recipe.ingredients) case final used
-                    when used.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final item in used)
-                        ActionChip(
-                          avatar: const Icon(Icons.scale_outlined, size: 18),
-                          label: Text(
-                            cookingIngredientLabel(
-                              item,
-                              from: recipe.servings,
-                              to: session.servings ?? recipe.servings,
-                            ),
-                            style: const TextStyle(fontSize: 17),
-                          ),
-                          onPressed: item.quantity == null
-                              ? null
-                              : () => _adjustTo(recipe, item),
-                        ),
-                    ],
-                  ),
-                ],
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  if (step?.temperatureC != null)
-                    Chip(
-                      avatar: const Icon(Icons.thermostat_rounded),
-                      label: Text(
-                        '${formatQuantity(step!.temperatureC!)} °C',
-                        style: const TextStyle(fontSize: 18),
-                      ),
-                    ),
-                  if (step?.durationMinutes != null)
-                    Chip(
-                      avatar: const Icon(Icons.schedule_rounded),
-                      label: Text(
-                        formatMinutes(step!.durationMinutes!),
-                        style: const TextStyle(fontSize: 18),
-                      ),
-                    ),
-                  for (final t in recipe.temperatures)
-                    if (step?.temperatureC == null) Chip(label: Text(t)),
-                ],
-              ),
-              const SizedBox(height: 16),
-              OutlinedButton.icon(
-                onPressed: paused ? null : () => _startTimer(recipe),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(56),
-                ),
-                icon: const Icon(Icons.alarm_add_rounded, size: 26),
-                label: Text(
-                  suggested == null
-                      ? 'Spustit časovač'
-                      : 'Spustit časovač ${formatMinutes(suggested)}',
-                  style: const TextStyle(fontSize: 18),
-                ),
-              ),
-              if (session.timers.isNotEmpty) ...[
+                  ],
                 const SizedBox(height: 16),
-                for (final timer in session.timers)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: HkCard(
-                      padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
-                      child: Row(
-                        children: [
-                          Text(
-                            formatCountdown(timer.remaining(now)),
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                              color: timer.isDone(now)
-                                  ? AppColors.copperGold
-                                  : null,
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    if (step?.temperatureC != null)
+                      Chip(
+                        avatar: const Icon(Icons.thermostat_rounded),
+                        label: Text(
+                          '${formatQuantity(step!.temperatureC!)} °C',
+                          style: const TextStyle(fontSize: 18),
+                        ),
+                      ),
+                    if (step?.durationMinutes != null)
+                      Chip(
+                        avatar: const Icon(Icons.schedule_rounded),
+                        label: Text(
+                          formatMinutes(step!.durationMinutes!),
+                          style: const TextStyle(fontSize: 18),
+                        ),
+                      ),
+                    for (final t in recipe.temperatures)
+                      if (step?.temperatureC == null) Chip(label: Text(t)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                OutlinedButton.icon(
+                  onPressed: paused ? null : () => _startTimer(recipe),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(64),
+                  ),
+                  icon: const Icon(Icons.alarm_add_rounded, size: 28),
+                  label: Text(
+                    suggested == null
+                        ? 'Spustit časovač'
+                        : 'Spustit časovač ${formatMinutes(suggested)}',
+                    style: const TextStyle(fontSize: 19),
+                  ),
+                ),
+                if (session.timers.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  for (final timer in session.timers)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: HkCard(
+                        padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+                        child: Row(
+                          children: [
+                            Text(
+                              formatCountdown(timer.remaining(now)),
+                              style: TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                                color: timer.isDone(now)
+                                    ? AppColors.copperGold
+                                    : null,
+                              ),
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text(
-                              timer.label,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                timer.label,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                          if (!timer.isDone(now))
+                            if (!timer.isDone(now))
+                              IconButton(
+                                tooltip: timer.isRunning
+                                    ? 'Pozastavit časovač'
+                                    : 'Pokračovat',
+                                icon: Icon(
+                                  timer.isRunning
+                                      ? Icons.pause_rounded
+                                      : Icons.play_arrow_rounded,
+                                ),
+                                iconSize: 30,
+                                constraints: const BoxConstraints.tightFor(
+                                  width: 56,
+                                  height: 56,
+                                ),
+                                onPressed: () => _timerAction(
+                                  timer,
+                                  timer.isRunning ? 'pause' : 'resume',
+                                ),
+                              ),
                             IconButton(
-                              tooltip: timer.isRunning
-                                  ? 'Pozastavit časovač'
-                                  : 'Pokračovat',
-                              icon: Icon(
-                                timer.isRunning
-                                    ? Icons.pause_rounded
-                                    : Icons.play_arrow_rounded,
+                              tooltip: 'Zrušit časovač',
+                              icon: const Icon(Icons.close_rounded),
+                              iconSize: 28,
+                              constraints: const BoxConstraints.tightFor(
+                                width: 56,
+                                height: 56,
                               ),
-                              onPressed: () => _timerAction(
-                                timer,
-                                timer.isRunning ? 'pause' : 'resume',
-                              ),
+                              onPressed: () => _timerAction(timer, 'remove'),
                             ),
-                          IconButton(
-                            tooltip: 'Zrušit časovač',
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () => _timerAction(timer, 'remove'),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
+                ],
+                if (_heard != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(
+                      'Slyšel jsem: „$_heard“',
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
+                if (!last) ...[
+                  const SizedBox(height: 18),
+                  Text(
+                    'Potom: ${_instruction(recipe, steps[index + 1])}',
+                    key: const Key('next-step-preview'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 16,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    if (steps.isNotEmpty)
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 52),
+                        ),
+                        onPressed: () => _showSteps(recipe),
+                        icon: const Icon(Icons.view_list_outlined),
+                        label: const Text('Přehled kroků'),
+                      ),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                      ),
+                      onPressed: _editNextTime,
+                      icon: Icon(
+                        session.toImprove.isEmpty
+                            ? Icons.edit_note_rounded
+                            : Icons.sticky_note_2_outlined,
+                      ),
+                      label: const Text('Příště jinak'),
+                    ),
+                  ],
+                ),
+                if (steps.isNotEmpty)
+                  HinkulinCookingStrip(
+                    recipe: recipe,
+                    stepIndex: index,
+                    servings: session.servings ?? recipe.servings,
+                    timerRunning: session.timers.any(
+                      (t) => t.isRunning && !t.isDone(now),
+                    ),
+                    timerRinging: ringing.isNotEmpty,
+                    muted: _readAloud,
                   ),
               ],
-              if (_heard != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(
-                    'Slyšel jsem: „$_heard“',
-                    style: const TextStyle(color: AppColors.textSecondary),
-                  ),
-                ),
-              if (steps.isNotEmpty)
-                HinkulinCookingStrip(
-                  recipe: recipe,
-                  stepIndex: index,
-                  servings: session.servings ?? recipe.servings,
-                  timerRunning: session.timers.any(
-                    (t) => t.isRunning && !t.isDone(now),
-                  ),
-                  timerRinging: ringing.isNotEmpty,
-                  muted: _readAloud,
-                ),
-            ],
+            ),
           ),
         ),
         SafeArea(
@@ -953,60 +1026,51 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
             child: Row(
               children: [
                 SizedBox(
-                  width: 72,
-                  height: 64,
+                  width: 76,
+                  height: 76,
                   child: OutlinedButton(
+                    style: OutlinedButton.styleFrom(padding: EdgeInsets.zero),
                     onPressed: index == 0
                         ? null
                         : () => _goTo(index - 1, recipe),
                     child: const Icon(
                       Icons.arrow_back_rounded,
-                      size: 30,
+                      size: 34,
                       semanticLabel: 'Předchozí krok',
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: IconButton.filledTonal(
-                    tooltip: paused
-                        ? 'Pokračovat ve vaření'
-                        : 'Pozastavit vaření',
-                    onPressed: _togglePause,
-                    icon: Icon(
-                      paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                      size: 30,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 64,
-                  height: 64,
+                const SizedBox(width: 10),
+                SizedBox.square(
+                  dimension: 76,
                   child: IconButton.filledTonal(
                     tooltip: 'Hlasový povel',
                     onPressed: _listening ? null : () => _listen(recipe),
                     icon: Icon(
                       _listening ? Icons.hearing_rounded : Icons.mic_rounded,
-                      size: 30,
+                      size: 34,
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: SizedBox(
-                    height: 64,
+                    height: 76,
                     child: FilledButton(
+                      style: FilledButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                      ),
                       onPressed: last
                           ? _finish
                           : () => _goTo(index + 1, recipe),
-                      child: Text(
-                        last ? 'Dokončit' : 'Další krok',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          last ? 'Dokončit' : 'Další krok',
+                          style: const TextStyle(
+                            fontSize: 23,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),

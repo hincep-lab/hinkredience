@@ -95,7 +95,7 @@ class _SyncDetails extends ConsumerWidget {
       if (phase == SyncPhase.localOnly)
         ref.watch(supabaseClientProvider) == null
             ? 'Připojení k Supabase není nastavené. Recepty jsou uložené jen v tomto telefonu.'
-            : 'Pro synchronizaci se přihlaste. Do té doby jsou recepty jen v tomto telefonu.',
+            : 'Pro synchronizaci se přihlas. Do té doby jsou recepty jen v tomto telefonu.',
       if (phase == SyncPhase.offline) 'Telefon je bez internetu. Recepty i stažené fotky fungují dál, změny se odešlou samy po připojení.',
       if (enabled && state.lastSuccess != null)
         'Naposledy synchronizováno ${_time(state.lastSuccess!)}.',
@@ -133,7 +133,7 @@ class _SyncDetails extends ConsumerWidget {
             const SizedBox(height: 6),
             const Text(
               'Tyto recepty byly upraveny v telefonu i jinde (ChatGPT, druhý '
-              'telefon). Otevřete je a vyberte, kterou podobu ponechat – '
+              'telefon). Otevři je a vyber, kterou podobu ponechat – '
               'druhá zůstane v historii verzí.',
               style: TextStyle(color: AppColors.textSecondary),
             ),

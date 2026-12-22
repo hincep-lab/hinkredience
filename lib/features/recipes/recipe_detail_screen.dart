@@ -187,7 +187,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       initialDate: now,
       firstDate: now.subtract(const Duration(days: 30)),
       lastDate: now.add(const Duration(days: 365)),
-      helpText: 'Kdy uvaříte „${recipe.title}“?',
+      helpText: 'Kdy uvaříš „${recipe.title}“?',
     );
     if (day == null || !mounted) return;
     final meal = await showModalBottomSheet<String>(
@@ -371,7 +371,7 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
       context,
       title: 'Přesunout do koše?',
       message:
-          '„${recipe.title}“ se přesune do koše. Obnovit ho můžete v nabídce Více → Koš.',
+          '„${recipe.title}“ se přesune do koše. Obnovit ho můžeš v nabídce Více → Koš.',
       confirmLabel: 'Do koše',
       destructive: true,
     );

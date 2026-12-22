@@ -7,6 +7,8 @@ import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
+import '../../core/formatters.dart' show formatMinutes;
+import '../../core/widgets.dart' show RecipeCover;
 import '../../data/ai_models.dart';
 import '../../data/recipe.dart';
 import '../ai/ai_common.dart';
@@ -45,6 +47,7 @@ class _Message {
     this.proposal,
     this.summary,
     this.recipes = const [],
+    this.notes = const {},
     this.salesLink = false,
   });
 
@@ -55,6 +58,9 @@ class _Message {
 
   /// Recepty z kuchařky, které jde z bubliny rovnou otevřít.
   final List<Recipe> recipes;
+
+  /// Řádek pod názvem receptu (akce, naposledy vařeno…) podle id.
+  final Map<String, String> notes;
 
   /// Pod odpovědí je tlačítko na „Jídla z akcí“.
   final bool salesLink;
@@ -106,6 +112,10 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
         mine: false,
       ),
     );
+    if (widget.recipe == null) {
+      final memory = hinkulinMemoryLine(_recipes, now);
+      if (memory != null) _messages.add(_Message(memory, mine: false));
+    }
     _voice = ref.read(hinkulinVoiceProvider);
     final first = _messages.first.text;
     WidgetsBinding.instance.addPostFrameCallback((_) => _voice?.say(first));
@@ -118,6 +128,11 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     _scroll.dispose();
     super.dispose();
   }
+
+  List<Recipe> get _recipes => [
+    for (final r in ref.read(recipesProvider).value ?? const <Recipe>[])
+      if (!r.isDeleted) r,
+  ];
 
   bool get _aiReady {
     final settings = ref.read(hinkulinSettingsProvider);
@@ -197,6 +212,10 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       else
         hinkulinFollowUp,
       if (about.isNotEmpty) about,
+      if (_conversationId == null && widget.recipe == null)
+        if (hinkulinRecentContext(_recipes, DateTime.now()) case final recent
+            when recent.isNotEmpty)
+          recent,
       if (salesContext.isNotEmpty) salesContext,
       'Otázka: $text',
     ].join('\n\n');
@@ -256,17 +275,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
   void _answerOffline(String text, {bool aiFailed = false, String? reason}) {
     final recipes = ref.read(recipesProvider).value ?? const <Recipe>[];
     if (asksAboutSales(text)) {
-      setState(() {
-        _director.push(HinkulinEvent.answered);
-        _messages.add(
-          _Message(
-            '${reason ?? ''} Jídla z aktuálních akcí najdeš tady.'.trim(),
-            mine: false,
-            salesLink: true,
-          ),
-        );
-      });
-      _scrollDown();
+      _showDeals(reason: reason);
       return;
     }
     final found = hinkulinFindRecipes(recipes, text);
@@ -323,10 +332,39 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     );
   }
 
+  /// Jídla z vlastní kuchařky, na která je teď něco v akci. Bez AI.
+  void _showDeals({String? reason}) {
+    final deals = ref.read(cookbookDealsProvider);
+    final found = dealRecipes(_recipes, deals, DateTime.now());
+    final text = found.isEmpty
+        ? 'Jídla z aktuálních akcí najdeš tady.'
+        : 'Tohle máš v kuchařce a zrovna se to vyplatí:';
+    setState(() {
+      _director.push(HinkulinEvent.answered);
+      _messages.add(
+        _Message(
+          '${reason ?? ''} $text'.trim(),
+          mine: false,
+          recipes: found,
+          notes: {for (final r in found) r.id: ?dealLine(deals[r.id]!)},
+          salesLink: true,
+        ),
+      );
+    });
+    _scrollDown();
+  }
+
   void _recommend() {
-    final recipes = ref.read(recipesProvider).value ?? const <Recipe>[];
     final now = DateTime.now();
-    final recipe = recommendFor(recipes, now);
+    final deals = ref.read(cookbookDealsProvider);
+    // Další ťuknutí nabídne něco jiného, dokud je z čeho vybírat.
+    final all = _recipes;
+    final rest = [
+      for (final r in all)
+        if (!_offered.contains(r.id)) r,
+    ];
+    if (rest.isEmpty) _offered.clear();
+    final recipe = recommendFor(rest.isEmpty ? all : rest, now, deals: deals);
     if (recipe == null) {
       _say(
         'Zatím tu nemáš žádné recepty. Přidej první a já poradím!',
@@ -334,10 +372,21 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
       );
       return;
     }
-    _say('${recommendIntro(now)} ${recipe.title}. Ťukni dole a otevřu ho.');
+    _offered.add(recipe.id);
+    final deal = deals[recipe.id];
+    setState(() {
+      _director.playClip('point_down', 30);
+      _messages.add(
+        _Message(
+          recommendIntro(now),
+          mine: false,
+          recipes: [recipe],
+          notes: {if (deal != null) recipe.id: ?dealLine(deal)},
+        ),
+      );
+    });
+    _scrollDown();
     _voice?.sayRecipe(recommendIntro(now), recipe.id);
-    setState(() => _director.playClip('point_down', 30));
-    setState(() => _recommended = recipe);
   }
 
   void _halfRecipe(Recipe recipe) {
@@ -358,7 +407,8 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     );
   }
 
-  Recipe? _recommended;
+  /// Co už v tomhle rozhovoru nabídl.
+  final _offered = <String>{};
 
   @override
   Widget build(BuildContext context) {
@@ -379,7 +429,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
       child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.72,
+        height: MediaQuery.sizeOf(context).height * 0.8,
         child: Column(
           children: [
             Padding(
@@ -476,6 +526,19 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Row(
                 children: [
+                  if (widget.recipe == null) ...[
+                    _quick(
+                      'Co uvařit?',
+                      _recommend,
+                      icon: Icons.restaurant_rounded,
+                    ),
+                    if (ref.watch(cookbookDealsProvider).isNotEmpty)
+                      _quick(
+                        'Co je v akci?',
+                        _showDeals,
+                        icon: Icons.local_offer_outlined,
+                      ),
+                  ],
                   _quick(
                     'Dej mi tip',
                     () => _say(
@@ -483,6 +546,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                       event: HinkulinEvent.tip,
                       speak: true,
                     ),
+                    icon: Icons.lightbulb_outline_rounded,
                   ),
                   if (settings.jokes)
                     _quick(
@@ -492,15 +556,13 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                         event: HinkulinEvent.joke,
                         speak: true,
                       ),
+                      icon: Icons.sentiment_very_satisfied_rounded,
                     ),
-                  if (widget.recipe == null) _quick('Co uvařit?', _recommend),
-                  if (_recommended case final r?)
-                    _quick('Otevřít ${r.title}', () => _openRecipe(r)),
                 ],
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 6, 8, 10),
+              padding: const EdgeInsets.fromLTRB(12, 6, 12, 12),
               child: Row(
                 children: [
                   Expanded(
@@ -519,10 +581,17 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                       ),
                     ),
                   ),
-                  IconButton(
-                    tooltip: 'Odeslat',
-                    onPressed: _sending ? null : _send,
-                    icon: const Icon(Icons.send_rounded),
+                  const SizedBox(width: 8),
+                  SizedBox.square(
+                    dimension: 52,
+                    child: IconButton.filled(
+                      tooltip: 'Odeslat',
+                      onPressed: _sending ? null : _send,
+                      icon: const Icon(
+                        Icons.send_rounded,
+                        color: AppColors.onAccent,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -533,29 +602,106 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     );
   }
 
-  Widget _quick(String label, VoidCallback onTap) => Padding(
+  Widget _quick(String label, VoidCallback onTap, {IconData? icon}) => Padding(
     padding: const EdgeInsets.only(right: 8),
     child: ActionChip(
+      avatar: icon == null
+          ? null
+          : Icon(icon, size: 18, color: AppColors.copperGold),
       label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
       onPressed: _sending ? null : onTap,
     ),
   );
 
+  /// Recept s fotkou přímo v odpovědi; ťuknutím se otevře.
+  Widget _recipeCard(Recipe r, String? note) => Padding(
+    padding: const EdgeInsets.only(top: 8),
+    child: Material(
+      color: AppColors.backgroundSecondary,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: Key('hinkulin-open-${r.id}'),
+        onTap: () => _openRecipe(r),
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox.square(
+                  dimension: 60,
+                  child: RecipeCover(recipe: r, label: false),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      r.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      note ??
+                          (r.effectiveTotalMinutes > 0
+                              ? formatMinutes(r.effectiveTotalMinutes)
+                              : r.category),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: note == null
+                            ? AppColors.textSecondary
+                            : AppColors.copperGold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.copperGold,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
   Widget _bubble(_Message m) {
     final bubble = Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      margin: EdgeInsets.fromLTRB(m.mine ? 36 : 0, 4, m.mine ? 0 : 20, 4),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       constraints: const BoxConstraints(maxWidth: 520),
       decoration: BoxDecoration(
         color: m.mine
             ? AppColors.copper.withValues(alpha: 0.22)
             : AppColors.card,
-        borderRadius: BorderRadius.circular(14),
+        // Špička u toho, kdo mluví.
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(m.mine ? 18 : 5),
+          topRight: const Radius.circular(18),
+          bottomLeft: const Radius.circular(18),
+          bottomRight: Radius.circular(m.mine ? 5 : 18),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SelectableText(m.text, style: const TextStyle(fontSize: 15.5)),
+          SelectableText(
+            m.text,
+            style: const TextStyle(fontSize: 16, height: 1.35),
+          ),
+          for (final r in m.recipes) _recipeCard(r, m.notes[r.id]),
           if (m.salesLink)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -567,20 +713,6 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                 },
                 icon: const Icon(Icons.local_offer_outlined, size: 18),
                 label: const Text('Jídla z akcí'),
-              ),
-            ),
-          for (final r in m.recipes)
-            Padding(
-              padding: const EdgeInsets.only(top: 6),
-              child: OutlinedButton.icon(
-                key: Key('hinkulin-open-${r.id}'),
-                onPressed: () => _openRecipe(r),
-                icon: const Icon(Icons.menu_book_rounded, size: 18),
-                label: Text(
-                  r.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
               ),
             ),
           if (m.proposal != null) ...[

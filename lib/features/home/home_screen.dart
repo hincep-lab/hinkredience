@@ -14,6 +14,7 @@ import '../../core/widgets.dart';
 import '../../data/recipe.dart';
 import '../hinkulin/hinkulin_logic.dart';
 import '../hinkulin/hinkulin_widgets.dart';
+import '../kitchen/sale_plan.dart' show chainName;
 import '../kitchen/serving_time.dart';
 import '../sync/sync_status.dart';
 import 'home_editorial.dart';
@@ -188,7 +189,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final results = _filters.isEmpty ? null : _filters.apply(recipes);
     final cuisines = cuisinesIn(recipes);
     final now = DateTime.now();
-    final featured = results == null ? recommendFor(recipes, now) : null;
+    final deals = ref.watch(cookbookDealsProvider);
+    final featured = results == null
+        ? recommendFor(recipes, now, deals: deals)
+        : null;
     final picks = results == null
         ? recommend(
             recipes: recipes,
@@ -253,6 +257,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               if (featured != null) ...[
                 const SizedBox(height: 6),
                 HomeDishDeck(
+                  captions: {
+                    for (final e in deals.entries)
+                      if (e.value.chain != null)
+                        e.key: 'V akci · ${chainName(e.value.chain)}',
+                  },
                   recipes: [
                     featured,
                     ...picks!
@@ -380,7 +389,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       _FeatureTile(
                         icon: Icons.kitchen_outlined,
                         title: 'Co mám doma',
-                        subtitle: 'Recepty z toho, co máte',
+                        subtitle: 'Recepty z toho, co máš',
                         onTap: () => context.push(Routes.pantry),
                       ),
                       _FeatureTile(

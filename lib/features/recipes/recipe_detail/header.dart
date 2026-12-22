@@ -49,9 +49,7 @@ class _ConflictBanner extends ConsumerWidget {
     if (!context.mounted) return;
     showMessage(
       context,
-      keepLocal
-          ? 'Ponechána vaše úprava. Druhá podoba je v historii verzí.'
-          : 'Použita verze z jiného zařízení. Vaše úprava je v historii verzí.',
+      keepLocal ? 'Ponechána tvoje úprava. Druhá podoba je v historii verzí.' : 'Použita verze z jiného zařízení. Tvoje úprava je v historii verzí.',
     );
   }
 
@@ -82,7 +80,7 @@ class _ConflictBanner extends ConsumerWidget {
             Text(
               'Na serveru je jiná podoba (ChatGPT nebo druhý telefon)'
               '${other.title != recipe.title ? ': „${other.title}“' : ''}. '
-              'Vyberte, kterou ponechat. Ta druhá se uloží do historie '
+              'Vyber, kterou ponechat. Ta druhá se uloží do historie '
               'verzí, nic se neztratí.',
               style: const TextStyle(
                 color: AppColors.textSecondary,

@@ -376,7 +376,7 @@ class _ImproveDialogState extends State<_ImproveDialog> {
             widget.withWeb
                 ? 'AI porovná recept s recepty na internetu a navrhne '
                       'konkrétní změny. Původní recept zůstane zachován.'
-                : 'AI navrhne úpravy podle vašeho vybavení a chutí. '
+                : 'AI navrhne úpravy podle tvého vybavení a chutí. '
                       'Původní recept zůstane zachován.',
             style: const TextStyle(color: AppColors.textSecondary, height: 1.4),
           ),

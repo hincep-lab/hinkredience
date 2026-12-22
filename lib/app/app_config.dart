@@ -54,7 +54,7 @@ class AppConfig {
   static String? validateUrl(String value) {
     final uri = Uri.tryParse(value.trim());
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) {
-      return 'Zadejte adresu ve tvaru https://xxxx.supabase.co';
+      return 'Zadej adresu ve tvaru https://xxxx.supabase.co';
     }
     if (uri.scheme != 'https') return 'Adresa musí začínat https://';
     return null;

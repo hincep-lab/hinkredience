@@ -226,7 +226,7 @@ class _TemperaturesScreenState extends ConsumerState<TemperaturesScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Orientační hodnoty. Teplotu měřte v nejsilnějším místě, mimo kost. '
+            'Orientační hodnoty. Teplotu měř v nejsilnějším místě, mimo kost. '
             'Sous-vide čas platí pro uvedenou tloušťku.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
           ),
