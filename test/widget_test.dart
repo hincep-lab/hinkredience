@@ -1299,6 +1299,9 @@ void main() {
     testWidgets('seznam: kategorie, množství, koupené zvlášť, odstranění', (
       tester,
     ) async {
+      // Vyšší displej, ať jsou vidět všechny položky najednou.
+      tester.view.physicalSize = const Size(2400, 3000);
+      addTearDown(tester.view.reset);
       await pumpApp(
         tester,
         location: Routes.shoppingList('l1'),

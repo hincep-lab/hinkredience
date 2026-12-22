@@ -742,46 +742,55 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        steps.isEmpty
-                            ? 'Recept nemá postup'
-                            : 'Krok ${index + 1} z ${steps.length}',
-                        style: AppText.screenTitle.copyWith(
-                          color: AppColors.copperGold,
-                          fontSize: 24,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          steps.isEmpty
+                              ? 'Recept nemá postup'
+                              : 'Krok ${index + 1} z ${steps.length}',
+                          style: AppText.screenTitle.copyWith(
+                            color: AppColors.copperGold,
+                            fontSize: 24,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(width: 8),
                     // Čas vaření je zároveň velké tlačítko pauzy.
                     Flexible(
-                      child: Tooltip(
-                        message: paused
-                            ? 'Pokračovat ve vaření'
-                            : 'Pozastavit vaření',
-                        child: FilledButton.tonalIcon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(0, 52),
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            backgroundColor: paused
-                                ? AppColors.copper
-                                : AppColors.card,
-                            foregroundColor: paused
-                                ? AppColors.onAccent
-                                : AppColors.text,
-                          ),
-                          onPressed: _togglePause,
-                          icon: Icon(
-                            paused
-                                ? Icons.play_arrow_rounded
-                                : Icons.pause_rounded,
-                            size: 26,
-                          ),
-                          label: Text(
-                            formatCountdown(session.elapsedSeconds(now)),
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontFeatures: [FontFeature.tabularFigures()],
+                      child: Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: Tooltip(
+                          message: paused
+                              ? 'Pokračovat ve vaření'
+                              : 'Pozastavit vaření',
+                          child: FilledButton.tonalIcon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(0, 52),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              backgroundColor: paused
+                                  ? AppColors.copper
+                                  : AppColors.card,
+                              foregroundColor: paused
+                                  ? AppColors.onAccent
+                                  : AppColors.text,
+                            ),
+                            onPressed: _togglePause,
+                            icon: Icon(
+                              paused
+                                  ? Icons.play_arrow_rounded
+                                  : Icons.pause_rounded,
+                              size: 26,
+                            ),
+                            label: Text(
+                              formatCountdown(session.elapsedSeconds(now)),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
                             ),
                           ),
                         ),
@@ -801,8 +810,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
                       ),
                     ),
                   ),
-                const SizedBox(height: 6),
-                const SizedBox(height: 8),
+                const SizedBox(height: 14),
                 Text(
                   step == null
                       ? 'Postup doplníš v úpravě receptu. Vaření můžeš i tak zapsat do deníku.'
