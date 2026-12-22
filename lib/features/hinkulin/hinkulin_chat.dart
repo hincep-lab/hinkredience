@@ -281,7 +281,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
     }
     if (found.isEmpty) {
       _say(
-        '$intro K „$text“ v kuchařce nic nemám. Zkus jiné slovo, třeba '
+        '${intro}K „$text“ v kuchařce nic nemám. Zkus jiné slovo, třeba '
                 'surovinu nebo název jídla.'
             .trim(),
         event: HinkulinEvent.error,

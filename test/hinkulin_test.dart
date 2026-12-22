@@ -54,6 +54,7 @@ void main() {
       validTo: to,
       sourceUrl: 'https://example.cz',
       kind: kind,
+      verified: true,
     );
     final context = hinkulinSalesContext([
       offer('Kuřecí prsa', 129.9, DateTime(2026, 12, 7)),
@@ -293,6 +294,29 @@ void main() {
       expect(recommendFor(light, DateTime(2026, 12, 5, 12))!.id, 'g');
     });
 
+    test('marinády, dipy ani pomazánky k obědu, těstoviny ne ke kávě', () {
+      final all = [
+        recipe('m', 'Dijon a rozmarýn', category: 'Marinády', minutes: 10),
+        recipe('n', 'Česnekový dip', category: 'Dipy', minutes: 5),
+        recipe('o', 'Dýňová pomazánka', category: 'Lahůdky', minutes: 15),
+        recipe('p', 'Špagety', category: 'Těstoviny a rýže', minutes: 30),
+        recipe('q', 'Bábovka', category: 'Sladká jídla a dezerty'),
+        recipe('r', 'Guláš', category: 'Hovězí maso', minutes: 150),
+      ];
+      for (var day = 1; day <= 28; day++) {
+        String at(int hour) =>
+            recommendFor(all, DateTime(2027, 2, day, hour))!.id;
+        expect(['p', 'r'], contains(at(10)));
+        expect(at(12), 'p', reason: 'guláš se v poledne už nestihne');
+        expect(at(15), 'q');
+        expect(at(19), 'p');
+        expect(at(23), 'o');
+      }
+      // Nic vhodného: raději jiné jídlo než marináda.
+      final few = [all.first, all[4]];
+      expect(recommendFor(few, DateTime(2027, 2, 1, 12))!.id, 'q');
+    });
+
     test('je stálé během části dne a vynechá smazané', () {
       final a = recommendFor(recipes, DateTime(2026, 12, 2, 12, 1));
       final b = recommendFor(recipes, DateTime(2026, 12, 2, 13, 50));
@@ -331,6 +355,23 @@ void main() {
       await voice.say('  ');
       expect(backend.asked, ['Ahoj!']);
       expect(played, ['url:Ahoj!', 'url:Ahoj!']);
+    });
+
+    test('po 20 hodinách si řekne o nový odkaz', () async {
+      final backend = _FakeVoice();
+      var now = DateTime(2026, 12, 22, 8);
+      final voice = HinkulinVoice(
+        backend,
+        play: (_) async {},
+        clock: () => now,
+      );
+      await voice.say('Ahoj!');
+      now = now.add(const Duration(hours: 5));
+      await voice.say('Ahoj!');
+      expect(backend.asked, ['Ahoj!']);
+      now = now.add(const Duration(hours: 16));
+      await voice.say('Ahoj!');
+      expect(backend.asked, ['Ahoj!', 'Ahoj!']);
     });
 
     test('chyba serveru nic nerozbije', () async {
