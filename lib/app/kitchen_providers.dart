@@ -332,11 +332,12 @@ class HouseholdStore {
               .inFilter('id', ids);
     String nameOf(String id) {
       final profile = profiles.where((p) => p['id'] == id).firstOrNull;
-      final name =
-          (profile?['display_name'] as String?)?.trim() ??
-          (profile?['greeting_name'] as String?)?.trim() ??
-          '';
-      return name.isEmpty ? 'Člen rodiny' : name;
+      // Prázdné jméno se bere jako nevyplněné – použije se přezdívka.
+      for (final key in const ['display_name', 'greeting_name']) {
+        final name = (profile?[key] as String?)?.trim() ?? '';
+        if (name.isNotEmpty) return name;
+      }
+      return 'Člen rodiny';
     }
 
     return Household(

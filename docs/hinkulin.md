@@ -16,18 +16,18 @@ a CI krok „Kontrola nárůstu velikosti APK“).
   `assets/hinkulin/anim/*.webp` a statický portrét `assets/hinkulin/hinkulin.webp`.
 - **Velikost:** animace mají rozpočet 30 MB (teď 27,8 MB). CI při každém
   sestavení porovná APK s vydanou verzí a varuje při nárůstu nad 10 MB.
-- **Offline:** všechny animace jsou přibalené, aplikace funguje bez sítě.
+- **Offline:** 3D Hinkulín je přibalený celý. Kreslené animace se stáhnou
+  jednou při zapnutí kresleného stylu a pak fungují i bez sítě.
 
-## Připraveno: stahování animací podle potřeby (vypnuté)
+## Stahování kreslených animací (zapnuté od sestavení 366)
 
-`hinkulin_clip_store.dart` umí animaci s `delivery: HinkulinClipDelivery.remote`
-stáhnout při prvním použití z `hinkulinRemoteClipsBase` a uložit do mezipaměti
-telefonu (`hinkulin_cache_io.dart`). Zapnutí:
+`hinkulin_clip_store.dart` stahuje 44 kreslených animací z
+`hinkredience-login/hinkulin/` (GitHub Pages), každou ověří otiskem SHA-256
+z `hinkulin_remote_manifest.dart` a uloží trvale v telefonu. Při změně
+animace je potřeba nahrát nový `.webp` a upravit otisk v manifestu.
+Bez sítě a bez uložené kopie přehrávač ukáže statický portrét.
 
-1. nahrát vybrané `.webp` do `hinkredience-login/hinkulin/` (GitHub Pages);
-2. u těch animací v katalogu nastavit `delivery: HinkulinClipDelivery.remote`
-   a odebrat je z `assets/hinkulin/anim/`;
-3. `hinkulinRemoteClipsEnabled = true`.
+## Doporučování receptů
 
-Bez sítě a bez uložené kopie přehrávač ukáže statický portrét, nic se nerozbije.
-Vhodné kandidáty jsou vtípky (kategorie humor) – ušetří asi 15 MB.
+`recommendFor` vybírá podle skupiny receptu (`recipe_groups.dart`): nová
+kategorie se musí zařadit tam, jinak ji Hinkulín nabídne ve špatnou dobu.

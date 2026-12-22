@@ -50,14 +50,24 @@ class SupabaseVoiceBackend implements HinkulinVoiceBackend {
 /// aplikace. Když hlas nejde (offline, limit, chyba), Hinkulín jen píše –
 /// nic dalšího se nerozbije.
 class HinkulinVoice {
-  HinkulinVoice(this._backend, {Future<void> Function(String url)? play})
+  HinkulinVoice(
+    this._backend, {
+    Future<void> Function(String url)? play,
+    DateTime Function() clock = DateTime.now,
+  })
     // ignore: prefer_initializing_formals
-    : _play = play;
+    : _play = play,
+       _clock = clock;
 
   final HinkulinVoiceBackend _backend;
   final Future<void> Function(String url)? _play;
   AudioPlayer? _player;
-  final _urls = <String, String>{};
+  final DateTime Function() _clock;
+
+  /// Odkazy od serveru platí 24 hodin; po 20 hodinách se vyžádá nový, jinak
+  /// by dlouho otevřená aplikace druhý den oněměla.
+  static const _urlLife = Duration(hours: 20);
+  final _urls = <String, (String url, DateTime at)>{};
   int _turn = 0;
 
   /// Řekne pevnou hlášku. Přeruší, co právě říká.
@@ -74,12 +84,14 @@ class HinkulinVoice {
       final urls = <String>[];
       for (final (kind, value) in parts) {
         final key = '$kind:$value';
-        final url =
-            _urls[key] ??
-            await (kind == 'line'
-                ? _backend.urlForLine(value)
-                : _backend.urlForRecipe(value));
-        _urls[key] = url;
+        final known = _urls[key];
+        final fresh = known != null && _clock().difference(known.$2) < _urlLife;
+        final url = fresh
+            ? known.$1
+            : await (kind == 'line'
+                  ? _backend.urlForLine(value)
+                  : _backend.urlForRecipe(value));
+        if (!fresh) _urls[key] = (url, _clock());
         if (_urls.length > 300) _urls.remove(_urls.keys.first);
         urls.add(url);
       }

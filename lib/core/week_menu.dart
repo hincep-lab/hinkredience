@@ -64,6 +64,14 @@ class WeekMenu {
     return out;
   }
 
+  /// Obchody, kde jídelníček počítá s cenou jen pro kartu, kterou uživatel
+  /// podle nastavení [cards] nemá.
+  Set<String> missingCards(Set<String> cards) => {
+    for (final c in cooks)
+      for (final o in c.item.onSale.values)
+        if (o.needsLoyalty && !cards.contains(o.chain)) o.chain,
+  };
+
   double get savings => cooks.fold(0, (sum, c) => sum + c.item.savings);
 }
 

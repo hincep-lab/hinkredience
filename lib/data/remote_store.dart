@@ -209,6 +209,14 @@ class SupabaseRemoteStore implements RemoteStore {
           },
       ]);
     }
+
+    // Recept se zapisuje dřív než suroviny a kroky. Druhý telefon, který by
+    // změny stáhl přesně mezi tím, by měl recept neúplný a už by se k němu
+    // nevrátil. Závěrečný zápis posune synced_at, takže si ho stáhne celý.
+    await _client
+        .from('recipes')
+        .update({'updated_at': row['updated_at']})
+        .eq('id', recipe.id);
   }
 
   /// Zjištěno, že server nemá sloupce z migrace 07. Platí do restartu

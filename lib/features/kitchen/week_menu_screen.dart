@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/kitchen_providers.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
@@ -163,6 +164,9 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
   Widget build(BuildContext context) {
     const muted = TextStyle(color: AppColors.textSecondary, fontSize: 12.5);
     final menu = _menu;
+    final needCards = menu.missingCards(
+      ref.watch(bestBuyPrefsProvider.select((p) => p.cards)),
+    );
     final chains = menu.chains.entries
         .map((e) => '${chainName(e.key)} ${e.value}×')
         .join(', ');
@@ -322,6 +326,13 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
               'Zlevněné zboží na celý týden: ${kc(menu.cooks.fold<double>(0, (sum, c) => sum + saleCost(c.item, servings: menu.portions.toDouble()).total))}',
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
+            if (needCards.isNotEmpty)
+              Text(
+                'Část cen platí jen s kartou nebo aplikací obchodu: '
+                '${needCards.map(chainName).join(', ')}.',
+                key: const ValueKey('menu-needs-card'),
+                style: muted,
+              ),
             if (menu.savings > 0)
               Text(
                 'Na akcích ušetříte asi ${kc(menu.savings * menu.portions / Dish.servings)}',

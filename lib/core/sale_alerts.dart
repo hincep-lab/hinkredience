@@ -123,14 +123,19 @@ String _kc(double v) => '${v.toStringAsFixed(2).replaceAll('.', ',')} Kč';
 /// Čtvrteční tip: tři jídla, která se tento týden nejvíc vyplatí uvařit
 /// z akcí – každé s nákupem v jednom obchodě, různá hlavní surovina, cena
 /// zlevněného zboží na [servings] porcí (jedno vaření = 3 jídla po 2+1).
+/// Ceny s kartou jen u řetězců v [cards] (null = všechny).
 ({String title, String body})? weekTip(
   List<PriceOffer> offers,
   DateTime today, {
   double servings = 6,
+  Set<String>? cards,
 }) {
   final picks = <DishOnSale>[];
   final mains = <String>{};
-  for (final d in dishesFromSales(offers, today)) {
+  for (final d in dishesFromSales([
+    for (final o in offers)
+      if (usableOffer(o, cards)) o,
+  ], today)) {
     if (d.chain == null || !mains.add(d.mainGroup)) continue;
     picks.add(d);
     if (picks.length == 3) break;

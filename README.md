@@ -14,143 +14,41 @@ Snímky generuje přímo z aplikace `flutter test tool/screenshots --update-gold
 
 ## Stav projektu
 
-| Etapa | Obsah | Stav |
-| --- | --- | --- |
-| 1 – Funkční základ | Flutter projekt, design, přihlášení, databáze, recepty, fotografie, synchronizace | **hotovo** |
-| 2 – AI a vyhledávání | AI kuchař, chat, vyhledávání receptů na internetu, import | **hotovo a v provozu** na bezplatném Google Gemini (`gemini-3.5-flash-lite`); OpenAI zůstává jen jako volitelná záloha |
-| 3 – Propojení s ChatGPT | zabezpečené API, MCP server | **server hotový a otestovaný**, čeká na zapnutí přihlášení (viz [docs/chatgpt.md](docs/chatgpt.md)) |
-| Modernizace | fotky, fotky v ChatGPT, automatická synchronizace, offline, nevypínání obrazovky | **hotovo v kódu a otestováno v CI** (PR #2), na serveru čeká migrace 08 a nasazení `mcp` |
-| 4 – Pokročilé funkce | Vaříme spolu (časovače, oznámení, hlas), deník, plán, nákupní seznam, rodina | **hotovo v kódu a otestováno v CI** (PR #3), na serveru čeká migrace 09; na telefonu neověřeno |
+Všechny čtyři plánované etapy jsou v appce a na serveru:
 
-### Co umí Etapa 1
+| Oblast | Co umí |
+| --- | --- |
+| Recepty | úpravy s historií verzí, fotky, koš, přepočet porcí, hledání i podle surovin, provoz bez internetu |
+| Synchronizace a rodina | více zařízení, sdílené recepty, plán a nákup, přání rodiny |
+| ChatGPT | MCP server nad stejnou databází, postup v [docs/chatgpt.md](docs/chatgpt.md) |
+| Vaření | režim krok za krokem, minutky, deník |
+| Plán a nákup | plán vaření, nákupní seznamy, nejvýhodnější nákup v Sušici |
+| Akce z letáků | ranní načtení cen, jídelníček z akcí i z vlastních receptů, upozornění na slevy |
+| Hinkulín | 3D maskot, doporučení podle denní doby, chat, hlas pevných hlášek ([docs/hinkulin.md](docs/hinkulin.md)) |
 
-- Úvodní obrazovka s logem, hlavní obrazovka s oslovením, hledáním a doporučenými recepty.
-- Recepty: vytvoření, úprava, koš a obnovení, duplikace, oblíbené, hodnocení,
-  vlastní kategorie, hledání bez ohledu na diakritiku (i podle surovin), filtry.
-- Detail receptu s přepočtem porcí, odškrtáváním surovin, postupem po krocích
-  (čas a teplota u kroku), poznámkami a historií verzí.
-- Každá úprava receptu uloží novou verzi; původní stav zůstává zachován.
-- Fotografie z galerie i fotoaparátu.
-- Sdílení receptu jako textu a export do souboru JSON.
-- Funguje bez internetu i bez účtu – zdrojem pravdy je databáze v telefonu.
-- Přihlášení e-mailem a heslem (Supabase Auth), obousměrná synchronizace
-  receptů, historie verzí a fotografií.
-- Funkce dalších etap jsou na hlavní obrazovce označené „Brzy“ a po klepnutí
-  vysvětlí, kdy přijdou. Žádné tlačítko nepředstírá, že něco dělá.
+AI funkce jsou volitelné a běží na bezplatném Google Gemini. Klíče jsou jen
+v tajných proměnných serveru, v appce ani v repozitáři žádný tajný klíč není.
+Bez AI fungují recepty, synchronizace, plán, nákup i jídelníček z akcí.
 
-### Bez placeného API
-
-Kuchařka (recepty, verze, fotografie, synchronizace, koš, export) funguje bez
-jakékoli AI. **AI funkce v aplikaci jsou ve výchozím stavu vypnuté** – dokud je
-v nabídce Více → „AI funkce v aplikaci“ sami nezapnete, aplikace neodešle
-žádný placený požadavek. Recepty lze místo toho tvořit v ChatGPT a ukládat
-přes MCP server (Etapa 3), což využívá vaše předplatné ChatGPT.
-
-### Co umí Etapa 3
-
-MCP server pro ChatGPT se 12 nástroji nad stejnou databází, přihlášení přes
-OAuth 2.1 (Supabase Auth), data chrání Row Level Security. Postup zapnutí,
-seznam nástrojů a co je ověřeno: [docs/chatgpt.md](docs/chatgpt.md).
-
-### Co umí Etapa 2 (volitelné, standardně bezplatné Gemini)
-
-Všechno AI běží v serverové funkci Supabase [`ai`](supabase/functions/ai/index.ts);
-klíče (Gemini, případně OpenAI) jsou jen na serveru, v aplikaci žádný tajný
-klíč není. Bez nastavení `AI_PROVIDER` server použije bezplatné Google
-Gemini, pokud má jeho klíč; jinak OpenAI (je-li nastavený jeho klíč).
-
-- **AI kuchař** – chat s uloženou historií, lze přiložit recept nebo fotografii.
-  Návrh receptu se nikdy neuloží sám: otevře se ke kontrole a uloží až po potvrzení.
-- **Hledání receptů na internetu** – skutečné webové vyhledávání (OpenAI
-  Responses API, nástroj `web_search`). Každý výsledek má odkaz na zdroj; server
-  propustí jen výsledky, jejichž adresu vyhledávání opravdu vrátilo, takže
-  vymyšlený zdroj se do aplikace nedostane. Hodnocení se zobrazí jen tehdy,
-  když ho stránka uvádí. Hledat lze podle názvu, surovin, typu kuchyně, času,
-  vybavení, fotografie a podobnosti s uloženým receptem.
-- **Porovnání a „Vytvořit naši verzi“** – z vybraných nalezených receptů složí
-  vlastní recept podle vašeho vybavení a chutí, se seznamem zdrojů.
-- **Vylepšit s AI / Najdi lepší postup** (v detailu receptu) – návrh změn
-  s důvody; uložením vznikne nová verze, původní zůstane v historii.
-- **Import receptu** z textu, webového odkazu a fotografie.
-- **Dlouhodobá paměť** – AI dostává jen to, co je skutečně v databázi:
-  vybavení a chuťové preference (Více → Kuchyně a chutě), oblíbené a dobře
-  hodnocené recepty. Historie vaření přibude s deníkem v Etapě 4.
-- **Kontrola nákladů** – denní limit požadavků a vyhledávání na uživatele,
-  omezení délky vstupů a odpovědí.
-
-**V Etapě 2 zatím chybí:** hlasový vstup v chatu, import z PDF a streamování
-odpovědi po slovech.
-
-#### Zapnutí AI (jednorázově)
-
-1. Na [platform.openai.com](https://platform.openai.com) si vytvořte API klíč
-   a nabijte kredit (API se platí zvlášť, není součástí ChatGPT Plus).
-2. V Supabase: **Edge Functions → Secrets** přidejte `OPENAI_API_KEY`.
-3. Volitelně tamtéž: `OPENAI_MODEL` (výchozí `gpt-6.1-terra`),
-   `OPENAI_SEARCH_MODEL`, `AI_DAILY_LIMIT` (výchozí 80),
-   `AI_SEARCH_DAILY_LIMIT` (výchozí 25). Změna modelu nevyžaduje nové sestavení.
-4. Kdyby aplikace hlásila „Invalid JWT“, vypněte u funkce `ai` v
-   **Edge Functions → ai → Settings** volbu *Verify JWT with legacy secret*
-   (funkce si přihlášení ověřuje sama).
-
-Po úpravě souboru `supabase/functions/ai/index.ts` je potřeba funkci znovu
-nasadit: v administraci (Edge Functions → ai → Code) nebo
-`supabase functions deploy ai`.
-
-### Co je ověřeno a co ne
-
-Ověřeno automatickými testy při každém sestavení (GitHub Actions):
-
-- přepočty porcí, formátování, vyhledávání, převody dat, česká diakritika,
-- místní databáze: ukládání, verze, koš, duplikace, převzetí receptů po přihlášení,
-- synchronizace proti serveru v paměti: odeslání, stažení, konflikty,
-  výpadek připojení, nahrání fotografií,
-- obrazovky (widget testy): domů, recepty, oblíbené, detail, více,
-- databázová oprávnění: skutečné migrace běží v PostgreSQL (PGlite) a testy
-  ověřují, že si uživatelé navzájem nevidí data.
-
-- serverová funkce `ai` (Deno testy s maketou OpenAI a Supabase): přihlášení,
-  denní limity, paměť, ověřování zdrojů vyhledávání, import, chybové stavy,
-- AI obrazovky (widget testy s maketou serveru): chat, návrh ke kontrole,
-  hledání, naše verze, import.
-
-Ověřeno ručně na skutečném projektu: registrace, přihlášení a odeslání
-receptu z telefonu; funkce `ai` je nasazená a bez přihlášení odpovídá 401.
-
-**Neověřeno – potřebuje vaše ruce:**
-
-- Skutečné odpovědi OpenAI (chat, vyhledávání, import). Bez klíče
-  `OPENAI_API_KEY` je vyzkoušet nelze; do té doby aplikace ukáže hlášku
-  „AI ještě není nastavená“.
-
-- Synchronizace fotografií a stažení receptů na druhé zařízení.
-- Chování na skutečném telefonu (fotoaparát, galerie, sdílení).
-- Sestavení pro iOS s podpisem – vyžaduje Mac a účet Apple Developer.
+Při každém sestavení se automaticky spouští testy appky, serverových funkcí
+a databázových oprávnění. Automatické testy nenahrazují zkoušku na telefonu
+(fotoaparát, oznámení, instalace aktualizace).
 
 ## Instalace do telefonu s Androidem
 
-1. Otevřete v telefonu [Releases](https://github.com/hincep-lab/hinkredience/releases)
-   (repozitář je soukromý, je potřeba být přihlášen k GitHubu).
-2. U nejnovějšího sestavení stáhněte `hinkredience.apk`.
-3. Otevřete stažený soubor a povolte instalaci z tohoto zdroje.
+1. V telefonu otevřete [hinkredience.apk](https://hincep-lab.github.io/hinkredience-login/app/hinkredience.apk).
+2. Otevřete stažený soubor a povolte instalaci z tohoto zdroje.
 
-Každé sestavení má vyšší číslo verze a stejný podpis, takže novou verzi
-nainstalujete přes starou a recepty v telefonu zůstanou.
+Další verze si appka na Wi-Fi stáhne sama a nabídne tlačítko „Nainstalovat“.
+Sestavení mají stejný podpis, takže recepty v telefonu zůstanou.
+
+Do prohlížeče: <https://hincep-lab.github.io/hinkredience-login/app/>.
 
 ## Supabase (účet, záloha, synchronizace)
 
-Projekt Supabase **hinkredience** (`https://wjqpzoeheonjwdyyezhb.supabase.co`,
-region West EU, plán Free) je založený a migrace ze složky
-[`supabase/migrations`](supabase/migrations) v něm jsou spuštěné
-(17 tabulek se zapnutým RLS, soukromý bucket `recipe-photos`).
-Migrace 01–06 jsou spuštěné a funkce `ai` je nasazená. Migrace
-`20261114000007_yield_and_time.sql` a `20261115000008_sync_tombstones.sql`
-je potřeba spustit v SQL Editoru (jen přidávají, lze je spustit opakovaně)
-a znovu nasadit funkci `mcp`. Pro Etapu 4 ještě
-`20261115000009_family_diary_plan_shopping.sql` (rodina, sdílený plán
-a nákup, synchronizace deníku). Bez ní deník, plán i nákup fungují jen
-v telefonu. Aplikace do té doby funguje dál – výtěžnost
-v kusech a čekání drží v telefonu a náhrobky jen nepoužívá.
+Projekt **hinkredience** (region West EU, plán Free) používá migrace ze složky
+[`supabase/migrations`](supabase/migrations). Serverové funkce: `ai`, `mcp`,
+`prices`, `sale-ideas`, `push`, `recipe-covers` a `hinkulin-voice`.
 
 Adresa projektu a veřejný (*publishable*) klíč jsou výchozí hodnotou sestavení
 v [.github/workflows/build.yml](.github/workflows/build.yml), takže APK

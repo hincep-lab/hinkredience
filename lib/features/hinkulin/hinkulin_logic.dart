@@ -2,6 +2,8 @@ import 'dart:math';
 
 import '../../core/best_buy.dart' show PriceOffer;
 import '../../core/kitchen_math.dart';
+import '../../core/recipe_groups.dart' show groupOf;
+import '../../core/stores.dart' show chainById;
 import '../../data/recipe.dart';
 import 'hinkulin_lines.dart';
 
@@ -253,30 +255,42 @@ bool _hasAny(String text, List<String> words) {
   return words.any(t.contains);
 }
 
+/// Dezert, koláč, buchta… (těstoviny ani chleba sem nepatří).
 bool _sweet(Recipe r) =>
-    _hasAny(r.category, ['sladk', 'dezert', 'pečivo', 'těst']) ||
-    r.tags.any((t) => _hasAny(t, ['sladk', 'dezert', 'snídan']));
+    groupOf(r).id == 'sladka' ||
+    r.tags.any((t) => _hasAny(t, ['sladk', 'dezert']));
 
-bool _main(Recipe r) =>
-    !_sweet(r) && !_hasAny(r.category, ['přílohy', 'omáčky', 'zavař']);
+/// Skupiny receptů, které jsou samy oběd nebo večeře. Marinády, dipy,
+/// omáčky, přílohy, lahůdky ani pečivo se jako jídlo nedoporučují.
+const _mainGroups = {
+  'hovezi',
+  'veprove',
+  'drubez',
+  'ryby',
+  'polevky',
+  'testoviny',
+  'bezmasa',
+  'dietni',
+};
+
+/// Na noční mlsání jen něco malého (ne kvásek ani kotlety).
+const _snacks = {'snidane', 'lahudky', 'sladka'};
+
+bool _main(Recipe r) => _mainGroups.contains(groupOf(r).id);
+
+/// Jen doplněk k jídlu – nedoporučí se ani jako nouzové řešení.
+bool _extra(Recipe r) =>
+    const {'marinady', 'dipy', 'omacky'}.contains(groupOf(r).id);
 
 /// Snídaně: štítek „snídaně“, vaječná jídla, nebo typické snídaňové jídlo
 /// v názvu (omeleta, palačinky, kaše, toast…). Polévky a masová jídla ne.
 bool _breakfast(Recipe r) {
-  if (_hasAny(r.category, [
-    'polév',
-    'maso',
-    'drůbež',
-    'ryb',
-    'omáč',
-    'přílo',
-    'těstovin',
-  ])) {
-    return false;
-  }
+  final group = groupOf(r).id;
+  if (_extra(r)) return false;
+  if (group == 'snidane') return true;
   if (r.tags.any((t) => _hasAny(t, ['snídan']))) return true;
-  if (_hasAny(r.category, ['snídan'])) return true;
   if (_hasAny(r.category, ['vaječn'])) return true;
+  if (!const {'sladka', 'bezmasa', 'lahudky'}.contains(group)) return false;
   final title = foldText(r.title);
   return const [
     'omelet',
@@ -314,8 +328,10 @@ Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
   ];
   if (usable.isEmpty) return null;
   final slot = daySlotOf(now);
+  // Celý čas včetně odležení; recept bez času se nevyřazuje (jen v noci).
+  bool within(Recipe r, int limit) => r.effectiveTotalMinutes <= limit;
   bool quick(Recipe r, int limit) =>
-      r.totalMinutes > 0 && r.totalMinutes <= limit;
+      r.effectiveTotalMinutes > 0 && within(r, limit);
   final seed = now.year * 10000 + now.month * 100 + now.day;
   final breakfasts = [
     for (final r in usable)
@@ -328,11 +344,11 @@ Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
       if (switch (slot) {
         DaySlot.rano =>
           breakfasts.isEmpty ? _sweet(r) && !_main(r) : _breakfast(r),
-        DaySlot.dopoledne || DaySlot.poledne => _main(r),
+        DaySlot.dopoledne => _main(r) && within(r, 180),
+        DaySlot.poledne => _main(r) && within(r, 90),
         DaySlot.odpoledne => _sweet(r),
-        DaySlot.vecer =>
-          _main(r) && (r.totalMinutes == 0 || r.totalMinutes <= 60),
-        DaySlot.noc => quick(r, 20) || _sweet(r),
+        DaySlot.vecer => _main(r) && within(r, 60),
+        DaySlot.noc => _snacks.contains(groupOf(r).id) && quick(r, 20),
       })
         r,
   ];
@@ -344,11 +360,17 @@ Recipe? recommendFor(List<Recipe> recipes, DateTime now) {
       slot == DaySlot.poledne ||
       slot == DaySlot.dopoledne ||
       slot == DaySlot.vecer;
+  final dishes = [
+    for (final r in usable)
+      if (!_extra(r)) r,
+  ];
   final pool = meal && lightDay && light.isNotEmpty
       ? light
-      : preferred.isEmpty
-      ? usable
-      : preferred;
+      : preferred.isNotEmpty
+      ? preferred
+      : dishes.isNotEmpty
+      ? dishes
+      : usable;
   pool.sort((a, b) => a.id.compareTo(b.id));
   return pool[Random(seed * 10 + slot.index).nextInt(pool.length)];
 }
@@ -525,7 +547,10 @@ String hinkulinSalesContext(
   final tomorrow = today.add(const Duration(days: 1));
   final valid = [
     for (final o in offers)
-      if (!o.isRegular && (o.activeOn(today) || o.activeOn(tomorrow))) o,
+      if (o.verified &&
+          !o.isRegular &&
+          (o.activeOn(today) || o.activeOn(tomorrow)))
+        o,
   ]..sort((a, b) => (b.discountPercent ?? 0).compareTo(a.discountPercent ?? 0));
   if (valid.isEmpty) {
     return 'Aktuální akce teď v aplikaci nejsou načtené. Ceny ani akce si '
@@ -535,7 +560,7 @@ String hinkulinSalesContext(
   final lines = [
     for (final o in valid.take(limit))
       '- ${o.product}${o.label.isNotEmpty ? ' (${o.label})' : ''}: '
-          '${money(o.price)}, ${o.chain}'
+          '${money(o.price)}, ${chainById(o.chain)?.name ?? o.chain}'
           '${o.needsLoyalty ? ' s kartou ${o.loyalty}'.trimRight() : ''}'
           ', platí do ${o.validTo.day}. ${o.validTo.month}.',
   ];
