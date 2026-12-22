@@ -223,11 +223,11 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
           padding: const EdgeInsets.fromLTRB(16, 6, 16, 10),
           child: FilledButton.icon(
             style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
+              minimumSize: const Size.fromHeight(58),
             ),
             onPressed: () => _add(context, ref),
             icon: const Icon(Icons.add_rounded, size: 26),
-            label: const Text('Přidat položku', style: TextStyle(fontSize: 16)),
+            label: const Text('Přidat položku', style: TextStyle(fontSize: 18)),
           ),
         ),
       ),
@@ -247,8 +247,8 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
                     icon: Icons.shopping_basket_outlined,
                     title: 'Seznam je prázdný',
                     message:
-                        'Přidejte položku tlačítkem dole, nebo v receptu '
-                        'zvolte ⋯ → Přidat do nákupního seznamu. Stejné '
+                        'Přidej položku tlačítkem dole, nebo v receptu '
+                        'zvol ⋯ → Přidat do nákupního seznamu. Stejné '
                         'suroviny se samy sečtou.',
                   )
                 : ListView(
@@ -381,7 +381,7 @@ class _Progress extends StatelessWidget {
                         style: TextStyle(
                           color: accent,
                           fontWeight: FontWeight.w700,
-                          fontSize: 16,
+                          fontSize: 18,
                         ),
                       ),
                     ],
@@ -415,7 +415,7 @@ class _Progress extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6),
                 child: ChecklistBar(
                   value: (total - remaining) / total,
-                  height: 6,
+                  height: 8,
                   background: AppColors.outline,
                   color: accent,
                 ),
@@ -448,13 +448,21 @@ class _CategoryHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(5, 14, 8, 6),
       child: Row(
         children: [
-          Icon(icon(category), size: 20, color: AppColors.copperGold),
-          const SizedBox(width: 8),
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.copper.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon(category), size: 20, color: AppColors.copperGold),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               ShoppingCategory.label(category),
               style: const TextStyle(
-                fontSize: 15,
+                fontSize: 18,
                 fontWeight: FontWeight.w700,
                 fontFamily: 'NotoSerifHome',
               ),
@@ -463,7 +471,11 @@ class _CategoryHeader extends StatelessWidget {
           if (remaining > 0)
             Text(
               '$remaining',
-              style: const TextStyle(color: AppColors.textSecondary),
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+              ),
             ),
         ],
       ),
@@ -491,7 +503,14 @@ class _StoreHeader extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.titleSmall),
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                fontFamily: AppText.serifFamily,
+              ),
+            ),
           ),
           if (subtotal != null)
             Text(
@@ -553,13 +572,13 @@ class _ItemTile extends StatelessWidget {
             onTap: onToggle,
             onLongPress: onEdit,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 60),
+              constraints: const BoxConstraints(minHeight: 66),
               child: Row(
                 children: [
                   Semantics(
                     label: done ? 'Koupeno' : 'Koupit',
                     child: Transform.scale(
-                      scale: 1.2,
+                      scale: 1.4,
                       child: Checkbox(
                         value: done,
                         shape: const CircleBorder(),
@@ -582,7 +601,10 @@ class _ItemTile extends StatelessWidget {
                           Text(
                             item.name,
                             style: TextStyle(
-                              fontSize: 16.5,
+                              fontSize: 18,
+                              fontWeight: done
+                                  ? FontWeight.w400
+                                  : FontWeight.w600,
                               decoration: done
                                   ? TextDecoration.lineThrough
                                   : null,
@@ -595,7 +617,7 @@ class _ItemTile extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 12.5,
+                                fontSize: 13.5,
                                 color: AppColors.textSecondary,
                               ),
                             ),
@@ -618,9 +640,10 @@ class _ItemTile extends StatelessWidget {
                         ),
                         child: Text(
                           amount.isEmpty ? 'Upravit' : amount,
+                          textAlign: TextAlign.end,
                           style: TextStyle(
-                            fontSize: 15.5,
-                            color: done
+                            fontSize: amount.isEmpty ? 14 : 17,
+                            color: done || amount.isEmpty
                                 ? AppColors.textSecondary
                                 : AppColors.copperGold,
                             fontWeight: FontWeight.w600,

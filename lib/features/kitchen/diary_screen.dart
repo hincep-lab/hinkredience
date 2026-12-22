@@ -30,7 +30,7 @@ class DiaryScreen extends ConsumerWidget {
     if (recipeId != null) {
       recipe = ref.read(recipeProvider(recipeId!)).value;
     } else {
-      recipe = await pickRecipe(context, title: 'Co jste vařili?');
+      recipe = await pickRecipe(context, title: 'Co se vařilo?');
     }
     if (recipe == null) return;
     final docs = await ref.read(docsRepositoryProvider.future);

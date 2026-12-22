@@ -317,6 +317,55 @@ void main() {
       expect(recommendFor(few, DateTime(2027, 2, 1, 12))!.id, 'q');
     });
 
+    test('nedávno vařené vynechá a ze dne na den střídá', () {
+      final all = [
+        for (var i = 0; i < 6; i++)
+          recipe('k$i', 'Jídlo $i', category: 'Těstoviny a rýže', minutes: 30),
+      ];
+      final seen = {
+        for (var day = 1; day <= 6; day++)
+          recommendFor(all, DateTime(2027, 2, day, 12))!.id,
+      };
+      expect(seen, hasLength(6), reason: 'šest dní, šest různých jídel');
+      for (var day = 10; day <= 20; day++) {
+        final now = DateTime(2027, 2, day, 12);
+        final cooked = [
+          for (final r in all)
+            r.id == 'k0' || r.id == 'k1'
+                ? r.copyWith(lastCookedAt: DateTime(2027, 2, day - 3, 18))
+                : r,
+        ];
+        expect(['k0', 'k1'], isNot(contains(recommendFor(cooked, now)!.id)));
+      }
+      // Když se vařilo všechno, raději zopakuje, než aby neporadil nic.
+      final one = [all.first.copyWith(lastCookedAt: DateTime(2027, 2, 1))];
+      expect(recommendFor(one, DateTime(2027, 2, 2, 12))!.id, 'k0');
+    });
+
+    test('po včerejším kuřeti nenabídne zase kuře', () {
+      final now = DateTime(2027, 2, 10, 12);
+      final all = [
+        recipe(
+          'a',
+          'Kuře na paprice',
+          category: 'Drůbež a králík',
+          minutes: 60,
+        ).copyWith(lastCookedAt: DateTime(2027, 2, 9, 18)),
+        recipe('b', 'Kuřecí řízky', category: 'Drůbež a králík', minutes: 40),
+        recipe('c', 'Špagety', category: 'Těstoviny a rýže', minutes: 30),
+      ];
+      expect(recommendFor(all, now)!.id, 'c');
+      expect(
+        hinkulinMemoryLine(all, now),
+        'Včera bylo na stole: Kuře na paprice. Příště navrhnu něco jiného.',
+      );
+      expect(hinkulinMemoryLine(all, DateTime(2027, 2, 20)), isNull);
+      expect(
+        hinkulinRecentContext(all, now),
+        contains('Kuře na paprice (včera)'),
+      );
+    });
+
     test('je stálé během části dne a vynechá smazané', () {
       final a = recommendFor(recipes, DateTime(2026, 12, 2, 12, 1));
       final b = recommendFor(recipes, DateTime(2026, 12, 2, 13, 50));

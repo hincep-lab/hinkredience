@@ -57,7 +57,7 @@ class AiHistoryScreen extends ConsumerWidget {
                       icon: Icons.forum_outlined,
                       title: 'Zatím žádné rozhovory',
                       message:
-                          'Každý rozhovor s AI kuchařem se uloží, abyste se '
+                          'Každý rozhovor s AI kuchařem se uloží, abys se '
                           'k němu mohli vrátit.',
                     )
                   : ListView.separated(

@@ -176,7 +176,7 @@ class _PantryScreenState extends ConsumerState<_PantryView> {
             controller: _input,
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(
-              labelText: 'Co máte doma?',
+              labelText: 'Co máš doma?',
               hintText: 'např. vejce, mouka, kuře',
               suffixIcon: IconButton(
                 tooltip: 'Přidat',
@@ -275,9 +275,9 @@ class _PantryScreenState extends ConsumerState<_PantryView> {
           if (_items.isEmpty)
             const EmptyState(
               icon: Icons.kitchen_outlined,
-              title: 'Napište, co máte v lednici',
+              title: 'Napiš, co máš v lednici',
               message:
-                  'Najdu recepty z vaší kuchařky, které z toho uvaříte, '
+                  'Najdu recepty z tvé kuchařky, které z toho uvaříš, '
                   'a ukážu, co případně chybí.',
             )
           else if (matches.isEmpty)
@@ -289,8 +289,8 @@ class _PantryScreenState extends ConsumerState<_PantryView> {
           else ...[
             SectionTitle(
               ready > 0
-                  ? 'Uvaříte hned: $ready · další s nákupem'
-                  : 'Recepty, ke kterým něco dokoupíte',
+                  ? 'Uvaříš hned: $ready · další s nákupem'
+                  : 'Recepty, ke kterým něco dokoupíš',
             ),
             for (final m in ordered.take(40))
               Padding(
@@ -331,7 +331,7 @@ class _PantryScreenState extends ConsumerState<_PantryView> {
                               ),
                             Text(
                               m.missing.isEmpty
-                                  ? 'Máte všechno (${m.total} surovin)'
+                                  ? 'Máš všechno (${m.total} surovin)'
                                   : 'Chybí: ${m.missing.map((i) => i.name).join(', ')}',
                               style: const TextStyle(
                                 color: AppColors.textSecondary,

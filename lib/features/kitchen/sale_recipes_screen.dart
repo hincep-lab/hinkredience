@@ -192,7 +192,7 @@ class _SaleRecipesScreenState extends ConsumerState<SaleRecipesScreen> {
           if (usable == 0)
             const EmptyState(
               icon: Icons.local_offer_outlined,
-              title: 'Klepněte na Najít akce',
+              title: 'Klepni na Najít akce',
               message: 'Aplikace projde letáky a navrhne, co z akcí uvařit.',
             )
           else ...[
@@ -244,7 +244,7 @@ class _SaleRecipesScreenState extends ConsumerState<SaleRecipesScreen> {
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          'Oběd i večeře, jedno vaření na víc jídel. I z vašich '
+                          'Oběd i večeře, jedno vaření na víc jídel. I z tvých '
                           'receptů a třeba jen z jednoho obchodu.',
                           style: muted,
                         ),
@@ -311,7 +311,7 @@ class _SaleRecipesScreenState extends ConsumerState<SaleRecipesScreen> {
             if (dishes.isEmpty)
               const Text(
                 'Z hlavních surovin (maso, brambory, sýr…) teď nic v akci '
-                'není. Zkuste to po vydání nových letáků, obvykle ve středu '
+                'není. Zkus to po vydání nových letáků, obvykle ve středu '
                 'a ve čtvrtek.',
                 style: muted,
               )
@@ -341,10 +341,10 @@ class _SaleRecipesScreenState extends ConsumerState<SaleRecipesScreen> {
                   ),
               ],
             const SizedBox(height: 8),
-            const SectionTitle('Z vaší kuchařky'),
+            const SectionTitle('Z tvé kuchařky'),
             if (list.isEmpty)
               const Text(
-                'Suroviny z vašich receptů teď v ověřených akcích nejsou.',
+                'Suroviny z tvých receptů teď v ověřených akcích nejsou.',
                 style: muted,
               )
             else
@@ -417,7 +417,7 @@ class _DishCard extends StatelessWidget {
           ),
           if (item.savings > 0)
             Text(
-              'Ušetříte asi ${kc(item.savings)} proti běžné ceně',
+              'Ušetříš asi ${kc(item.savings)} proti běžné ceně',
               style: const TextStyle(
                 color: AppColors.success,
                 fontWeight: FontWeight.w600,
@@ -481,7 +481,7 @@ class _RecipeCard extends StatelessWidget {
             Text('• ${h.ingredient.name}: ${offerLine(h.offer)}', style: muted),
           if (r.savings > 0)
             Text(
-              'Ušetříte asi ${kc(r.savings)} proti běžné ceně',
+              'Ušetříš asi ${kc(r.savings)} proti běžné ceně',
               style: const TextStyle(
                 color: AppColors.success,
                 fontWeight: FontWeight.w600,

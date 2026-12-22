@@ -76,10 +76,7 @@ class _WebSearchScreenState extends ConsumerState<WebSearchScreen> {
         ingredients.isEmpty &&
         _photoBase64 == null &&
         similar == null) {
-      showMessage(
-        context,
-        'Napište název jídla, suroviny nebo přidejte fotku.',
-      );
+      showMessage(context, 'Napiš název jídla, suroviny nebo přidej fotku.');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -173,7 +170,7 @@ class _WebSearchScreenState extends ConsumerState<WebSearchScreen> {
                   children: [
                     CopperButton(
                       label: _selected.isEmpty
-                          ? 'Vyberte recepty pro naši verzi'
+                          ? 'Vyber recepty pro naši verzi'
                           : 'Vytvořit naši verzi (${_selected.length})',
                       icon: Icons.auto_awesome_rounded,
                       busy: _composing,
@@ -218,7 +215,7 @@ class _WebSearchScreenState extends ConsumerState<WebSearchScreen> {
                   const Padding(
                     padding: EdgeInsets.only(top: 6),
                     child: Text(
-                      'Fotografie je přiložená – klepnutím na ikonu ji odeberete.',
+                      'Fotografie je přiložená – klepnutím na ikonu ji odebereš.',
                       style: TextStyle(
                         color: AppColors.copperGold,
                         fontSize: 12.5,

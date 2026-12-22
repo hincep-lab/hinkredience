@@ -28,15 +28,15 @@ class ChatGptScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           const Text(
-            'Recepty můžete vytvářet a upravovat přímo v ChatGPT a ukládat je '
-            'do této kuchařky. Využívá se vaše předplatné ChatGPT, aplikace za '
+            'Recepty můžeš vytvářet a upravovat přímo v ChatGPT a ukládat je '
+            'do této kuchařky. Využívá se tvoje předplatné ChatGPT, aplikace za '
             'to žádné požadavky na AI neplatí.',
             style: TextStyle(color: AppColors.textSecondary, height: 1.45),
           ),
           const SectionTitle('Adresa serveru'),
           if (url.isEmpty)
             const Text(
-              'Nejdřív nastavte připojení k Supabase (Více → Připojení k Supabase).',
+              'Nejdřív nastav připojení k Supabase (Více → Připojení k Supabase).',
               style: TextStyle(color: AppColors.textSecondary),
             )
           else
@@ -66,20 +66,20 @@ class ChatGptScreen extends ConsumerWidget {
           const SectionTitle('Jak propojit'),
           const _Step(
             1,
-            'Na počítači otevřete chatgpt.com a v nastavení aplikací '
-            '(Apps / Plugins) zvolte přidání vlastního MCP serveru. '
+            'Na počítači otevři chatgpt.com a v nastavení aplikací '
+            '(Apps / Plugins) zvol přidání vlastního MCP serveru. '
             'Podle tarifu může být potřeba zapnout vývojářský režim.',
           ),
           const _Step(
             2,
-            'Vložte adresu serveru uvedenou výše a jako způsob ověření '
-            'vyberte OAuth.',
+            'Vlož adresu serveru uvedenou výše a jako způsob ověření '
+            'vyber OAuth.',
           ),
           const _Step(
             3,
-            'ChatGPT otevře přihlašovací stránku HINKredience. Přihlaste se '
+            'ChatGPT otevře přihlašovací stránku HINKredience. Přihlas se '
             'stejným e-mailem a heslem jako v této aplikaci a přístup '
-            'potvrďte.',
+            'potvrď.',
           ),
           const _Step(
             4,
@@ -97,10 +97,10 @@ class ChatGptScreen extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     signedIn
-                        ? 'ChatGPT uvidí jen recepty vašeho účtu. Úpravy vždy '
+                        ? 'ChatGPT uvidí jen recepty tvého účtu. Úpravy vždy '
                               'vytvoří novou verzi a smazání jen přesune recept '
-                              'do koše, odkud ho tady obnovíte.'
-                        : 'Propojení vyžaduje účet: přihlaste se v nabídce '
+                              'do koše, odkud ho tady obnovíš.'
+                        : 'Propojení vyžaduje účet: přihlas se v nabídce '
                               'Více, aby se recepty synchronizovaly se serverem.',
                     style: const TextStyle(
                       color: AppColors.textSecondary,

@@ -1046,7 +1046,7 @@ void main() {
       find.text('Zatím nejsou uložené žádné ověřené akce.'),
       findsOneWidget,
     );
-    expect(find.text('Klepněte na Najít akce'), findsOneWidget);
+    expect(find.text('Klepni na Najít akce'), findsOneWidget);
     expect(find.text('Najít akce'), findsOneWidget);
   });
 

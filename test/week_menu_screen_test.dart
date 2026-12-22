@@ -91,17 +91,17 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('menu-chain-jip')));
     await tester.pumpAndSettle();
     expect(find.textContaining('nákup: JIP'), findsOneWidget);
-    expect(find.textContaining('nakupte nejpozději'), findsNothing);
+    expect(find.textContaining('nakup nejpozději'), findsNothing);
 
     await tester.tap(find.byKey(const ValueKey('menu-chain-tesco')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('nakupte nejpozději'), findsWidgets);
+    expect(find.textContaining('nakup nejpozději'), findsWidgets);
     await _shot(tester, shot, 'jidelnicek-z-akci');
 
     // Žádný vlastní recept v nabídce není.
     await tester.tap(find.byKey(const ValueKey('menu-only-cookbook')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('Zkuste jiný obchod'), findsOneWidget);
+    expect(find.textContaining('Zkus jiný obchod'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

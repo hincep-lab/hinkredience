@@ -33,13 +33,13 @@ AiException aiErrorFromResponse(int status, Object? details) {
   }
   if (status == 401 || status == 403) {
     return AiException(
-      'Přihlášení vypršelo. Přihlaste se znovu.',
+      'Přihlášení vypršelo. Přihlas se znovu.',
       code: 'unauthorized',
       status: status,
     );
   }
   return AiException(
-    'Server AI vrátil chybu $status. Zkuste to za chvíli znovu.',
+    'Server AI vrátil chybu $status. Zkus to za chvíli znovu.',
     code: 'server_error',
     status: status,
   );
@@ -69,7 +69,7 @@ class SupabaseAiBackend implements AiBackend {
       );
     } on TimeoutException {
       throw const AiException(
-        'Server AI neodpověděl včas. Zkuste to znovu.',
+        'Server AI neodpověděl včas. Zkus to znovu.',
         code: 'timeout',
       );
     } on AiException {

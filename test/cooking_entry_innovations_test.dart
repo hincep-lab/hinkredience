@@ -265,7 +265,7 @@ void main() {
 
       await start();
       expect(tester.takeException(), isNull, reason: 'next cook');
-      expect(find.text('Příště nezapomeňte'), findsOneWidget);
+      expect(find.text('Příště nezapomeň'), findsOneWidget);
       expect(find.text(advice), findsOneWidget);
       expect(find.text('Pečte 20 minut.'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());

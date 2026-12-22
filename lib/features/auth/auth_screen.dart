@@ -55,7 +55,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         if (!signedIn) {
           setState(() {
             _register = false;
-            _info = 'Účet je založen. Potvrďte ho odkazem v e-mailu a pak se přihlaste.';
+            _info = 'Účet je založen. Potvrď ho odkazem v e-mailu a pak se přihlas.';
           });
           return;
         }
@@ -73,7 +73,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     } catch (_) {
       setState(
         () => _error =
-            'Přihlášení se nepodařilo. Zkontrolujte připojení k internetu.',
+            'Přihlášení se nepodařilo. Zkontroluj připojení k internetu.',
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -83,7 +83,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Future<void> _resetPassword() async {
     final email = _email.text.trim();
     if (!email.contains('@')) {
-      setState(() => _error = 'Nejdřív vyplňte svůj e-mail.');
+      setState(() => _error = 'Nejdřív vyplň svůj e-mail.');
       return;
     }
     setState(() {
@@ -93,9 +93,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     });
     try {
       await ref.read(sessionProvider.notifier).resetPassword(email);
-      setState(
-        () => _info = 'Poslali jsme vám e-mail s odkazem na nové heslo.',
-      );
+      setState(() => _info = 'Poslali jsme ti e-mail s odkazem na nové heslo.');
     } on AuthException catch (error) {
       setState(() => _error = _translate(error.message));
     } catch (_) {
@@ -125,12 +123,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     maxLength: 30,
     decoration: InputDecoration(
       labelText: required ? 'Přezdívka' : 'Přezdívka (nepovinné)',
-      helperText: 'Jak vás má aplikace oslovovat, např. „Ahoj Pájo“.',
+      helperText: 'Jak tě má aplikace oslovovat, např. „Ahoj Pájo“.',
       prefixIcon: const Icon(Icons.waving_hand_outlined),
       counterText: '',
     ),
     validator: (value) =>
-        required && (value?.trim() ?? '').isEmpty ? 'Vyplňte přezdívku.' : null,
+        required && (value?.trim() ?? '').isEmpty ? 'Vyplň přezdívku.' : null,
   );
 
   String _translate(String message) {
@@ -139,16 +137,16 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       return 'Nesprávný e-mail nebo heslo.';
     }
     if (lower.contains('email not confirmed')) {
-      return 'E-mail ještě není potvrzený. Klepněte na odkaz, který jsme vám poslali.';
+      return 'E-mail ještě není potvrzený. Klepni na odkaz, který jsme ti poslali.';
     }
     if (lower.contains('already registered')) {
-      return 'Tento e-mail už účet má. Přihlaste se.';
+      return 'Tento e-mail už účet má. Přihlas se.';
     }
     if (lower.contains('password should be')) {
       return 'Heslo je příliš krátké nebo slabé.';
     }
     if (lower.contains('rate limit')) {
-      return 'Příliš mnoho pokusů. Zkuste to za chvíli.';
+      return 'Příliš mnoho pokusů. Zkus to za chvíli.';
     }
     return message;
   }
@@ -191,7 +189,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         child: Text(
                           'Připojení k Supabase zatím není nastavené. Kuchařka '
                           'funguje i bez něj – recepty se ukládají do telefonu. '
-                          'Účet a synchronizaci zapnete později v nabídce Více.',
+                          'Účet a synchronizaci zapneš později v nabídce Více.',
                         ),
                       ),
                       const SizedBox(height: 20),
@@ -221,7 +219,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ),
                         validator: (value) {
                           final text = value?.trim() ?? '';
-                          if (text.isEmpty) return 'Vyplňte e-mail.';
+                          if (text.isEmpty) return 'Vyplň e-mail.';
                           if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
                               .hasMatch(text)) {
                             return 'E-mail nemá správný tvar.';
@@ -258,7 +256,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ),
                         validator: (value) {
                           final text = value ?? '';
-                          if (text.isEmpty) return 'Vyplňte heslo.';
+                          if (text.isEmpty) return 'Vyplň heslo.';
                           if (_register && text.length < 8) {
                             return 'Heslo musí mít aspoň 8 znaků.';
                           }

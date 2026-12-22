@@ -93,7 +93,7 @@ void main() {
         ),
       ),
     );
-    expect(find.text('Krok 1 · Teď vaříte'), findsOneWidget);
+    expect(find.text('Krok 1 · Teď vaříš'), findsOneWidget);
     expect(find.text('Vložte 400 ml BBQ omáčky.'), findsOneWidget);
     expect(find.text('BBQ omáčka · 400 ml'), findsOneWidget);
     expect(find.text('V troubě pečte 30 minut.'), findsOneWidget);

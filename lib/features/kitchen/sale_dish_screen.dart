@@ -90,7 +90,7 @@ class _SaleDishScreenState extends ConsumerState<SaleDishScreen> {
             Text(
               [
                 if (widget.item.chain != null)
-                  'Vše koupíte v obchodě ${chainName(widget.item.chain)}',
+                  'Vše koupíš v obchodě ${chainName(widget.item.chain)}',
                 if (widget.item.validTo case final validTo?)
                   validityLabel(validTo, DateTime.now()),
               ].join(' · '),
@@ -103,7 +103,7 @@ class _SaleDishScreenState extends ConsumerState<SaleDishScreen> {
           ),
           if (widget.item.savings > 0)
             Text(
-              'Ušetříte asi ${kc(widget.item.savings)} proti běžné ceně',
+              'Ušetříš asi ${kc(widget.item.savings)} proti běžné ceně',
               style: const TextStyle(
                 color: AppColors.success,
                 fontWeight: FontWeight.w600,

@@ -57,7 +57,7 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
           children: [
             const Text(
               'Supabase je databáze, do které se kuchařka zálohuje a přes kterou '
-              'se synchronizuje mezi zařízeními. Oba údaje najdete v nastavení '
+              'se synchronizuje mezi zařízeními. Oba údaje najdeš v nastavení '
               'svého projektu (Project Settings → API).',
               style: TextStyle(color: AppColors.textSecondary, height: 1.45),
             ),
@@ -88,14 +88,14 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                 maxLines: 5,
                 decoration: const InputDecoration(
                   labelText: 'Veřejný klíč (anon / publishable key)',
-                  helperText: 'Vkládejte jen veřejný klíč. Klíč service_role sem nepatří.',
+                  helperText: 'Vkládej jen veřejný klíč. Klíč service_role sem nepatří.',
                   helperMaxLines: 2,
                 ),
                 validator: (value) {
                   final text = value?.trim() ?? '';
-                  if (text.length < 20) return 'Vložte celý klíč.';
+                  if (text.length < 20) return 'Vlož celý klíč.';
                   if (text.contains('service_role')) {
-                    return 'Toto vypadá jako tajný klíč. Použijte veřejný.';
+                    return 'Toto vypadá jako tajný klíč. Použij veřejný.';
                   }
                   return null;
                 },
@@ -118,7 +118,7 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          'Uloženo. Aplikaci teď úplně zavřete a znovu otevřete – '
+                          'Uloženo. Aplikaci teď úplně zavři a znovu otevři – '
                           'připojení se načte při startu.',
                         ),
                       ),

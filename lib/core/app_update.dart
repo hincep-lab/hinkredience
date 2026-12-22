@@ -340,8 +340,8 @@ class AppUpdater extends Notifier<UpdateState> {
     final result = await _platform.install(path);
     state = state.copyWith(
       message: result == 'permission'
-          ? 'Povolte „Instalovat neznámé aplikace“ pro HINKredience° '
-                'a klepněte na Nainstalovat znovu.'
+          ? 'Povol „Instalovat neznámé aplikace“ pro HINKredience° '
+                'a klepni na Nainstalovat znovu.'
           : '',
     );
   }
@@ -519,7 +519,7 @@ class AndroidUpdatePlatform implements UpdatePlatform {
       id: 990001,
       title: 'Nová verze HINKredience° je připravená',
       body:
-          'Sestavení $build je stažené. Otevřete aplikaci a klepněte '
+          'Sestavení $build je stažené. Otevři aplikaci a klepni '
           'na Nainstalovat.',
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(

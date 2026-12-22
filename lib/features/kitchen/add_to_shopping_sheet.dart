@@ -248,7 +248,7 @@ class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
                 ),
                 const SizedBox(height: 12),
                 const Text(
-                  'Suroviny – odškrtněte, co máte doma',
+                  'Suroviny – odškrtni, co máš doma',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 if (_atHome.isNotEmpty)
@@ -330,7 +330,7 @@ class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
                       },
                 icon: const Icon(Icons.add_shopping_cart_rounded),
                 label: Text(switch (drafts.length) {
-                  0 => 'Vše máte doma',
+                  0 => 'Vše máš doma',
                   1 => 'Přidat 1 surovinu',
                   2 || 3 || 4 => 'Přidat ${drafts.length} suroviny',
                   _ => 'Přidat ${drafts.length} surovin',

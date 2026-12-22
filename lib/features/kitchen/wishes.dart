@@ -63,7 +63,7 @@ Future<void> addWish(
       chosen = await pickRecipe(context, title: 'Mám chuť na…');
       title = chosen?.title;
     } else {
-      title = await _askText(context, 'Na co máte chuť?');
+      title = await _askText(context, 'Na co máš chuť?');
     }
   }
   if (title == null || title.trim().isEmpty || !context.mounted) return;
@@ -360,8 +360,8 @@ class WishesSection extends ConsumerWidget {
                   shared
                       ? 'Zatím nic. Kdokoli z rodiny sem může napsat, na co '
                             'má chuť, a ostatní to naplánují.'
-                      : 'Zatím nic. Zapište si, na co máte chuť, a pak to '
-                            'jedním klepnutím naplánujte.',
+                      : 'Zatím nic. Zapiš si, na co máš chuť, a pak to '
+                            'jedním klepnutím naplánuj.',
                   style: const TextStyle(
                     color: AppColors.textSecondary,
                     fontSize: 13,

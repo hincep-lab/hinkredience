@@ -184,7 +184,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.descendant(of: card, matching: find.textContaining('kartu nemáte')),
+      find.descendant(of: card, matching: find.textContaining('kartu nemáš')),
       findsOneWidget,
     );
     expect(

@@ -235,8 +235,8 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
                     ? 'Zatím žádné uložené akce'
                     : 'Filtrům nic neodpovídá',
                 message: all.current.isEmpty && all.upcoming.isEmpty
-                    ? 'Klepněte na obnovit – aplikace projde aktuální letáky.'
-                    : 'Zkuste ubrat filtry.',
+                    ? 'Klepni na obnovit – aplikace projde aktuální letáky.'
+                    : 'Zkus ubrat filtry.',
               )
             else ...[
               for (final o in shown.current)
@@ -604,7 +604,7 @@ class _LoyaltyCards extends ConsumerWidget {
         style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
       ),
       subtitle: const Text(
-        'Ceny „s kartou“ se v nákupu počítají jen u obchodů, kde kartu nebo aplikaci máte.',
+        'Ceny „s kartou“ se v nákupu počítají jen u obchodů, kde kartu nebo aplikaci máš.',
         style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
       ),
       children: [
@@ -766,7 +766,7 @@ class OfferCard extends StatelessWidget {
               Text(
                 o.needsLoyalty
                     ? 'Jen s ${o.loyalty.isEmpty ? 'věrnostní kartou' : o.loyalty}'
-                          '${hasCard ? '' : ' – kartu nemáte, do nákupu se nepočítá'}'
+                          '${hasCard ? '' : ' – kartu nemáš, do nákupu se nepočítá'}'
                     : o.conditions,
                 style: TextStyle(
                   fontSize: 12.5,

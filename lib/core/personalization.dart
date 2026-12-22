@@ -222,10 +222,7 @@ List<Recommendation> recommend({
       } else if (days < 7) {
         add(-1.5, '');
       } else if (days >= 21) {
-        add(
-          math.min(2.5, 1 + days / 60),
-          'Dlouho jste nevařili (${_ago(days)})',
-        );
+        add(math.min(2.5, 1 + days / 60), 'Dlouho nevařeno (${_ago(days)})');
       }
       add(math.min(1.5, sessions.length * 0.4), '');
       final lastRating = sessions.isEmpty ? null : sessions.first.rating;
@@ -233,7 +230,7 @@ List<Recommendation> recommend({
         add(1, 'Minule se povedlo');
       }
     } else if (profile.experimenting) {
-      add(1, 'Ještě jste nevařili – něco nového');
+      add(1, 'Ještě nevařeno – něco nového');
     } else {
       add(0.3, '');
     }

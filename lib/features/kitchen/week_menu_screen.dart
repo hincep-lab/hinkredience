@@ -313,8 +313,8 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
               icon: Icons.event_busy_rounded,
               title: 'Z akcí teď nejde sestavit jídelníček',
               message: _chain != null || _onlyCookbook
-                  ? 'Zkuste jiný obchod nebo vypněte „Jen z naší kuchařky“.'
-                  : 'Nejdřív klepněte na Najít akce. Nové letáky vycházejí '
+                  ? 'Zkus jiný obchod nebo vypni „Jen z naší kuchařky“.'
+                  : 'Nejdřív klepni na Najít akce. Nové letáky vycházejí '
                         'obvykle ve středu a ve čtvrtek.',
             )
           else ...[
@@ -335,7 +335,7 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
               ),
             if (menu.savings > 0)
               Text(
-                'Na akcích ušetříte asi ${kc(menu.savings * menu.portions / Dish.servings)}',
+                'Na akcích ušetříš asi ${kc(menu.savings * menu.portions / Dish.servings)}',
                 style: const TextStyle(
                   color: AppColors.success,
                   fontWeight: FontWeight.w600,
@@ -355,7 +355,7 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
             if (menu.missing.isNotEmpty)
               Text(
                 'Bez návrhu (málo akcí): '
-                '${menu.missing.map(slotLabel).join(', ')}. Klepněte na '
+                '${menu.missing.map(slotLabel).join(', ')}. Klepni na '
                 '„Vymyslet recepty“ pro další nápady.',
                 style: muted,
               ),
@@ -382,7 +382,7 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
             const SizedBox(height: 8),
             const Text(
               'Ceny jsou jen z ověřených akčních letáků. Ostatní suroviny '
-              'koupíte ve stejném obchodě za běžnou cenu.',
+              'koupíš ve stejném obchodě za běžnou cenu.',
               style: muted,
             ),
           ],
@@ -453,7 +453,7 @@ class _CookCard extends StatelessWidget {
           ),
           if (cook.buyAhead && validTo != null)
             Text(
-              'V den vaření už akce neplatí – nakupte nejpozději '
+              'V den vaření už akce neplatí – nakup nejpozději '
               '${dayShort(validTo)} ${validTo.day}. ${validTo.month}.',
               style: const TextStyle(
                 color: AppColors.danger,

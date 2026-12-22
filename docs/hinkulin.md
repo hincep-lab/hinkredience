@@ -37,3 +37,12 @@ kategorie se musí zařadit tam, jinak ji Hinkulín nabídne ve špatnou dobu.
 450 × 450 px, 24 snímků/s, smyčka 2 s, neprůhledné pozadí `#120D09`. Přehrávač
 z tmavého pozadí udělá průhlednou, takže není vidět na žádné tmavé ploše.
 Krájení, míchání, těsto, sůl a pepř mají rozpohybované ruce i náčiní.
+
+## Doporučení a paměť
+
+Doporučený recept vybírá `recommendFor` bez AI: podle části dne, ze dne na den
+střídá vhodné recepty, vynechá to, co se vařilo za posledních 10 dní, a po
+včerejším kuřeti nenabídne zase kuře. Dva dny ze tří má přednost jídlo, na
+jehož hlavní surovinu je ověřená akce (`cookbookDealsProvider`). V chatu
+tlačítko „Co je v akci?“ ukáže tři takové recepty s cenou a obchodem.
+AI dostane s první otázkou seznam nedávno vařených jídel.

@@ -275,14 +275,14 @@ class UpdateCard extends ConsumerWidget {
         'Nová verze ${update.build}',
         'Stáhne se sama na Wi-Fi'
             '${update.size > 0 ? ' (${mb(update.size)})' : ''}'
-            ' · klepnutím stáhnete hned',
+            ' · klepnutím stáhneš hned',
         Icons.wifi_rounded,
         updater.downloadNow,
       ),
       UpdatePhase.downloading => (
         'Stahuji novou verzi ${update.build}…',
         update.progress == null
-            ? 'na pozadí, aplikaci můžete dál používat'
+            ? 'na pozadí, aplikaci můžeš dál používat'
             : '${(update.progress! * 100).round()} % · na pozadí',
         Icons.downloading_rounded,
         null,
@@ -291,7 +291,7 @@ class UpdateCard extends ConsumerWidget {
         'Nová verze ${update.build} je připravená',
         update.message.isNotEmpty
             ? update.message
-            : 'Klepněte na Nainstalovat a potvrďte instalaci',
+            : 'Klepni na Nainstalovat a potvrď instalaci',
         Icons.system_update_rounded,
         updater.install,
       ),

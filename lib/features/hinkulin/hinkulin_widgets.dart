@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../app/kitchen_providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/material.dart';
@@ -219,7 +220,11 @@ class HinkulinHeroTip extends ConsumerWidget {
     if (!settings.talks || settings.hiddenToday(now)) {
       return const SizedBox.shrink();
     }
-    final recipe = recommendFor(recipes, now);
+    final recipe = recommendFor(
+      recipes,
+      now,
+      deals: ref.watch(cookbookDealsProvider),
+    );
     if (recipe == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 4),

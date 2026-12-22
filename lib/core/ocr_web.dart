@@ -19,13 +19,13 @@ Future<String> readTextFromImage(String path) async {
   final ocr = _ocr;
   if (ocr == null) {
     throw const OcrException(
-      'Čtení textu z fotky se v prohlížeči nenačetlo. Obnovte stránku '
-      'a zkuste to znovu.',
+      'Čtení textu z fotky se v prohlížeči nenačetlo. Obnov stránku '
+      'a zkus to znovu.',
     );
   }
   if (path.isEmpty) {
     throw const OcrException(
-      'Fotografii se nepodařilo otevřít. Vyberte ji prosím znovu.',
+      'Fotografii se nepodařilo otevřít. Vyber ji prosím znovu.',
       pickAnother: true,
     );
   }
@@ -35,19 +35,19 @@ Future<String> readTextFromImage(String path) async {
     final text = error.toString();
     if (text.contains('HINK_BAD_IMAGE')) {
       throw const OcrException(
-        'Tento soubor nejde přečíst jako obrázek. Vyberte fotku ve formátu '
+        'Tento soubor nejde přečíst jako obrázek. Vyber fotku ve formátu '
         'JPG nebo PNG.',
         pickAnother: true,
       );
     }
     if (text.contains('HINK_LOAD')) {
       throw const OcrException(
-        'Nepodařilo se stáhnout čtečku textu. Zkontrolujte připojení '
-        'k internetu a zkuste to znovu.',
+        'Nepodařilo se stáhnout čtečku textu. Zkontroluj připojení '
+        'k internetu a zkus to znovu.',
       );
     }
     throw const OcrException(
-      'Text z fotky se nepodařilo přečíst. Zkuste to znovu nebo vyberte '
+      'Text z fotky se nepodařilo přečíst. Zkus to znovu nebo vyber '
       'ostřejší fotku.',
     );
   }

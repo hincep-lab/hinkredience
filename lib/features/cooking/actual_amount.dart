@@ -39,7 +39,7 @@ Future<double?> askActualAmount(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'V receptu: $planned. Kolik ho skutečně máte? Ostatní '
+                'V receptu: $planned. Kolik ho skutečně máš? Ostatní '
                 'suroviny se přepočítají ve stejném poměru.',
                 style: const TextStyle(color: AppColors.textSecondary),
               ),

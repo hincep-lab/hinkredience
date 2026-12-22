@@ -75,7 +75,7 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
     final store = ref.read(kitchenStoreProvider);
     final label = await _ask(
       'Nová preference',
-      'Co má AI vědět o vaší chuti?',
+      'Co má AI vědět o tvé chuti?',
       'např. Méně cukru v dezertech',
     );
     if (store == null || label == null) return;
@@ -102,7 +102,7 @@ class _KitchenScreenState extends ConsumerState<KitchenScreen> {
                 children: [
                   const Text(
                     'Z těchto údajů vychází AI kuchař při každém návrhu. '
-                    'Co tu není, o vás neví.',
+                    'Co tu není, o tobě neví.',
                     style: TextStyle(
                       color: AppColors.textSecondary,
                       height: 1.4,

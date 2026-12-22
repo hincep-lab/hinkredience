@@ -60,7 +60,7 @@ class FamilyScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
-              'Zadejte e-mail, se kterým se člen rodiny přihlašuje do '
+              'Zadej e-mail, se kterým se člen rodiny přihlašuje do '
               'HINKredience. Musí už mít účet.',
             ),
             const SizedBox(height: 10),
@@ -107,7 +107,7 @@ class FamilyScreen extends ConsumerWidget {
       context,
       title: 'Opustit rodinu?',
       message:
-          'Přestanete vidět rodinné recepty, společný plán a nákup. Vaše '
+          'Přestaneš vidět rodinné recepty, společný plán a nákup. Tvoje '
           'vlastní recepty a deník zůstanou.',
       confirmLabel: 'Opustit',
       destructive: true,
@@ -170,7 +170,7 @@ class FamilyScreen extends ConsumerWidget {
       showMessage(
         context,
         count == 0
-            ? 'Všechny vaše recepty už rodina vidí.'
+            ? 'Všechny tvoje recepty už rodina vidí.'
             : 'Rodině nasdíleno receptů: $count.',
       );
     } catch (error) {
@@ -188,8 +188,7 @@ class FamilyScreen extends ConsumerWidget {
           ? const EmptyState(
               icon: Icons.group_outlined,
               title: 'Rodina potřebuje účet',
-              message:
-                  'Přihlaste se (Více → Účet). Rodina se sdílí přes server.',
+              message: 'Přihlas se (Více → Účet). Rodina se sdílí přes server.',
             )
           : async.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -198,8 +197,8 @@ class FamilyScreen extends ConsumerWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
                 children: [
                   const Text(
-                    'V rodině sdílíte recepty označené „Sdílet s rodinou“ '
-                    '(nebo všechny, když zapnete automatické sdílení), plán '
+                    'V rodině sdílíš recepty označené „Sdílet s rodinou“ '
+                    '(nebo všechny, když zapneš automatické sdílení), plán '
                     'vaření a nákupní seznam. Soukromé recepty, kuchařský deník '
                     'a chutě si každý nechává pro sebe.',
                     style: TextStyle(
@@ -227,7 +226,7 @@ class FamilyScreen extends ConsumerWidget {
                                     ? Icons.star_rounded
                                     : Icons.person_outline_rounded,
                               ),
-                              title: Text(m.isMe ? '${m.name} (vy)' : m.name),
+                              title: Text(m.isMe ? '${m.name} (ty)' : m.name),
                               subtitle: Text(m.isOwner ? 'Zakladatel' : 'Člen'),
                               trailing: house.amOwner && !m.isMe
                                   ? IconButton(
@@ -257,7 +256,7 @@ class FamilyScreen extends ConsumerWidget {
                               'Automaticky sdílet všechny moje recepty',
                             ),
                             subtitle: const Text(
-                              'Každý váš recept – i nový nebo z ChatGPT – '
+                              'Každý tvůj recept – i nový nebo z ChatGPT – '
                               'uvidí a upraví celá rodina.',
                             ),
                             value:
@@ -335,7 +334,7 @@ class _FamilyNotificationsTileState
       if (!allowed && mounted) {
         showMessage(
           context,
-          'Oznámení jsou v telefonu zakázaná. Povolte je v Nastavení '
+          'Oznámení jsou v telefonu zakázaná. Povol je v Nastavení '
           'telefonu → Aplikace → HINKredience → Oznámení.',
         );
       }
@@ -407,7 +406,7 @@ class _WebPushTileState extends ConsumerState<_WebPushTile> {
         showMessage(
           context,
           webPushPermission() == 'denied'
-              ? 'Oznámení jsou v prohlížeči zakázaná. Povolte je v nastavení '
+              ? 'Oznámení jsou v prohlížeči zakázaná. Povol je v nastavení '
                     'prohlížeče (u iPhonu: Nastavení → Oznámení → HINKredience°).'
               : 'Oznámení se nepodařilo zapnout: $error',
         );
@@ -427,7 +426,7 @@ class _WebPushTileState extends ConsumerState<_WebPushTile> {
         showMessage(
           context,
           sent == 0
-              ? 'Žádné zařízení oznámení nepřijalo. Zkuste oznámení vypnout '
+              ? 'Žádné zařízení oznámení nepřijalo. Zkus oznámení vypnout '
                     'a znovu zapnout.'
               : 'Odesláno – oznámení by mělo za chvilku přijít.',
         );
@@ -445,8 +444,8 @@ class _WebPushTileState extends ConsumerState<_WebPushTile> {
       return const HkCard(
         padding: EdgeInsets.all(14),
         child: Text(
-          'Tady oznámení nejdou. Na iPhonu otevřete HINKredience° z plochy '
-          '(v Safari: Sdílet → Přidat na plochu) a zapněte je tam. Na '
+          'Tady oznámení nejdou. Na iPhonu otevři HINKredience° z plochy '
+          '(v Safari: Sdílet → Přidat na plochu) a zapni je tam. Na '
           'Androidu a počítači fungují v Chromu.',
           style: TextStyle(color: AppColors.textSecondary, height: 1.4),
         ),

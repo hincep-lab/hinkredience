@@ -85,7 +85,7 @@ class _DraftReviewScreenState extends ConsumerState<DraftReviewScreen> {
         body: const EmptyState(
           icon: Icons.hourglass_empty_rounded,
           title: 'Návrh už není k dispozici',
-          message: 'Vraťte se zpět a nechte si recept navrhnout znovu.',
+          message: 'Vrať se zpět a nech si recept navrhnout znovu.',
         ),
       );
     }
@@ -112,10 +112,10 @@ class _DraftReviewScreenState extends ConsumerState<DraftReviewScreen> {
                 Expanded(
                   child: Text(
                     updating
-                        ? 'Zkontrolujte návrh. Uložením vznikne nová verze, '
+                        ? 'Zkontroluj návrh. Uložením vznikne nová verze, '
                               'původní recept zůstane v historii.'
-                        : 'Zkontrolujte návrh. Do kuchařky se uloží až po '
-                              'vašem potvrzení a pak ho můžete dál upravovat.',
+                        : 'Zkontroluj návrh. Do kuchařky se uloží až po '
+                              'tvém potvrzení a pak ho můžeš dál upravovat.',
                     style: const TextStyle(
                       color: AppColors.textSecondary,
                       height: 1.4,
