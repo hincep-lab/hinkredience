@@ -175,7 +175,12 @@ bool usableOffer(PriceOffer o, Set<String>? loyaltyChains) =>
 
 /// Stav stahování letáků jednoho řetězce (tabulka `price_runs`).
 class ChainUpdate {
-  const ChainUpdate({this.lastOk, this.lastFail, this.error = ''});
+  const ChainUpdate({
+    this.lastOk,
+    this.lastFail,
+    this.error = '',
+    this.note = '',
+  });
 
   /// Poslední úspěšné stažení letáků.
   final DateTime? lastOk;
@@ -183,6 +188,12 @@ class ChainUpdate {
   /// Poslední nepovedené stažení (jen když je novější než úspěch).
   final DateTime? lastFail;
   final String error;
+
+  /// Poznámka k poslednímu úspěšnému běhu (obchod teď nemá žádný leták).
+  final String note;
+
+  /// Stažení se povedlo, ale obchod teď žádný leták nevydal.
+  bool get noLeaflet => !failing && note.isNotEmpty;
 
   /// Poslední pokus selhal – zobrazit varování.
   bool get failing =>
@@ -192,13 +203,17 @@ class ChainUpdate {
 /// Poslední úspěch a poslední chyba po řetězcích (řádky od nejnovějšího).
 Map<String, ChainUpdate> chainUpdates(List<Map<String, dynamic>> rows) {
   final ok = <String, DateTime>{};
+  final notes = <String, String>{};
   final fail = <String, (DateTime, String)>{};
   for (final r in rows) {
     final chain = r['chain'] as String? ?? '';
     final at = DateTime.tryParse(r['ran_at'] as String? ?? '')?.toLocal();
     if (chain.isEmpty || at == null) continue;
     if (r['ok'] == true) {
-      if (ok[chain] == null || at.isAfter(ok[chain]!)) ok[chain] = at;
+      if (ok[chain] == null || at.isAfter(ok[chain]!)) {
+        ok[chain] = at;
+        notes[chain] = r['error'] as String? ?? '';
+      }
     } else if (fail[chain] == null || at.isAfter(fail[chain]!.$1)) {
       fail[chain] = (at, r['error'] as String? ?? '');
     }
@@ -209,6 +224,7 @@ Map<String, ChainUpdate> chainUpdates(List<Map<String, dynamic>> rows) {
         lastOk: ok[c],
         lastFail: fail[c]?.$1,
         error: fail[c]?.$2 ?? '',
+        note: notes[c] ?? '',
       ),
   };
 }

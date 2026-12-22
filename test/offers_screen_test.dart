@@ -106,6 +106,10 @@ void main() {
               'penny': ChainUpdate(
                 lastOk: now.subtract(const Duration(minutes: 30)),
               ),
+              'coop': ChainUpdate(
+                lastOk: now.subtract(const Duration(minutes: 20)),
+                note: 'obchod teď nemá na webu žádný leták',
+              ),
             }),
           ),
           shoppingListsProvider.overrideWith((ref) => Stream.value(const [])),
@@ -132,6 +136,9 @@ void main() {
       find.textContaining('Lidl: leták se nepodařilo stáhnout'),
       findsOneWidget,
     );
+    // Obchod bez letáku není chyba stahování.
+    expect(find.byKey(const ValueKey('offers-warning-coop')), findsNothing);
+    expect(find.byKey(const ValueKey('offers-no-leaflet-coop')), findsOne);
 
     // Běžná cena se jako akce neukazuje, neověřená je označená.
     expect(find.byKey(const ValueKey('offer-t0')), findsNothing);

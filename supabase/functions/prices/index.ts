@@ -955,7 +955,8 @@ export function lidlSlugs(html: string): string[] {
  * Záloha, když se stránka se seznamem letáků nestáhne (web Lidlu server
  * občas odmítne): letáky mají v adrese data platnosti – pondělní
  * „akcni-letak-od-pondeli-16-11-18-11-2026“ (po–st) a čtvrteční
- * „akcni-letaky-od-ctvrtka-19-11-22-11-2026“ (čt–ne).
+ * „akcni-letaky-od-ctvrtka-19-11-22-11-2026“ (čt–ne). O svátcích bývá jeden
+ * leták na celý týden (po–ne): „akcni-letak-od-pondeli-21-12-27-12-2026“.
  */
 export function lidlGuessSlugs(today: string): string[] {
   const d = new Date(`${today}T12:00:00Z`);
@@ -975,6 +976,7 @@ export function lidlGuessSlugs(today: string): string[] {
   const thursday = ["akcni-letaky-od-ctvrtka", "akcni-letak-od-ctvrtka"];
   if (dow <= 2) add(monday, day(0), day(2));
   else add(thursday, day(3), day(6));
+  add(monday, day(0), day(6));
   return [...new Set(out)];
 }
 
@@ -1217,6 +1219,14 @@ export function coopFlyer(html: string, pageUrl: string, id: string, title: stri
   return { chain: "coop", id: `${id}-${r.from ?? ""}`, title, url: pageUrl, validFrom: r.from, validTo: r.to, storeId, pages };
 }
 
+/** Družstvo na stránce samo píše, že teď žádnou akci nemá (např. o Vánocích). */
+export function coopNoOffers(html: string): boolean {
+  return /nem[aá]me v tomto [řr]et[ěe]zci [žz][aá]dn[eé] akce/i.test(stripTags(html).replace(/\s+/g, " "));
+}
+
+/** Poznámka k běhu, když obchod teď žádný leták nevydal (není to chyba stahování). */
+export const NO_LEAFLET = "obchod teď nemá na webu žádný leták";
+
 async function coopSources(fetchImpl: FetchLike, today: string): Promise<Sources> {
   const log: FetchLog[] = [];
   const flyers: Flyer[] = [];
@@ -1231,7 +1241,10 @@ async function coopSources(fetchImpl: FetchLike, today: string): Promise<Sources
     if (!r.ok) return;
     const f = coopFlyer(r.text, url, id, title, store);
     if (f && (!f.validTo || f.validTo >= today) && (!f.validFrom || f.validFrom <= today)) flyers.push(f);
-    else log[log.length - 1].note = f ? "leták dnes neplatí" : "leták na stránce není";
+    else {
+      const entry = log.find((l) => l.url === url) ?? log[log.length - 1];
+      entry.note = f ? "leták dnes neplatí" : coopNoOffers(r.text) ? NO_LEAFLET : "leták na stránce není";
+    }
   }));
   flyers.sort((a, b) => (a.id < b.id ? 1 : -1));
   return { flyers, offers: [], log };
@@ -2427,9 +2440,11 @@ export async function handle(
           for (const l of src.log) d.pages.push({ url: l.url, status: l.status, chars: l.chars, matched: [], note: l.note });
           const key = flyersKey(src);
           const sourceOk = src.flyers.length > 0 || src.offers.length > 0;
-          if (!sourceOk) d.errors.push("aktuální leták ani data obchodu se nepodařilo stáhnout");
+          // Obchod sám hlásí, že leták nemá: stažení se povedlo, jen není co číst.
+          const noLeaflet = !sourceOk && src.log.length > 0 && src.log.every((l) => l.note === NO_LEAFLET);
+          if (!sourceOk) d.errors.push(noLeaflet ? NO_LEAFLET : "aktuální leták ani data obchodu se nepodařilo stáhnout");
           // Zapsat hned: když server běh přeruší (limit času), stav stažení zůstane.
-          await db.logRun(chain, sourceOk, sourceOk ? "" : d.errors.join("; "), src.offers.length).catch(() => {});
+          await db.logRun(chain, sourceOk || noLeaflet, sourceOk ? "" : d.errors.join("; "), src.offers.length).catch(() => {});
 
           // 2) Mezipaměť: stejný produkt + stejné letáky už se nečtou znovu.
           const done = force || !sourceOk

@@ -280,6 +280,10 @@ class _UpdateStatus extends StatelessWidget {
       for (final c in chains)
         if (updates[c.id]?.failing ?? false) c,
     ];
+    final empty = [
+      for (final c in chains)
+        if (updates[c.id]?.noLeaflet ?? false) c,
+    ];
     final oks = [
       for (final u in updates.values)
         if (u.lastOk != null) u.lastOk!,
@@ -317,6 +321,15 @@ class _UpdateStatus extends StatelessWidget {
                     ),
                   ),
                 ],
+              ),
+            ),
+          for (final c in empty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                '${c.name}: teď nemá na webu žádný leták.',
+                key: ValueKey('offers-no-leaflet-${c.id}'),
+                style: const TextStyle(fontSize: 12.5),
               ),
             ),
         ],
