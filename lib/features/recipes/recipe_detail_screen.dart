@@ -677,11 +677,16 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                       label: const Text('Marináda na řízky'),
                     ),
                   ),
+                if (!recipe.isDeleted) const SizedBox(height: 10),
                 if (!recipe.isDeleted)
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: OutlinedButton.icon(
                       key: const Key('recipe-pairings'),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
                       onPressed: () => isMarinade(recipe)
                           ? _showMarinadeUses(recipe)
                           : _showPairings(recipe),

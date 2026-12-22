@@ -15,8 +15,8 @@ const _buildNumber = String.fromEnvironment('BUILD_NUMBER');
 
 /// Verze aplikace včetně čísla sestavení z GitHub Actions, je-li známé.
 const appVersionLabel = _buildNumber == ''
-    ? 'Verze 1.6.0 · Etapa 4'
-    : 'Verze 1.6.0 · sestavení $_buildNumber · Etapa 4';
+    ? 'Verze 1.7.0'
+    : 'Verze 1.7.0 · sestavení $_buildNumber';
 
 /// Záložka „Více“: účet, synchronizace, koš, nastavení.
 class MoreScreen extends ConsumerWidget {

@@ -287,6 +287,8 @@ abstract final class AppTheme {
           color: AppColors.onAccent,
         ),
         checkmarkColor: AppColors.onAccent,
+        // Výběr je poznat podle oranžové; fajfka jen posouvala řádek.
+        showCheckmark: false,
         shape: const StadiumBorder(),
       ),
       navigationBarTheme: NavigationBarThemeData(

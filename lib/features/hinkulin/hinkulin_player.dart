@@ -23,7 +23,6 @@ class HinkulinPlayer extends StatefulWidget {
     this.take = 0,
     this.animate = true,
     this.portrait = false,
-    this.backdrop,
     this.playOnce = false,
     this.onFinish,
   });
@@ -38,9 +37,6 @@ class HinkulinPlayer extends StatefulWidget {
 
   /// Stejná výtvarná řada pro všechny reakce včetně kuchyňských úkonů.
   final bool portrait;
-
-  /// Barva plochy pod postavou, když není stejná jako pozadí stránky.
-  final Color? backdrop;
 
   /// Jednorázová odezva v liště i pro klipy, které v galerii běží dokola.
   final bool playOnce;
@@ -261,10 +257,6 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
     super.dispose();
   }
 
-  /// Barva pod nehybným portrétem (pohyblivé pózy řeší [_PosePainter]).
-  Color? get _backdrop => widget.portrait ? widget.backdrop : null;
-  BlendMode? get _blend => _backdrop == null ? null : BlendMode.lighten;
-
   @override
   Widget build(BuildContext context) {
     final size = widget.size;
@@ -277,8 +269,6 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
         fit: BoxFit.contain,
         filterQuality: FilterQuality.high,
         excludeFromSemantics: true,
-        color: _backdrop,
-        colorBlendMode: _blend,
       );
     }
     final photo = widget.portrait
@@ -330,6 +320,15 @@ class _PosePainter extends CustomPainter {
 
   final ui.Image image;
 
+  /// Odečte barvu pozadí (#120D09 a drobný šum komprese), takže pozadí je
+  /// úplně černé a režim „zesvětlit“ ho nikde nenechá prosvítat.
+  static const _dropBackground = ColorFilter.matrix([
+    ...[1, 0, 0, 0, -22],
+    ...[0, 1, 0, 0, -17],
+    ...[0, 0, 1, 0, -13],
+    ...[0, 0, 0, 1, 0],
+  ]);
+
   @override
   void paint(Canvas canvas, Size size) => canvas.drawImageRect(
     image,
@@ -337,6 +336,7 @@ class _PosePainter extends CustomPainter {
     Offset.zero & size,
     Paint()
       ..blendMode = BlendMode.lighten
+      ..colorFilter = _dropBackground
       ..filterQuality = FilterQuality.high,
   );
 

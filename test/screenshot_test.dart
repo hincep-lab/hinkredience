@@ -383,6 +383,7 @@ void main() {
     expect(find.text(recipes.first.title), findsOneWidget);
     // Každý den nabízí snídani, oběd i večeři.
     expect(find.byType(ActionChip), findsAtLeastNWidgets(6));
+    expect(find.text('Další…'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

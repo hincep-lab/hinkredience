@@ -433,7 +433,10 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                     Wrap(
                       spacing: 6,
                       children: [
-                        for (final meal in MealType.all) _addChip(day, meal),
+                        for (final meal in MealType.all)
+                          if (!planned.any((e) => e.mealType == meal))
+                            _addChip(day, meal),
+                        if (planned.isNotEmpty) _moreChip(day),
                       ],
                     ),
                   ],
@@ -445,6 +448,34 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
       ),
     );
   }
+
+  /// Druhé jídlo k už naplánovanému obědu a podobně.
+  Widget _moreChip(DateTime day) => ActionChip(
+    tooltip: 'Přidat další jídlo ${day.day}. ${day.month}.',
+    label: const Text('Další…'),
+    labelStyle: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+    backgroundColor: Colors.transparent,
+    side: const BorderSide(color: AppColors.outlineSoft),
+    onPressed: () async {
+      final meal = await showModalBottomSheet<String>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final meal in MealType.all)
+                ListTile(
+                  leading: const Icon(Icons.add_rounded),
+                  title: Text(MealType.label(meal)),
+                  onTap: () => Navigator.of(context).pop(meal),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (meal != null && mounted) await _addMeal(day, meal);
+    },
+  );
 
   Widget _addChip(DateTime day, String meal) => ActionChip(
     tooltip: 'Přidat: ${MealType.label(meal)} ${day.day}. ${day.month}.',

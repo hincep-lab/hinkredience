@@ -69,7 +69,7 @@ class AppSettings {
   final bool skipAuth;
 
   /// AI funkce v aplikaci (AI kuchař, hledání na internetu, import). Jsou
-  /// placené přes OpenAI API, proto jsou ve výchozím stavu vypnuté a aplikace
+  /// volitelné (Google Gemini), ve výchozím stavu vypnuté a aplikace
   /// bez výslovného zapnutí žádný požadavek na AI neodešle.
   final bool aiEnabled;
 

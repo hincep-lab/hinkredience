@@ -34,6 +34,7 @@ kategorie se musí zařadit tam, jinak ji Hinkulín nabídne ve špatnou dobu.
 
 ## 3D pózy (`assets/images/chef-*.webp`, `portrait-*.webp`)
 
-450 × 450 px, 24 snímků/s, smyčka 2 s, neprůhledné pozadí `#120D09`. Na jiné
-ploše předej přehrávači `backdrop`, jinak je kolem postavy vidět čtverec.
+450 × 450 px, 24 snímků/s, smyčka 2 s, neprůhledné pozadí `#120D09`. Přehrávač
+je kreslí režimem „zesvětlit“, takže pozadí nikde není vidět – jen musí být
+ve stejné vrstvě jako plocha pod nimi (bez `RepaintBoundary` mezi nimi).
 Krájení, míchání, těsto, sůl a pepř mají rozpohybované ruce i náčiní.

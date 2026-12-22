@@ -37,18 +37,10 @@ double hinkulinSize(
 /// Hinkulín řízený [HinkulinDirector]em: přehraje aktuální animaci
 /// a po dohrání jednorázové reakce se vrátí do trvalého stavu.
 class HinkulinStage extends ConsumerStatefulWidget {
-  const HinkulinStage({
-    super.key,
-    required this.director,
-    required this.size,
-    this.backdrop,
-  });
+  const HinkulinStage({super.key, required this.director, required this.size});
 
   final HinkulinDirector director;
   final double size;
-
-  /// Barva plochy pod postavou (viz [HinkulinPlayer.backdrop]).
-  final Color? backdrop;
 
   @override
   ConsumerState<HinkulinStage> createState() => _HinkulinStageState();
@@ -64,7 +56,6 @@ class _HinkulinStageState extends ConsumerState<HinkulinStage> {
       playOnce: settings.portrait && d.playingOneShot,
       take: d.take,
       size: widget.size,
-      backdrop: widget.backdrop,
       animate: settings.moves,
       portrait: settings.portrait,
       onFinish: () {
