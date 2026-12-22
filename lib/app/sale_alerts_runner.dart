@@ -84,7 +84,11 @@ Future<int> runSaleAlerts({
     final notes = [...first ? const <({String title, String body})>[] : found];
     if (weekTipEnabled(prefs) &&
         weekTipDue(now, prefs.getString(_weekTipSentKey))) {
-      final tip = weekTip(offers, now);
+      final tip = weekTip(
+        offers,
+        now,
+        cards: {...?prefs.getStringList('best_buy_cards')},
+      );
       if (tip != null) {
         notes.add(tip);
         await prefs.setString(_weekTipSentKey, _weekKey(now));

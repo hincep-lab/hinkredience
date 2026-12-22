@@ -187,4 +187,19 @@ void main() {
     expect('; '.allMatches(tip.body).length, lessThanOrEqualTo(2));
     expect(weekTip(const [], today), isNull);
   });
+
+  test('čtvrteční tip nepočítá cenu s kartou, kterou uživatel nemá', () {
+    final clubcard = PriceOffer(
+      id: 'k',
+      chain: 'tesco',
+      product: 'Kuřecí stehna',
+      price: 39.9,
+      validTo: today.add(const Duration(days: 3)),
+      sourceUrl: '',
+      verified: true,
+      kind: 'loyalty',
+    );
+    expect(weekTip([clubcard], today, cards: const {}), isNull);
+    expect(weekTip([clubcard], today, cards: const {'tesco'}), isNotNull);
+  });
 }

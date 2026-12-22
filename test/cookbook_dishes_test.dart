@@ -142,4 +142,24 @@ void main() {
       twin.id,
     );
   });
+
+  test('jídelníček pozná ceny s kartou, kterou uživatel nemá', () {
+    final menu = buildWeekMenu(
+      dishesFromSales([
+        PriceOffer(
+          id: 'k',
+          chain: 'tesco',
+          product: 'Kuřecí prsa',
+          price: 90,
+          validTo: DateTime(2026, 12, 29),
+          sourceUrl: '',
+          verified: true,
+          kind: 'loyalty',
+        ),
+      ], today),
+      today,
+    );
+    expect(menu.missingCards(const {}), {'tesco'});
+    expect(menu.missingCards(const {'tesco'}), isEmpty);
+  });
 }
