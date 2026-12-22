@@ -338,7 +338,7 @@ void main() {
         ),
         item('Mléko', ShoppingCategory.dairy),
       ],
-      child: const ShoppingListScreen(listId: 'l1'),
+      child: const ShoppingScreen(listId: 'l1'),
     );
     await _save(tester, 'shopping_s24_ultra');
     expect(find.text('Brambory'), findsOneWidget);
