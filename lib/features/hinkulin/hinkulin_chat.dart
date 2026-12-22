@@ -587,7 +587,10 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                     child: IconButton.filled(
                       tooltip: 'Odeslat',
                       onPressed: _sending ? null : _send,
-                      icon: const Icon(Icons.send_rounded),
+                      icon: const Icon(
+                        Icons.send_rounded,
+                        color: AppColors.onAccent,
+                      ),
                     ),
                   ),
                 ],
@@ -698,6 +701,7 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
             m.text,
             style: const TextStyle(fontSize: 16, height: 1.35),
           ),
+          for (final r in m.recipes) _recipeCard(r, m.notes[r.id]),
           if (m.salesLink)
             Padding(
               padding: const EdgeInsets.only(top: 6),
@@ -711,7 +715,6 @@ class _HinkulinChatSheetState extends ConsumerState<HinkulinChatSheet> {
                 label: const Text('Jídla z akcí'),
               ),
             ),
-          for (final r in m.recipes) _recipeCard(r, m.notes[r.id]),
           if (m.proposal != null) ...[
             const SizedBox(height: 8),
             OutlinedButton.icon(
