@@ -312,21 +312,21 @@ class _HinkulinPlayerState extends State<HinkulinPlayer>
   }
 }
 
-/// 3D pózy mají pevné tmavé pozadí. Kreslí se proto režimem „zesvětlit“:
-/// tmavé pozadí zmizí a kolem postavy zůstane to, co je pod ní (fotka na
-/// úvodu, plocha chatu, karta).
+/// 3D pózy mají pevné tmavé pozadí. Při kreslení se z něj stane průhledná,
+/// takže kolem postavy zůstane to, co je pod ní (fotka, plocha chatu, karta).
 class _PosePainter extends CustomPainter {
   const _PosePainter(this.image);
 
   final ui.Image image;
 
-  /// Odečte barvu pozadí (#120D09 a drobný šum komprese), takže pozadí je
-  /// úplně černé a režim „zesvětlit“ ho nikde nenechá prosvítat.
+  /// Barva pozadí (#120D09 a drobný šum komprese) se stane průhlednou:
+  /// krytí = 3 × (R + G + B) − 180. Funguje v jakékoli vrstvě a na každé
+  /// tmavé ploše; barvy postavy se nemění.
   static const _dropBackground = ColorFilter.matrix([
-    ...[1, 0, 0, 0, -22],
-    ...[0, 1, 0, 0, -17],
-    ...[0, 0, 1, 0, -13],
-    ...[0, 0, 0, 1, 0],
+    ...[1, 0, 0, 0, 0],
+    ...[0, 1, 0, 0, 0],
+    ...[0, 0, 1, 0, 0],
+    ...[3, 3, 3, 0, -180],
   ]);
 
   @override
@@ -335,7 +335,6 @@ class _PosePainter extends CustomPainter {
     Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
     Offset.zero & size,
     Paint()
-      ..blendMode = BlendMode.lighten
       ..colorFilter = _dropBackground
       ..filterQuality = FilterQuality.high,
   );
