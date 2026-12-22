@@ -368,9 +368,13 @@ class Dish {
     this.description = '',
     this.temperature,
     this.main = const [],
+    this.recipeId,
   });
 
   final String id;
+
+  /// Recept z kuchařky, ze kterého jídlo je (null = vestavěné jídlo).
+  final String? recipeId;
   final String title;
   final String description;
   final String category;
@@ -423,6 +427,19 @@ class DishOnSale {
     }
     return first;
   }
+
+  /// Od kdy platí všechny akce, na kterých jídlo stojí (null = už platí).
+  DateTime? get validFrom {
+    DateTime? last;
+    for (final o in onSale.values) {
+      final from = o.validFrom;
+      if (from != null && (last == null || from.isAfter(last))) last = from;
+    }
+    return last;
+  }
+
+  /// Platí akce v den [day]?
+  bool activeOn(DateTime day) => onSale.values.every((o) => o.activeOn(day));
 
   /// Hlavní surovina v akci (podle ní se hlídá pestrost jídelníčku).
   String get mainGroup {

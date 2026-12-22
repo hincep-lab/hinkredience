@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/best_buy.dart' show PriceOffer;
+import '../../core/cookbook_dishes.dart';
 import '../../core/material.dart';
 import '../../core/sale_dishes.dart';
 import '../../core/sale_recipes.dart';
@@ -219,7 +220,11 @@ class _SaleRecipesScreenState extends ConsumerState<SaleRecipesScreen> {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => WeekMenuScreen(
-                    candidates: [..._ideas, ...dishes]..sort(compareDishes),
+                    candidates: [
+                      ..._ideas,
+                      ...dishes,
+                      ...cookbookDishesFromSales(recipes, offers, today),
+                    ]..sort(compareDishes),
                   ),
                 ),
               ),
@@ -239,8 +244,8 @@ class _SaleRecipesScreenState extends ConsumerState<SaleRecipesScreen> {
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                         Text(
-                          'Oběd i večeře, jedno vaření na víc jídel, '
-                          'každé jídlo ze svého obchodu.',
+                          'Oběd i večeře, jedno vaření na víc jídel. I z vašich '
+                          'receptů a třeba jen z jednoho obchodu.',
                           style: muted,
                         ),
                       ],

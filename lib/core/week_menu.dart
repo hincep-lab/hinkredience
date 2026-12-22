@@ -27,6 +27,12 @@ class MenuCook {
 
   final DishOnSale item;
   final List<MenuSlot> slots;
+
+  /// Akce skončí dřív, než se bude vařit – nakoupit je potřeba předem.
+  bool get buyAhead =>
+      slots.isNotEmpty &&
+      item.onSale.isNotEmpty &&
+      !item.activeOn(slots.first.day);
 }
 
 class WeekMenu {
@@ -80,22 +86,31 @@ String _key(DishOnSale d) => d.dish.title.toLowerCase();
 
 /// Vybere další návrh, který v jídelníčku ještě není; pokud jde, s jinou
 /// hlavní surovinou než sousední vaření (aby nebylo třikrát za sebou kuře).
+/// Přednost mají akce, které v den vaření [day] ještě platí; teprve když
+/// žádná taková není, vezme se akce, na kterou se musí nakoupit předem.
 DishOnSale? _pick(
   List<DishOnSale> candidates,
-  Set<String> used, {
+  Set<String> used,
+  DateTime day, {
   String? avoidMain,
   String? avoidMain2,
 }) {
-  DishOnSale? fallback;
+  DishOnSale? sameMain, expired, expiredSameMain;
   for (final c in candidates) {
     if (used.contains(_key(c))) continue;
-    if (c.mainGroup == avoidMain || c.mainGroup == avoidMain2) {
-      fallback ??= c;
-      continue;
+    final same = c.mainGroup == avoidMain || c.mainGroup == avoidMain2;
+    if (c.onSale.isEmpty || c.activeOn(day)) {
+      if (!same) return c;
+      sameMain ??= c;
+    } else if (!(c.validFrom?.isAfter(day) ?? false)) {
+      if (same) {
+        expiredSameMain ??= c;
+      } else {
+        expired ??= c;
+      }
     }
-    return c;
   }
-  return fallback;
+  return sameMain ?? expired ?? expiredSameMain;
 }
 
 /// Sestaví jídelníček z návrhů seřazených od nejlepšího
@@ -118,6 +133,7 @@ WeekMenu buildWeekMenu(
     final pick = _pick(
       candidates,
       used,
+      block.first.day,
       avoidMain: cooks.isEmpty ? null : cooks.last.item.mainGroup,
     );
     if (pick == null) {
@@ -158,6 +174,7 @@ WeekMenu swapCook(WeekMenu menu, int index, List<DishOnSale> candidates) {
         if (_key(c) != _key(current.item)) c,
     ],
     used,
+    current.slots.first.day,
     avoidMain: index > 0 ? menu.cooks[index - 1].item.mainGroup : null,
     avoidMain2: index + 1 < menu.cooks.length
         ? menu.cooks[index + 1].item.mainGroup
@@ -173,6 +190,26 @@ WeekMenu swapCook(WeekMenu menu, int index, List<DishOnSale> candidates) {
     mealsPerCook: menu.mealsPerCook,
     missing: menu.missing,
   );
+}
+
+/// Návrhy do jídelníčku: jen z vybraného obchodu [chain] a na přání jen
+/// vlastní recepty. Vestavěné jídlo, které už v kuchařce je, se vynechá.
+List<DishOnSale> menuCandidates(
+  List<DishOnSale> all, {
+  String? chain,
+  bool onlyCookbook = false,
+}) {
+  final own = {
+    for (final c in all)
+      if (c.dish.recipeId != null) '${c.chain}|${_key(c)}',
+  };
+  return [
+    for (final c in all)
+      if ((chain == null || c.chain == chain) &&
+          (c.dish.recipeId != null ||
+              (!onlyCookbook && !own.contains('${c.chain}|${_key(c)}'))))
+        c,
+  ];
 }
 
 const _dayNames = ['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'];
