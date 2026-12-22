@@ -1299,15 +1299,15 @@ void main() {
     testWidgets('seznam: kategorie, množství, koupené zvlášť, odstranění', (
       tester,
     ) async {
-      // Vyšší displej, ať jsou vidět všechny položky najednou.
-      tester.view.physicalSize = const Size(2400, 3000);
-      addTearDown(tester.view.reset);
       await pumpApp(
         tester,
         location: Routes.shoppingList('l1'),
         shoppingLists: [kure, tyden],
         shoppingItems: items,
       );
+      // Vyšší displej, ať jsou vidět všechny položky najednou.
+      tester.view.physicalSize = const Size(1080, 3300);
+      await tester.pumpAndSettle();
       expect(find.text('Kuře na paprice'), findsOneWidget);
       expect(find.text('Maso a ryby'), findsOneWidget);
       expect(find.text('Zelenina a ovoce'), findsOneWidget);

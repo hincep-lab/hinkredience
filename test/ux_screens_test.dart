@@ -23,6 +23,7 @@ import 'package:hinkredience/data/recipe.dart';
 import 'package:hinkredience/data/recipe_repository.dart';
 import 'package:hinkredience/features/cooking/cooking_screen.dart';
 import 'package:hinkredience/features/hinkulin/hinkulin_chat.dart';
+import 'package:hinkredience/features/hinkulin/hinkulin_player.dart';
 import 'package:hinkredience/features/kitchen/shopping_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -218,6 +219,17 @@ Future<void> _save(WidgetTester tester, String name) async {
   });
 }
 
+/// Chat se v aplikaci otevírá až nad načtenou kuchařkou.
+class _ChatWhenReady extends ConsumerWidget {
+  const _ChatWhenReady();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ref.watch(recipesProvider).hasValue
+      ? const HinkulinChatSheet()
+      : const SizedBox();
+}
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -277,6 +289,12 @@ void main() {
       await tester.tap(next);
       await _settle(tester);
       expect(docs.saved?.stepIndex, 1);
+      // Hinkulín reaguje na krok, ne jako by se teprve začínalo.
+      for (final p in tester.widgetList<HinkulinPlayer>(
+        find.byType(HinkulinPlayer),
+      )) {
+        expect(p.clip, isNot('excited'));
+      }
       await _save(tester, name);
       expect(tester.takeException(), isNull);
       // Čas je zároveň tlačítko pauzy.
@@ -364,7 +382,7 @@ void main() {
         backgroundColor: Colors.black,
         body: Align(
           alignment: Alignment.bottomCenter,
-          child: Material(color: Color(0xFF1B1410), child: HinkulinChatSheet()),
+          child: Material(color: Color(0xFF1B1410), child: _ChatWhenReady()),
         ),
       ),
     );

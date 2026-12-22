@@ -445,17 +445,17 @@ class _CategoryHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(5, 14, 8, 6),
+      padding: const EdgeInsets.fromLTRB(5, 10, 8, 5),
       child: Row(
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               color: AppColors.copper.withValues(alpha: 0.18),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon(category), size: 20, color: AppColors.copperGold),
+            child: Icon(icon(category), size: 18, color: AppColors.copperGold),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -493,7 +493,7 @@ class _StoreHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(5, 14, 8, 6),
+      padding: const EdgeInsets.fromLTRB(5, 10, 8, 5),
       child: Row(
         children: [
           const Icon(
@@ -572,7 +572,7 @@ class _ItemTile extends StatelessWidget {
             onTap: onToggle,
             onLongPress: onEdit,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 66),
+              constraints: const BoxConstraints(minHeight: 60),
               child: Row(
                 children: [
                   Semantics(
