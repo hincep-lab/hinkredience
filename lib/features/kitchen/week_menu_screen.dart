@@ -35,6 +35,29 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
   late WeekMenu _menu;
   bool _saving = false;
 
+  /// Vybraný obchod (null = všechny) a jen vlastní recepty.
+  String? _chain;
+  bool _onlyCookbook = false;
+
+  /// Co už je uložené – dokud se jídelníček nezmění, neukládat podruhé.
+  WeekMenu? _planned;
+  WeekMenu? _shopped;
+
+  late final List<String> _chains = () {
+    final counts = <String, int>{};
+    for (final c in widget.candidates) {
+      if (c.chain case final chain?) counts[chain] = (counts[chain] ?? 0) + 1;
+    }
+    return counts.keys.toList()
+      ..sort((a, b) => counts[b]!.compareTo(counts[a]!));
+  }();
+
+  List<DishOnSale> get _candidates => menuCandidates(
+    widget.candidates,
+    chain: _chain,
+    onlyCookbook: _onlyCookbook,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -49,7 +72,7 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
 
   void _rebuild() {
     _menu = buildWeekMenu(
-      widget.candidates,
+      _candidates,
       _start,
       firstMeal: _firstMeal,
       portions: _portions.portions,
@@ -70,7 +93,7 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
   }
 
   void _swap(int index) {
-    final next = swapCook(_menu, index, widget.candidates);
+    final next = swapCook(_menu, index, _candidates);
     if (identical(next, _menu)) {
       showMessage(context, 'Jiné jídlo z akcí teď není k dispozici.');
       return;
@@ -86,6 +109,7 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
         await planCook(ref, cook.item, cook.slots, _menu.portions);
       }
       if (!mounted) return;
+      setState(() => _planned = _menu);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -112,6 +136,7 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
     try {
       final lists = await shopForMenu(ref, _menu, _start);
       if (!mounted) return;
+      setState(() => _shopped = _menu);
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -238,6 +263,35 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
                     ),
                   ],
                 ),
+                if (_chains.length > 1) ...[
+                  const SizedBox(height: 12),
+                  const Text('Kde nakoupit'),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final chain in [null, ..._chains])
+                        ChoiceChip(
+                          key: ValueKey('menu-chain-${chain ?? 'all'}'),
+                          label: Text(
+                            chain == null ? 'Všude' : chainName(chain),
+                          ),
+                          selected: _chain == chain,
+                          onSelected: (_) => _change(() => _chain = chain),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 4),
+                SwitchListTile(
+                  key: const ValueKey('menu-only-cookbook'),
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: const Text('Jen z naší kuchařky'),
+                  value: _onlyCookbook,
+                  onChanged: (v) => _change(() => _onlyCookbook = v),
+                ),
                 const SizedBox(height: 6),
                 Text(
                   'Oběd a večeře 7 dní. Jedno vaření = ${_portions.portions} '
@@ -251,12 +305,13 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
           ),
           const SizedBox(height: 10),
           if (menu.cooks.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.event_busy_rounded,
               title: 'Z akcí teď nejde sestavit jídelníček',
-              message:
-                  'Nejdřív klepněte na Najít akce. Nové letáky vycházejí '
-                  'obvykle ve středu a ve čtvrtek.',
+              message: _chain != null || _onlyCookbook
+                  ? 'Zkuste jiný obchod nebo vypněte „Jen z naší kuchařky“.'
+                  : 'Nejdřív klepněte na Najít akce. Nové letáky vycházejí '
+                        'obvykle ve středu a ve čtvrtek.',
             )
           else ...[
             Text(
@@ -295,15 +350,23 @@ class _WeekMenuScreenState extends ConsumerState<WeekMenuScreen> {
               ),
             const SizedBox(height: 12),
             FilledButton.icon(
-              onPressed: _saving ? null : _save,
+              onPressed: _saving || identical(_planned, menu) ? null : _save,
               icon: const Icon(Icons.event_available_rounded),
-              label: const Text('Uložit do plánu vaření'),
+              label: Text(
+                identical(_planned, menu)
+                    ? 'Uloženo v plánu vaření'
+                    : 'Uložit do plánu vaření',
+              ),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
-              onPressed: _saving ? null : _shop,
+              onPressed: _saving || identical(_shopped, menu) ? null : _shop,
               icon: const Icon(Icons.add_shopping_cart_rounded),
-              label: const Text('Nákupní seznamy po obchodech'),
+              label: Text(
+                identical(_shopped, menu)
+                    ? 'Nákupní seznamy vytvořeny'
+                    : 'Nákupní seznamy po obchodech',
+              ),
             ),
             const SizedBox(height: 8),
             const Text(
@@ -337,9 +400,13 @@ class _CookCard extends StatelessWidget {
     final item = cook.item;
     final validTo = item.validTo;
     return HkCard(
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => SaleDishScreen(item: item)),
-      ),
+      onTap: () => item.dish.recipeId != null
+          ? context.push(Routes.recipe(item.dish.recipeId!))
+          : Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => SaleDishScreen(item: item),
+              ),
+            ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -369,9 +436,20 @@ class _CookCard extends StatelessWidget {
             [
               if (item.chain != null) 'Nákup: ${chainName(item.chain)}',
               if (validTo != null) validityLabel(validTo, today),
+              if (item.dish.recipeId != null) 'z naší kuchařky',
             ].join(' · '),
             style: muted,
           ),
+          if (cook.buyAhead && validTo != null)
+            Text(
+              'V den vaření už akce neplatí – nakupte nejpozději '
+              '${dayShort(validTo)} ${validTo.day}. ${validTo.month}.',
+              style: const TextStyle(
+                color: AppColors.danger,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
+              ),
+            ),
           OfferPhotos([
             for (final line in saleCost(
               item,

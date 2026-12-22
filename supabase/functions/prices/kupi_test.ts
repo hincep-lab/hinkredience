@@ -133,6 +133,16 @@ Deno.test("Lidl: adresa letáku podle data, když se seznam letáků nestáhne",
   ok(fri.includes("akcni-letaky-od-ctvrtka-19-11-22-11-2026"), JSON.stringify(fri));
   ok(lidlGuessSlugs("2026-12-03").includes("akcni-letaky-od-ctvrtka-3-12-6-12-2026"));
   ok(lidlGuessSlugs("2026-12-29").includes("akcni-letak-od-pondeli-28-12-30-12-2026"));
+  // Sváteční leták na celý týden – v pondělí i ve čtvrtek.
+  ok(lidlGuessSlugs("2026-12-21").includes("akcni-letak-od-pondeli-21-12-27-12-2026"));
+  ok(lidlGuessSlugs("2026-12-24").includes("akcni-letak-od-pondeli-21-12-27-12-2026"));
+  ok(lidlGuessSlugs("2026-12-31").includes("akcni-letak-od-pondeli-28-12-3-1-2027"));
+});
+
+Deno.test("COOP: „žádné akce“ na stránce není chyba stahování", async () => {
+  const { coopNoOffers } = await import("./index.ts");
+  ok(coopNoOffers("<main><h1>Letáková nabídka</h1><p>Momentálně nemáme v&nbsp;tomto řetězci\n žádné akce.</p></main>"));
+  ok(!coopNoOffers("<main><h2>Aktuální nabídka</h2></main>"));
 });
 
 Deno.test("kupi.cz: akce už uložená z letáku (jiný název) se jen ověří a dostane fotku, nová se neuloží", async () => {

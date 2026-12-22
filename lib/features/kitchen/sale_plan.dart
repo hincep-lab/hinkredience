@@ -41,6 +41,11 @@ String chainName(String? chain) =>
 Future<Recipe> ensureRecipe(WidgetRef ref, Dish dish) async {
   final repository = await ref.read(recipeRepositoryProvider.future);
   final recipes = ref.read(allRecipesProvider).value ?? const <Recipe>[];
+  if (dish.recipeId case final id?) {
+    for (final r in recipes) {
+      if (r.id == id && r.deletedAt == null) return r;
+    }
+  }
   final title = foldText(dish.title.trim());
   for (final r in recipes) {
     if (r.deletedAt == null && foldText(r.title.trim()) == title) return r;
