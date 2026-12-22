@@ -236,6 +236,7 @@ class _HinkulinGalleryState extends ConsumerState<HinkulinGallery> {
             clip: _clip,
             take: _take,
             size: 200,
+            backdrop: AppColors.card,
             animate: s.moves,
             portrait: s.portrait,
             onFinish: () {},
