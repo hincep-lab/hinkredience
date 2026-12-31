@@ -22,6 +22,7 @@ import 'package:hinkredience/features/photos/photo_editor.dart';
 import 'package:hinkredience/features/more/timer_screen.dart';
 import 'package:hinkredience/features/recipes/recipe_detail_screen.dart';
 import 'package:hinkredience/features/recipes/tags_screen.dart';
+import 'package:hinkredience/features/shell/main_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -752,11 +753,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, Routes.home);
 
-    // 3. Zpět na Domů: teprve teď se aplikace může zavřít.
-    expect(await tester.binding.handlePopRoute(), isFalse);
+    // 3. Zpět na Domů: odchod je možný jen po potvrzení.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Ukončit HINKredience?'), findsOneWidget);
+    await tester.tap(find.text('Zůstat'));
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, Routes.home);
   });
 
-  testWidgets('Domů: Zpět zruší vybranou kategorii, až pak zavře', (
+  testWidgets('Domů: Zpět zruší vybranou kategorii, odchod potvrdí', (
     tester,
   ) async {
     await pumpApp(tester, location: Routes.home, recipes: [sampleRecipe()]);
@@ -770,12 +776,21 @@ void main() {
     await tester.tap(pork.hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Aktivní filtry: 1'), findsOneWidget);
+    // Kořen musí blokovat i prediktivní gesto Androidu (nikoli jen
+    // simulované handlePopRoute, které může obsloužit vnořená trasa).
+    final shellRoute = ModalRoute.of(tester.element(find.byType(MainShell)));
+    expect(shellRoute?.popDisposition, RoutePopDisposition.doNotPop);
 
-    expect(await tester.binding.handlePopRoute(), isTrue);
+    expect(await shellRoute!.navigator!.maybePop(), isTrue);
     await tester.pumpAndSettle();
     expect(find.text('Aktivní filtry: 1'), findsNothing);
 
-    expect(await tester.binding.handlePopRoute(), isFalse);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Ukončit HINKredience?'), findsOneWidget);
+    await tester.tap(find.text('Zůstat'));
+    await tester.pumpAndSettle();
+    expect(find.text('HINKredience°'), findsOneWidget);
   });
 
   testWidgets('Zpět vrací na předchozí záložku', (tester) async {

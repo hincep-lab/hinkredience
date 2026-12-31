@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -13,9 +14,10 @@ import '../../core/quick_timers.dart';
 /// Plán, Více). Oblíbené a Štítky jsou filtry v Receptech. Nad navigací se ukáže
 /// doběhnutá minutka, ať jste na kterékoli záložce.
 class MainShell extends ConsumerStatefulWidget {
-  const MainShell({super.key, required this.shell});
+  const MainShell({super.key, required this.shell, required this.branchKeys});
 
   final StatefulNavigationShell shell;
+  final List<GlobalKey<NavigatorState>> branchKeys;
 
   @override
   ConsumerState<MainShell> createState() => _MainShellState();
@@ -23,8 +25,9 @@ class MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<MainShell> {
   /// Dříve otevřené záložky: Zpět vrací na předchozí záložku a z jiné
-  /// než Domů nejpozději na Domů; aplikaci zavře až Zpět na Domů.
+  /// než Domů nejpozději na Domů. Zavření vyžaduje potvrzení.
   final _tabs = <int>[];
+  bool _handlingBack = false;
 
   StatefulNavigationShell get shell => widget.shell;
 
@@ -42,12 +45,48 @@ class _MainShellState extends ConsumerState<MainShell> {
     );
   }
 
-  void _back() {
-    final current = shell.currentIndex;
-    _tabs.remove(current);
-    final previous = _tabs.isNotEmpty ? _tabs.removeLast() : 0;
-    shell.goBranch(previous);
-    setState(() {});
+  Future<void> _back() async {
+    if (_handlingBack) return;
+    _handlingBack = true;
+    try {
+      final current = shell.currentIndex;
+      // go_router má vlastní navigátor pro každou záložku. Při systémovém
+      // gestu musí kořenová trasa nejprve předat Zpět aktivnímu navigátoru.
+      // maybePop respektuje jeho PopScope (hledání, kategorie, filtry),
+      // i když záložka obsahuje jen jedinou stránku.
+      final handled =
+          await widget.branchKeys[current].currentState?.maybePop() ?? false;
+      if (!mounted || handled || current != shell.currentIndex) return;
+      if (current != 0) {
+        _tabs.remove(current);
+        final previous = _tabs.isNotEmpty ? _tabs.removeLast() : 0;
+        shell.goBranch(previous);
+        setState(() {});
+        return;
+      }
+
+      // Na čisté úvodní obrazovce appku nikdy neukončí náhodné gesto.
+      final exit = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Ukončit HINKredience?'),
+          content: const Text('Chceš odejít z aplikace?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Zůstat'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Ukončit'),
+            ),
+          ],
+        ),
+      );
+      if (mounted && exit == true) await SystemNavigator.pop();
+    } finally {
+      _handlingBack = false;
+    }
   }
 
   @override
@@ -55,11 +94,12 @@ class _MainShellState extends ConsumerState<MainShell> {
     ref.watch(quickTimersProvider);
     final ringing = ref.read(quickTimersProvider.notifier).ringing();
     // Na webu řídí Zpět prohlížeč (záložky jsou v adrese).
-    final canClose = kIsWeb || shell.currentIndex == 0;
+    // Na Androidu drží kořenová trasa gesto Zpět ve Flutteru i tehdy,
+    // když vnořený navigátor nemá další stránku v historii.
     return PopScope(
-      canPop: canClose,
+      canPop: kIsWeb,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _back();
+        if (!kIsWeb && !didPop) _back();
       },
       child: _scaffold(context, ringing),
     );
