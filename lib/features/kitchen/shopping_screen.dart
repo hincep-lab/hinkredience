@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app/kitchen_providers.dart';
@@ -8,6 +10,7 @@ import '../../core/app_colors.dart';
 import '../../core/kitchen_math.dart';
 import '../../core/material.dart';
 import '../../core/shopping.dart';
+import '../../core/shopping_photo.dart';
 import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../core/best_buy.dart';
@@ -59,13 +62,18 @@ class _ShoppingScreenState extends ConsumerState<ShoppingScreen> {
     if (result == null) return;
     final d = result.draft;
     final docs = await ref.read(docsRepositoryProvider.future);
+    final current = (await docs.shopping(listId: listId))
+        .where((i) => i.id == item.id)
+        .firstOrNull;
+    if (current == null) return;
     await docs.saveShoppingItem(
-      item.copyWith(
+      current.copyWith(
         name: d.name,
         quantity: d.quantity,
         unit: d.unit,
         category: d.category,
         note: d.note,
+        photoBase64: d.photoBase64,
       ),
     );
   }
@@ -567,93 +575,114 @@ class _ItemTile extends StatelessWidget {
         child: Material(
           color: done ? AppColors.backgroundSecondary : AppColors.card,
           borderRadius: BorderRadius.circular(14),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(12),
-            onTap: onToggle,
-            onLongPress: onEdit,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 60),
-              child: Row(
-                children: [
-                  Semantics(
-                    label: done ? 'Koupeno' : 'Koupit',
-                    child: Transform.scale(
-                      scale: 1.4,
-                      child: Checkbox(
-                        value: done,
-                        shape: const CircleBorder(),
-                        onChanged: (_) => onToggle(),
-                        activeColor: AppColors.success,
-                        side: const BorderSide(
-                          color: AppColors.copperGold,
-                          width: 2,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 60),
+            child: Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: onEdit,
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+                      child: Row(
                         children: [
-                          Text(
-                            item.name,
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: done
-                                  ? FontWeight.w400
-                                  : FontWeight.w600,
-                              decoration: done
-                                  ? TextDecoration.lineThrough
-                                  : null,
-                              color: done ? AppColors.textSecondary : null,
-                            ),
-                          ),
-                          if (subtitle.isNotEmpty)
-                            Text(
-                              subtitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontSize: 13.5,
-                                color: AppColors.textSecondary,
+                          if (decodeShoppingPhoto(item.photoBase64)
+                              case final bytes?) ...[
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.memory(
+                                bytes,
+                                key: ValueKey('shopping-photo-${item.id}'),
+                                width: 52,
+                                height: 52,
+                                fit: BoxFit.cover,
+                                cacheWidth: 160,
+                                errorBuilder: (_, _, _) => const SizedBox(
+                                  width: 52,
+                                  height: 52,
+                                  child: Icon(Icons.broken_image_outlined),
+                                ),
                               ),
                             ),
-                          ?tag,
+                            const SizedBox(width: 10),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  item.name,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: done
+                                        ? FontWeight.w400
+                                        : FontWeight.w600,
+                                    decoration: done
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                    color: done
+                                        ? AppColors.textSecondary
+                                        : null,
+                                  ),
+                                ),
+                                if (subtitle.isNotEmpty)
+                                  Text(
+                                    subtitle,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      color: AppColors.textSecondary,
+                                    ),
+                                  ),
+                                ?tag,
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.sizeOf(context).width * .20,
+                            ),
+                            child: Text(
+                              amount,
+                              textAlign: TextAlign.end,
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: done
+                                    ? AppColors.textSecondary
+                                    : AppColors.copperGold,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.edit_outlined, size: 18),
                         ],
                       ),
                     ),
                   ),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.sizeOf(context).width * .31,
-                    ),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: onEdit,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 14,
-                        ),
-                        child: Text(
-                          amount.isEmpty ? 'Upravit' : amount,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            fontSize: amount.isEmpty ? 14 : 17,
-                            color: done || amount.isEmpty
-                                ? AppColors.textSecondary
-                                : AppColors.copperGold,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
+                ),
+                Semantics(
+                  label: done ? 'Vrátit mezi chybějící' : 'Označit nakoupené',
+                  child: Transform.scale(
+                    scale: 1.3,
+                    child: Checkbox(
+                      key: ValueKey('shopping-check-${item.id}'),
+                      value: done,
+                      shape: const CircleBorder(),
+                      onChanged: (_) => onToggle(),
+                      activeColor: AppColors.success,
+                      side: const BorderSide(
+                        color: AppColors.copperGold,
+                        width: 2,
                       ),
                     ),
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 6),
+              ],
             ),
           ),
         ),
@@ -698,6 +727,39 @@ class _ItemSheetState extends State<_ItemSheet> {
       ? null
       : categoryOf(widget.item!);
 
+  // Null = fotka nebyla změněna, prázdný řetězec = byla odstraněna.
+  String? _photoChange;
+  bool _pickingPhoto = false;
+  String? get _photo => _photoChange ?? widget.item?.photoBase64;
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    if (_pickingPhoto) return;
+    setState(() => _pickingPhoto = true);
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1200,
+        maxHeight: 1200,
+        imageQuality: 85,
+      );
+      if (picked == null || !mounted) return;
+      final encoded = await compute(
+        encodeShoppingPhoto,
+        await picked.readAsBytes(),
+      );
+      if (!mounted) return;
+      if (encoded == null) {
+        showMessage(context, 'Fotku se nepodařilo načíst.');
+        return;
+      }
+      setState(() => _photoChange = encoded);
+    } catch (_) {
+      if (mounted) showMessage(context, 'Fotku se nepodařilo otevřít.');
+    } finally {
+      if (mounted) setState(() => _pickingPhoto = false);
+    }
+  }
+
   @override
   void dispose() {
     _name.dispose();
@@ -712,6 +774,7 @@ class _ItemSheetState extends State<_ItemSheet> {
       _category ?? guessCategory(_name.text.trim());
 
   void _submit({required bool again}) {
+    if (_pickingPhoto) return;
     var name = _name.text.trim();
     if (name.isEmpty) return;
     var quantity = double.tryParse(_amount.text.trim().replaceAll(',', '.'));
@@ -732,6 +795,7 @@ class _ItemSheetState extends State<_ItemSheet> {
         unit: unit,
         category: _category ?? guessCategory(name),
         note: _note.text.trim(),
+        photoBase64: _photoChange,
       ),
       again: again,
     ));
@@ -821,6 +885,50 @@ class _ItemSheetState extends State<_ItemSheet> {
                 counterText: '',
               ),
             ),
+            const SizedBox(height: 14),
+            if (decodeShoppingPhoto(_photo) case final bytes?) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.memory(
+                  bytes,
+                  height: 160,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) =>
+                      const Icon(Icons.broken_image_outlined),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _pickingPhoto
+                    ? null
+                    : () => setState(() => _photoChange = ''),
+                icon: const Icon(Icons.delete_outline),
+                label: const Text('Odstranit fotku'),
+              ),
+            ],
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _pickingPhoto
+                      ? null
+                      : () => _pickPhoto(ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_outlined),
+                  label: Text(
+                    (_photo ?? '').isEmpty ? 'Přidat fotku' : 'Změnit fotku',
+                  ),
+                ),
+                if (!kIsWeb)
+                  OutlinedButton.icon(
+                    onPressed: _pickingPhoto
+                        ? null
+                        : () => _pickPhoto(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: const Text('Vyfotit'),
+                  ),
+              ],
+            ),
+            if (_pickingPhoto) const LinearProgressIndicator(),
             const SizedBox(height: 18),
             Row(
               children: [
@@ -830,7 +938,9 @@ class _ItemSheetState extends State<_ItemSheet> {
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(52),
                       ),
-                      onPressed: () => _submit(again: true),
+                      onPressed: _pickingPhoto
+                          ? null
+                          : () => _submit(again: true),
                       child: const Text('Přidat a další'),
                     ),
                   ),
@@ -840,7 +950,9 @@ class _ItemSheetState extends State<_ItemSheet> {
                     style: FilledButton.styleFrom(
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    onPressed: () => _submit(again: false),
+                    onPressed: _pickingPhoto
+                        ? null
+                        : () => _submit(again: false),
                     child: Text(editing ? 'Uložit' : 'Přidat'),
                   ),
                 ),

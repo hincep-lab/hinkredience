@@ -202,6 +202,7 @@ void main() {
         'unit': 'g',
         'category': 'mlecne',
         'note': '',
+        'photo_base64': '/9j/AAAA',
         'checked': false,
         'sources': <String>[],
         'created_at': env.now.toIso8601String(),
@@ -212,12 +213,17 @@ void main() {
       expect(lists.single.name, 'Kuře na paprice');
       final butter = (await docs.shopping(listId: 'l1')).single;
       expect(butter.category, 'mlecne');
+      expect(butter.photoBase64, '/9j/AAAA');
 
       env.advance(const Duration(minutes: 1));
       await docs.saveShoppingItem(butter.copyWith(checked: true));
       await sync.sync();
       expect(remote.rows[DocKind.shopping]!['i1']!.data['checked'], isTrue);
       expect(remote.rows[DocKind.shopping]!['i1']!.data['list_id'], 'l1');
+      expect(
+        remote.rows[DocKind.shopping]!['i1']!.data['photo_base64'],
+        '/9j/AAAA',
+      );
       expect(await docs.dirtyCount(), 0);
     },
   );
