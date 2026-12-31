@@ -25,6 +25,7 @@ import '../../core/screen_wake.dart';
 import '../../core/recipe_time.dart';
 import '../../core/recipe_pairings.dart';
 import '../../core/recipe_marinades.dart';
+import '../../core/recipe_link_notes.dart';
 import '../../core/widgets.dart';
 import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
@@ -426,10 +427,17 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     final theme = Theme.of(context);
     final servings = _shown(recipe);
     final aiEnabled = ref.watch(aiEnabledProvider);
-    final marinade = schnitzelMarinadeFor(
-      recipe,
-      ref.watch(recipesProvider).value ?? const <Recipe>[],
-    );
+    final catalog = ref.watch(recipesProvider).value ?? const <Recipe>[];
+    final linkedCatalog = {
+      for (final item in catalog)
+        if (!item.isDeleted && item.id != recipe.id)
+          item.id.toLowerCase(): item,
+    };
+    final linkedRecipes = [
+      for (final id in recipeLinkIds(recipe.notes))
+        if (linkedCatalog[id] case final item?) item,
+    ];
+    final marinade = schnitzelMarinadeFor(recipe, catalog);
     final shown = _mild ? withoutChilli(recipe) : recipe;
     final useAlt = _altYield && recipe.hasAltYield;
     final primaryYield = YieldUnit.normalize(recipe.yieldUnit);
@@ -667,7 +675,22 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
                     ),
                   ),
                 ],
-                if (marinade != null)
+                if (!recipe.isDeleted && linkedRecipes.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text('Navazující recepty', style: theme.textTheme.titleSmall),
+                  for (final linked in linkedRecipes)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: OutlinedButton.icon(
+                        key: ValueKey('recipe-linked-${linked.id}'),
+                        onPressed: () => context.push(Routes.recipe(linked.id)),
+                        icon: const Icon(Icons.link_rounded, size: 18),
+                        label: Text('Připravit: ${linked.title}'),
+                      ),
+                    ),
+                ],
+                if (marinade != null &&
+                    !linkedRecipes.any((linked) => linked.id == marinade.id))
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: OutlinedButton.icon(

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../core/formatters.dart';
 import '../core/kitchen_math.dart';
 import '../core/recipe_time.dart';
+import '../core/recipe_link_notes.dart';
 
 /// Viditelnost receptu.
 abstract final class RecipeVisibility {
@@ -563,11 +564,12 @@ class Recipe {
         buffer.writeln('${i + 1}. ${steps[i].instruction}');
       }
     }
-    if (notes.isNotEmpty) {
+    final shareNotes = recipeLinkFreeNotes(notes);
+    if (shareNotes.isNotEmpty) {
       buffer
         ..writeln()
         ..writeln('POZNÁMKY')
-        ..writeln(notes);
+        ..writeln(shareNotes);
     }
     buffer
       ..writeln()

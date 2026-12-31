@@ -233,6 +233,7 @@ class _NotesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final versions = ref.watch(recipeVersionsProvider(recipe.id));
+    final notes = recipeLinkFreeNotes(recipe.notes);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,18 +256,16 @@ class _NotesTab extends ConsumerWidget {
         Text('Poznámky', style: theme.textTheme.titleMedium),
         const SizedBox(height: 6),
         Text(
-          recipe.notes.isEmpty
+          notes.isEmpty
               ? 'Zatím bez poznámek.'
               : scaleRangesInText(
-                  recipe.notes,
+                  notes,
                   scaleFactor(recipe.servings, servings),
                   requireUnit: true,
                 ),
           style: TextStyle(
             height: 1.45,
-            color: recipe.notes.isEmpty
-                ? AppColors.textSecondary
-                : AppColors.text,
+            color: notes.isEmpty ? AppColors.textSecondary : AppColors.text,
           ),
         ),
         if (recipe.sourceUrl != null && recipe.sourceUrl!.isNotEmpty) ...[
