@@ -523,6 +523,7 @@ class ShoppingItem {
     this.listId,
     this.category = '',
     this.note = '',
+    this.photoBase64,
   });
 
   final String id;
@@ -538,6 +539,9 @@ class ShoppingItem {
 
   /// Upřesnění, např. „podle chuti“, „31 %“.
   final String note;
+
+  /// Malý JPEG produktu. Null = bez fotky, prázdný řetězec = odstraněna.
+  final String? photoBase64;
 
   /// Už je v košíku.
   final bool checked;
@@ -558,12 +562,14 @@ class ShoppingItem {
     String? listId,
     String? category,
     String? note,
+    String? photoBase64,
     DateTime? updatedAt,
   }) => ShoppingItem(
     id: id,
     listId: listId ?? this.listId,
     category: category ?? this.category,
     note: note ?? this.note,
+    photoBase64: photoBase64 ?? this.photoBase64,
     name: name ?? this.name,
     quantity: identical(quantity, _keep) ? this.quantity : quantity as double?,
     unit: unit ?? this.unit,
@@ -578,6 +584,7 @@ class ShoppingItem {
     'list_id': ?listId,
     'category': category,
     'note': note,
+    'photo_base64': ?photoBase64,
     'name': name,
     'quantity': ?quantity,
     'unit': unit,
@@ -594,6 +601,7 @@ class ShoppingItem {
       listId: json['list_id'] as String?,
       category: json['category'] as String? ?? '',
       note: json['note'] as String? ?? '',
+      photoBase64: json['photo_base64'] as String?,
       name: json['name'] as String? ?? '',
       quantity: (json['quantity'] as num?)?.toDouble(),
       unit: json['unit'] as String? ?? '',

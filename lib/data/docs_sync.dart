@@ -454,6 +454,8 @@ class SupabaseRemoteDocs implements RemoteDocs {
         'unit': row['unit'] ?? '',
         'category': row['category'] ?? '',
         'note': row['note'] ?? '',
+        if (row.containsKey('photo_base64'))
+          'photo_base64': row['photo_base64'],
         'checked': row['is_checked'] == true,
         'sources': row['sources'] ?? const [],
         'created_at': row['created_at'],
@@ -568,6 +570,7 @@ class SupabaseRemoteDocs implements RemoteDocs {
           'unit': d['unit'] ?? '',
           'category': d['category'] ?? '',
           'note': d['note'] ?? '',
+          if (d['photo_base64'] != null) 'photo_base64': d['photo_base64'],
           'is_checked': d['checked'] == true,
           'sources': d['sources'] ?? const [],
           'created_at': d['created_at'],

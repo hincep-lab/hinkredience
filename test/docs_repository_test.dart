@@ -127,6 +127,25 @@ void main() {
     expect((await docs.shopping()).map((i) => i.name), ['Mléko']);
   });
 
+  test('fotka nákupu se zachová při úpravě, odškrtnutí i sloučení', () async {
+    const photo = '/9j/AAAA';
+    await docs.addToShopping(const [
+      ShoppingDraft(name: 'Mléko', quantity: 1, unit: 'l', photoBase64: photo),
+    ]);
+    await docs.addToShopping(const [
+      ShoppingDraft(name: 'Mléko', quantity: 1, unit: 'l'),
+    ]);
+    final item = (await docs.shopping()).single;
+    expect(item.photoBase64, photo);
+    await docs.saveShoppingItem(item.copyWith(checked: true, note: 'Bio'));
+    final reopened = await env.docs('test.db');
+    final saved = (await reopened.shopping()).single;
+    expect(saved.checked, isTrue);
+    expect(saved.photoBase64, photo);
+    await reopened.saveShoppingItem(saved.copyWith(photoBase64: ''));
+    expect((await reopened.shopping()).single.photoBase64, '');
+  });
+
   test(
     'změna ze serveru zachová fotky v telefonu, starší nepřepíše novější',
     () async {

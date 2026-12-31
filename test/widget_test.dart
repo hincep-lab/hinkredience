@@ -11,6 +11,7 @@ import 'package:hinkredience/app/router.dart';
 import 'package:hinkredience/core/app_theme.dart';
 import 'package:hinkredience/core/material.dart';
 import 'package:hinkredience/core/screen_wake.dart';
+import 'package:hinkredience/core/shopping_photo.dart';
 import 'package:hinkredience/data/docs_repository.dart';
 import 'package:hinkredience/data/kitchen_docs.dart';
 import 'package:hinkredience/data/photo_store.dart';
@@ -22,6 +23,8 @@ import 'package:hinkredience/features/photos/photo_editor.dart';
 import 'package:hinkredience/features/more/timer_screen.dart';
 import 'package:hinkredience/features/recipes/recipe_detail_screen.dart';
 import 'package:hinkredience/features/recipes/tags_screen.dart';
+import 'package:hinkredience/features/shell/main_shell.dart';
+import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support.dart';
@@ -752,11 +755,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(router.routerDelegate.currentConfiguration.uri.path, Routes.home);
 
-    // 3. Zpět na Domů: teprve teď se aplikace může zavřít.
-    expect(await tester.binding.handlePopRoute(), isFalse);
+    // 3. Zpět na Domů: odchod je možný jen po potvrzení.
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Ukončit HINKredience?'), findsOneWidget);
+    await tester.tap(find.text('Zůstat'));
+    await tester.pumpAndSettle();
+    expect(router.routerDelegate.currentConfiguration.uri.path, Routes.home);
   });
 
-  testWidgets('Domů: Zpět zruší vybranou kategorii, až pak zavře', (
+  testWidgets('Domů: Zpět zruší vybranou kategorii, odchod potvrdí', (
     tester,
   ) async {
     await pumpApp(tester, location: Routes.home, recipes: [sampleRecipe()]);
@@ -770,12 +778,21 @@ void main() {
     await tester.tap(pork.hitTestable());
     await tester.pumpAndSettle();
     expect(find.text('Aktivní filtry: 1'), findsOneWidget);
+    // Kořen musí blokovat i prediktivní gesto Androidu (nikoli jen
+    // simulované handlePopRoute, které může obsloužit vnořená trasa).
+    final shellRoute = ModalRoute.of(tester.element(find.byType(MainShell)));
+    expect(shellRoute?.popDisposition, RoutePopDisposition.doNotPop);
 
-    expect(await tester.binding.handlePopRoute(), isTrue);
+    expect(await shellRoute!.navigator!.maybePop(), isTrue);
     await tester.pumpAndSettle();
     expect(find.text('Aktivní filtry: 1'), findsNothing);
 
-    expect(await tester.binding.handlePopRoute(), isFalse);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text('Ukončit HINKredience?'), findsOneWidget);
+    await tester.tap(find.text('Zůstat'));
+    await tester.pumpAndSettle();
+    expect(find.text('HINKredience°'), findsOneWidget);
   });
 
   testWidgets('Zpět vrací na předchozí záložku', (tester) async {
@@ -1356,6 +1373,57 @@ void main() {
         find.text('Nejvýhodnější nákup – ceny zatím neznám'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('klepnutí na nákup otevře úpravu, odškrtnutí je zvlášť', (
+      tester,
+    ) async {
+      await pumpApp(
+        tester,
+        location: Routes.shoppingList('l1'),
+        shoppingLists: [kure],
+        shoppingItems: items,
+      );
+      await tester.tap(find.text('Kuřecí stehna s kostí'));
+      await tester.pumpAndSettle();
+      expect(find.text('Upravit položku'), findsOneWidget);
+      expect(find.text('Přidat fotku'), findsOneWidget);
+      expect(
+        tester
+            .widget<Checkbox>(find.byKey(const ValueKey('shopping-check-1')))
+            .value,
+        isFalse,
+      );
+      Navigator.of(tester.element(find.text('Upravit položku'))).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('shopping-check-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Upravit položku'), findsNothing);
+    });
+
+    testWidgets('fotka je vidět u položky a v úpravě ji lze odstranit', (
+      tester,
+    ) async {
+      final photo = encodeShoppingPhoto(
+        img.encodePng(img.Image(width: 20, height: 20)),
+      )!;
+      await pumpApp(
+        tester,
+        location: Routes.shoppingList('l1'),
+        shoppingLists: [kure],
+        shoppingItems: [items.first.copyWith(photoBase64: photo)],
+      );
+      final thumbnail = find.byKey(const ValueKey('shopping-photo-1'));
+      expect(thumbnail, findsOneWidget);
+      await tester.tap(thumbnail);
+      await tester.pumpAndSettle();
+      expect(find.text('Upravit položku'), findsOneWidget);
+      final remove = find.text('Odstranit fotku');
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('Přidat fotku'), findsOneWidget);
+      expect(find.text('Odstranit fotku'), findsNothing);
     });
 
     testWidgets('formulář položky odhadne kategorii podle názvu', (

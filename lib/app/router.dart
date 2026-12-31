@@ -146,6 +146,7 @@ abstract final class Routes {
 
 GoRouter createRouter({String initialLocation = Routes.splash}) {
   final rootKey = GlobalKey<NavigatorState>();
+  final branchKeys = List.generate(5, (_) => GlobalKey<NavigatorState>());
 
   Page<void> page(GoRouterState state, Widget child) =>
       MaterialPage<void>(key: state.pageKey, child: child);
@@ -167,9 +168,11 @@ GoRouter createRouter({String initialLocation = Routes.splash}) {
         pageBuilder: (context, state) => page(state, const AuthScreen()),
       ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => MainShell(shell: shell),
+        builder: (context, state, shell) =>
+            MainShell(shell: shell, branchKeys: branchKeys),
         branches: [
           StatefulShellBranch(
+            navigatorKey: branchKeys[0],
             routes: [
               GoRoute(
                 path: Routes.home,
@@ -178,6 +181,7 @@ GoRouter createRouter({String initialLocation = Routes.splash}) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: branchKeys[1],
             routes: [
               GoRoute(
                 path: Routes.recipes,
@@ -194,6 +198,7 @@ GoRouter createRouter({String initialLocation = Routes.splash}) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: branchKeys[2],
             routes: [
               GoRoute(
                 path: Routes.shopping,
@@ -203,6 +208,7 @@ GoRouter createRouter({String initialLocation = Routes.splash}) {
             ],
           ),
           StatefulShellBranch(
+            navigatorKey: branchKeys[3],
             routes: [
               GoRoute(
                 path: Routes.plan,
@@ -213,6 +219,7 @@ GoRouter createRouter({String initialLocation = Routes.splash}) {
           // Více: nabídka nástrojů. Nástroje (/more/…) se otevírají
           // nad aktuální záložkou, takže Zpět vrací tam, odkud přišly.
           StatefulShellBranch(
+            navigatorKey: branchKeys[4],
             routes: [
               GoRoute(
                 path: Routes.more,

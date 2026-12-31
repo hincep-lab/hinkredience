@@ -10,6 +10,7 @@ class ShoppingDraft {
     this.source = '',
     this.category = '',
     this.note = '',
+    this.photoBase64,
   });
 
   final String name;
@@ -22,6 +23,7 @@ class ShoppingDraft {
   /// Kategorie; prázdná = odhadne se podle názvu ([guessCategory]).
   final String category;
   final String note;
+  final String? photoBase64;
 }
 
 /// Výsledek sloučení: položky, které je potřeba uložit (nové i změněné).
@@ -283,6 +285,8 @@ String categoryOf(ShoppingItem item) => item.category.isEmpty
 // ------------------------------------------------------------- slučování
 
 ShoppingItem? _findTarget(List<ShoppingItem> open, ShoppingDraft draft) {
+  // Fotka identifikuje konkrétní výrobek: neslučovat s jinou položkou.
+  if ((draft.photoBase64 ?? '').isNotEmpty) return null;
   final key = _nameKey(draft.name);
   final quantity = (draft.quantity ?? 0) > 0 ? draft.quantity : null;
   final base = quantity == null ? null : toBaseUnit(quantity, draft.unit);
@@ -390,6 +394,7 @@ ShoppingMerge mergeShopping({
             ? guessCategory(name)
             : ShoppingCategory.normalize(draft.category),
         note: draft.note,
+        photoBase64: draft.photoBase64,
         sources: withSource(const [], draft.source),
         createdAt: now,
         updatedAt: now,

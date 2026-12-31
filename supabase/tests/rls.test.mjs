@@ -694,6 +694,25 @@ test('nákupní seznamy: více seznamů, cizí uživatel nic nevidí ani nezměn
   assert.equal(checked.rows[0].is_checked, true);
 });
 
+test('fotky nákupních položek jsou soukromé, omezené a přežijí starší klient', async () => {
+  const h = (await as(PAVEL, "insert into households (name) values ('Foto rodina') returning id")).rows[0].id;
+  await as(PAVEL, 'insert into household_members (household_id, user_id) values ($1, $2)', [h, MARTINKA]);
+  const list = (await as(PAVEL, "insert into shopping_lists (name, household_id) values ('Foto', $1) returning id", [h])).rows[0].id;
+  const jpeg = '/9j/AAAA';
+  const id = (await as(PAVEL, "insert into shopping_items (list_id, name, photo_base64) values ($1, 'Mléko', $2) returning id", [list, jpeg])).rows[0].id;
+  assert.equal((await as(MARTINKA, 'select photo_base64 from shopping_items where id = $1', [id])).rows[0].photo_base64, jpeg);
+  assert.equal((await as(CIZI, 'select photo_base64 from shopping_items where id = $1', [id])).rows.length, 0);
+  assert.equal((await as(CIZI, "update shopping_items set photo_base64 = '' where id = $1 returning id", [id])).rows.length, 0);
+  await as(MARTINKA, "insert into shopping_items (id, list_id, name, is_checked) values ($1, $2, 'Mléko', true) on conflict (id) do update set is_checked = excluded.is_checked", [id, list]);
+  assert.equal((await as(PAVEL, 'select photo_base64 from shopping_items where id = $1', [id])).rows[0].photo_base64, jpeg);
+  await assert.rejects(as(PAVEL, 'update shopping_items set photo_base64 = $2 where id = $1', [id, '/9j/' + 'A'.repeat(131072)]), /shopping_items_photo_check/);
+  await assert.rejects(as(PAVEL, 'update shopping_items set photo_base64 = $2 where id = $1', [id, '<svg>']), /shopping_items_photo_check/);
+  await as(MARTINKA, "update shopping_items set photo_base64 = '' where id = $1", [id]);
+  assert.equal((await as(PAVEL, 'select photo_base64 from shopping_items where id = $1', [id])).rows[0].photo_base64, '');
+  const old = await as(PAVEL, "insert into shopping_items (list_id, name) values ($1, 'Máslo') returning photo_base64", [list]);
+  assert.equal(old.rows[0].photo_base64, null);
+});
+
 test('nákupní seznamy: kontroly vstupů a ochrana vlastníka', async () => {
   const lid = (await as(PAVEL, `insert into public.shopping_lists (name) values ('Kontroly') returning id`)).rows[0].id;
   await assert.rejects(as(PAVEL, `insert into public.shopping_items (list_id, name, quantity) values ($1, 'X', -1)`, [lid]), /quantity_range/);
