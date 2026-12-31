@@ -11,6 +11,7 @@ import 'package:hinkredience/app/router.dart';
 import 'package:hinkredience/core/app_theme.dart';
 import 'package:hinkredience/core/material.dart';
 import 'package:hinkredience/core/screen_wake.dart';
+import 'package:hinkredience/core/recipe_link_notes.dart';
 import 'package:hinkredience/core/shopping_photo.dart';
 import 'package:hinkredience/data/docs_repository.dart';
 import 'package:hinkredience/data/kitchen_docs.dart';
@@ -330,6 +331,51 @@ void main() {
           .recipeId,
       dish.id,
     );
+    expect(button, findsOneWidget);
+  });
+
+  testWidgets('Navazující recept otevře konkrétní recept a umožní návrat', (
+    tester,
+  ) async {
+    const targetId = '11111111-1111-4111-8111-111111111111';
+    const deletedId = '22222222-2222-4222-8222-222222222222';
+    const selfId = '33333333-3333-4333-8333-333333333333';
+    final main =
+        sampleRecipe(
+          id: selfId,
+          title: 'Pečené kuře s glazurou',
+          category: 'Drůbež',
+        ).copyWith(
+          notes: withRecipeLinkNotes('Čistá poznámka', [
+            targetId,
+            deletedId,
+            selfId,
+          ]),
+        );
+    final marinade = sampleRecipe(
+      id: targetId,
+      title: 'Máslovo-česneková injekční marináda',
+      category: 'Marinády',
+    );
+    final deleted = sampleRecipe(id: deletedId)
+        .copyWith(deletedAt: DateTime.utc(2026));
+    await pumpApp(
+      tester,
+      location: Routes.recipe(main.id),
+      recipes: [main, marinade, deleted],
+    );
+    final button = find.byKey(const ValueKey('recipe-linked-$targetId'));
+    expect(
+      find.byKey(const ValueKey('recipe-linked-$deletedId')),
+      findsNothing,
+    );
+    expect(find.byKey(const ValueKey('recipe-linked-$selfId')), findsNothing);
+    await tester.ensureVisible(button);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text(marinade.title), findsOneWidget);
+    await tester.tap(find.byTooltip('Zpět'));
+    await tester.pumpAndSettle();
     expect(button, findsOneWidget);
   });
 

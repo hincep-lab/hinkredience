@@ -14,10 +14,12 @@ import '../../core/material.dart';
 import '../../core/recipe_groups.dart'
     show inferPrepMethods, prepTags, sameTag, suggestedTags;
 import '../../core/recipe_time.dart';
+import '../../core/recipe_link_notes.dart';
 import '../../core/widgets.dart';
 import '../../data/recipe.dart';
 import '../photos/photo_editor.dart';
 import 'recipe_tag_picker.dart';
+import 'recipe_link_picker.dart';
 import 'recipes_screen.dart' show categoryIcon;
 
 /// Vytvoření nového receptu nebo úprava existujícího.
@@ -110,6 +112,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
   /// Recept je sdílený s rodinou (vidí a upravují ho všichni členové).
   bool _shared = false;
   final _notes = TextEditingController();
+  var _linkedRecipeIds = <String>[];
   final _source = TextEditingController();
   final _changeSummary = TextEditingController();
 
@@ -167,7 +170,8 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
             : '';
         _shared = recipe.visibility == RecipeVisibility.household;
         _total.text = recipe.totalMinutes > 0 ? '${recipe.totalMinutes}' : '';
-        _notes.text = recipe.notes;
+        _notes.text = recipeLinkFreeNotes(recipe.notes);
+        _linkedRecipeIds = recipeLinkIds(recipe.notes);
         _source.text = recipe.sourceUrl ?? '';
         _category = recipe.category;
         _rating = recipe.rating;
@@ -394,7 +398,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
       temperatures: _temperatures,
       equipment: _equipment,
       tags: _tags,
-      notes: _notes.text.trim(),
+      notes: withRecipeLinkNotes(_notes.text, _linkedRecipeIds),
       rating: _rating,
       photos: _photos,
       sourceUrl: source.isEmpty ? null : source,
@@ -473,6 +477,26 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
     }
   }
 
+  Future<void> _addLinkedRecipe() async {
+    final catalog = ref.read(recipesProvider).value ?? const <Recipe>[];
+    final id = await showRecipeLinkPicker(
+      context,
+      catalog,
+      currentId: _recipeId,
+      excludedIds: _linkedRecipeIds,
+    );
+    if (!mounted || id == null) return;
+    final normalized = id.toLowerCase();
+    if (normalized == _recipeId.toLowerCase() ||
+        _linkedRecipeIds.contains(normalized)) {
+      return;
+    }
+    setState(() {
+      _linkedRecipeIds.add(normalized);
+      _dirty = true;
+    });
+  }
+
   // ------------------------------------------------------------------- UI
 
   @override
@@ -493,6 +517,10 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
 
     final theme = Theme.of(context);
     final pieces = _yieldUnit == YieldUnit.pieces;
+    final linkedCatalog = {
+      for (final recipe in ref.watch(recipesProvider).value ?? const <Recipe>[])
+        if (!recipe.isDeleted) recipe.id.toLowerCase(): recipe,
+    };
 
     return PopScope(
       canPop: !_dirty,
@@ -807,6 +835,38 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
                 }),
               ),
 
+              const SectionTitle('Navazující recepty'),
+              const Text(
+                'Připoj marinádu, omáčku, těsto, přílohu nebo jakýkoli další recept.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+              for (final id in _linkedRecipeIds)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.link_rounded),
+                  title: Text(linkedCatalog[id]?.title ?? 'Nedostupný recept'),
+                  subtitle: linkedCatalog[id] == null
+                      ? null
+                      : Text(linkedCatalog[id]!.category),
+                  trailing: IconButton(
+                    key: ValueKey('recipe-link-remove-$id'),
+                    tooltip: 'Odebrat odkaz',
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => setState(() {
+                      _linkedRecipeIds.remove(id);
+                      _dirty = true;
+                    }),
+                  ),
+                ),
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OutlinedButton.icon(
+                  key: const Key('recipe-link-add'),
+                  onPressed: _addLinkedRecipe,
+                  icon: const Icon(Icons.add_link_rounded),
+                  label: const Text('Přidat odkaz na recept'),
+                ),
+              ),
               const SectionTitle('Hodnocení'),
               Align(
                 alignment: Alignment.centerLeft,
