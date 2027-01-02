@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <base href="/hinkredience-login/app/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="HINKredience° – Dvě hlavy. Jedna dokonalá chuť.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#120D09">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="HINKredience°">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <title>HINKredience°</title>
+  <style>
+    html, body {
+      margin: 0; height: 100%; background: #120D09;
+      /* Žádné pružné přetahování celé stránky v Safari. */
+      overflow: hidden; overscroll-behavior: none;
+    }
+    /* Aplikace se vykreslí jen do bezpečné plochy: mimo výřez displeje,
+       nad systémovou lištou a nad otevřenou klávesnicí (--kb nastaví skript). */
+    #cookbook {
+      position: fixed;
+      top: var(--top, env(safe-area-inset-top, 0px));
+      left: env(safe-area-inset-left, 0px);
+      right: env(safe-area-inset-right, 0px);
+      bottom: max(var(--bottom, env(safe-area-inset-bottom, 0px)), var(--kb, 0px));
+      overflow: hidden;
+    }
+    #loading {
+      position: fixed; inset: 0; z-index: 2; display: grid; place-content: center;
+      justify-items: center; gap: 14px; text-align: center; background: #120D09;
+      color: #FFD69A; font: 600 18px system-ui, -apple-system, sans-serif;
+    }
+    #loading img { width: 112px; height: 112px; object-fit: contain; }
+    #loading small { color: #EBD3B6; font-size: 14px; font-weight: 400; }
+    #retry {
+      background: #FFAD50; border: none; color: #211307; border-radius: 20px;
+      padding: 12px 25px; font: inherit;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading" role="status">
+    <img alt="" src="assets/assets/images/portrait-still.webp">
+    <strong>HINKredience°</strong>
+    <small id="phase">Kuchařka se načítá…</small>
+    <button id="retry" type="button" hidden>Načíst znovu</button>
+  </div>
+  <div id="cookbook"></div>
+  <script>
+    (function () {
+      'use strict';
+      var loading = document.getElementById('loading');
+      var retry = document.getElementById('retry');
+      var slow = setTimeout(function () {
+        document.getElementById('phase').textContent =
+          navigator.onLine === false
+            ? 'Jsi bez připojení. Zkus to znovu, až bude internet.'
+            : 'Načítání trvá déle. Zkontroluj připojení.';
+        retry.hidden = false;
+      }, 35000);
+      retry.addEventListener('click', function () { location.reload(); });
+      window.addEventListener('flutter-first-frame', function () {
+        clearTimeout(slow);
+        loading.remove();
+      }, { once: true });
+
+      // Klávesnice v Safari zmenší jen viditelnou část stránky. Aplikaci
+      // zmenšíme o její výšku, aby pole pro psaní zůstalo vidět.
+      var vv = window.visualViewport;
+      if (vv) {
+        var root = document.documentElement;
+        var update = function () {
+          var hidden = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+          root.style.setProperty('--kb', hidden > 80 ? hidden + 'px' : '0px');
+          if (hidden > 80) window.scrollTo(0, 0);
+        };
+        vv.addEventListener('resize', update);
+        vv.addEventListener('scroll', update);
+      }
+
+      // Spuštění bez internetu: stejný service worker jako pro oznámení.
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('push_sw.js', { scope: './' })
+            .catch(function () {});
+        });
+      }
+    })();
+  </script>
+  <script src="push.js"></script>
+  <script src="ocr.js"></script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
