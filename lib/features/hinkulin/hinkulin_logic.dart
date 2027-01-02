@@ -525,7 +525,7 @@ String hinkulinContext({Recipe? recipe, double? servings, int? stepIndex}) {
   if (recipe == null) return '';
   final parts = <String>['Otevřený recept: ${recipe.title}.'];
   if (servings != null) {
-    parts.add('Množství: ${yieldLabel(servings, recipe.yieldUnit)}.');
+    parts.add('Množství: ${recipe.amountLabel(servings)}.');
   }
   final steps = recipe.steps;
   if (stepIndex != null && steps.isNotEmpty) {

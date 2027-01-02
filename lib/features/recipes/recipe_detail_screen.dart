@@ -38,6 +38,7 @@ import '../kitchen/add_to_shopping_sheet.dart';
 import 'personal_cards.dart';
 import 'recipe_tag_picker.dart';
 import 'marinade_picker_sheet.dart';
+import 'marinade_amount_dialog.dart';
 import 'recipe_pairings_sheet.dart';
 import '../cooking/actual_amount.dart';
 import '../kitchen/serving_time.dart';
@@ -439,13 +440,15 @@ class _RecipeDetailScreenState extends ConsumerState<RecipeDetailScreen> {
     ];
     final marinade = schnitzelMarinadeFor(recipe, catalog);
     final shown = _mild ? withoutChilli(recipe) : recipe;
-    final useAlt = _altYield && recipe.hasAltYield;
+    final useAlt = !recipe.isMarinade && _altYield && recipe.hasAltYield;
     final primaryYield = YieldUnit.normalize(recipe.yieldUnit);
     final displayYield = useAlt
         ? yieldLabel(
             roundForDisplay(servings * recipe.altYield! / recipe.servings),
             YieldUnit.normalizeVariant(recipe.altYieldUnit)!,
           )
+        : recipe.isMarinade
+        ? recipe.amountLabel(servings)
         : yieldLabel(roundForDisplay(servings), primaryYield);
     final pans = <String>{
       for (final item in recipe.equipment)

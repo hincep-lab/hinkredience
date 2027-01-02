@@ -10,7 +10,6 @@ import '../../app/router.dart';
 import '../../core/app_colors.dart';
 import '../../core/cooking_services.dart';
 import '../../core/formatters.dart';
-import '../../core/kitchen_math.dart';
 import '../../core/material.dart';
 import '../../core/ratios.dart';
 import '../../core/recipe_time.dart';
@@ -226,10 +225,7 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
     if (servings == null || !mounted) return;
     await _update((s) => s.copyWith(servings: servings));
     if (mounted) {
-      showMessage(
-        context,
-        'Přepočítáno na ${yieldLabel(servings, recipe.yieldUnit)}.',
-      );
+      showMessage(context, 'Přepočítáno na ${recipe.amountLabel(servings)}.');
     }
   }
 
@@ -247,9 +243,9 @@ class _CookingScreenState extends ConsumerState<CookingScreen> {
   }
 
   /// Text kroku s množstvím přepočítaným na zvolený počet porcí.
-  String _instruction(Recipe recipe, RecipeStep step) => scaleAmountsInText(
+  String _instruction(Recipe recipe, RecipeStep step) => recipe.scaledStep(
     step.instruction,
-    scaleFactor(recipe.servings, _session?.servings ?? recipe.servings),
+    _session?.servings ?? recipe.servings,
   );
 
   void _readStep(Recipe recipe, int index) {

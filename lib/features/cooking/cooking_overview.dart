@@ -9,6 +9,7 @@ import '../../core/material.dart';
 import '../../core/ratios.dart';
 import '../../data/recipe.dart';
 import 'actual_amount.dart';
+import '../recipes/marinade_amount_dialog.dart';
 
 /// Stav naposledy připravovaného vaření patří jen do tohoto zařízení.
 const cookingPrepPreferenceKey = 'cooking_prep_v1';
@@ -114,11 +115,15 @@ class _CookingPrepSheetState extends State<CookingPrepSheet> {
   Future<void> _changeServings() async {
     final change = widget.onServingsChanged;
     if (change == null || _changingServings) return;
-    final value = await showDialog<double>(
-      context: context,
-      builder: (context) =>
-          _ServingDialog(initial: _servings, unit: widget.recipe.yieldUnit),
-    );
+    final value = widget.recipe.isMarinade
+        ? await askMarinadeAmount(context, widget.recipe, _servings)
+        : await showDialog<double>(
+            context: context,
+            builder: (context) => _ServingDialog(
+              initial: _servings,
+              unit: widget.recipe.yieldUnit,
+            ),
+          );
     if (!mounted || value == null || value == _servings) return;
     setState(() => _changingServings = true);
     try {
@@ -177,7 +182,7 @@ class _CookingPrepSheetState extends State<CookingPrepSheet> {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(
-                  yieldLabel(servings, recipe.yieldUnit),
+                  recipe.amountLabel(servings),
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 if (widget.onServingsChanged != null)
@@ -350,7 +355,7 @@ class CookingStepsSheet extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 22),
           children: [
             Text('Přehled kroků', style: theme.textTheme.titleLarge),
-            Text(yieldLabel(servings, recipe.yieldUnit)),
+            Text(recipe.amountLabel(servings)),
             const SizedBox(height: 12),
             if (steps.isEmpty) const Text('Recept nemá zapsaný postup.'),
             for (var index = 0; index < steps.length; index++)
@@ -430,12 +435,7 @@ class _OverviewStep extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(
-              scaleAmountsInText(
-                step.instruction,
-                scaleFactor(recipe.servings, servings),
-              ),
-            ),
+            Text(recipe.scaledStep(step.instruction, servings)),
             if (details.isNotEmpty) ...[
               const SizedBox(height: 5),
               Text(

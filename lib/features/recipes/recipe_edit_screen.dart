@@ -135,6 +135,7 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
   Object? _loadError;
 
   bool get _isNew => widget.recipeId == null;
+  bool get _isMarinade => foldText(_category.trim()) == 'marinady';
 
   @override
   void initState() {
@@ -148,6 +149,10 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
       if (_isNew) {
         _recipeId = repository.newId();
         _category = widget.initialCategory ?? '';
+        if (_isMarinade) {
+          _servings.text = '1';
+          _yieldUnit = YieldUnit.pieces;
+        }
         _ingredients.add(_IngredientDraft(repository.newId()));
         _steps.add(_StepDraft(repository.newId()));
       } else {
@@ -174,6 +179,10 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
         _linkedRecipeIds = recipeLinkIds(recipe.notes);
         _source.text = recipe.sourceUrl ?? '';
         _category = recipe.category;
+        if (_isMarinade && recipe.marinadeBaseKg != null) {
+          _altYield.text = formatNumber(recipe.marinadeBaseKg!, decimals: 3);
+          _altYieldUnit = YieldUnit.kilograms;
+        }
         _rating = recipe.rating;
         _photos = [...recipe.photos];
         _temperatures = [...recipe.temperatures];
@@ -316,6 +325,10 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
     } else {
       setState(() {
         _category = selected;
+        if (_isNew && _isMarinade) {
+          _servings.text = '1';
+          _yieldUnit = YieldUnit.pieces;
+        }
         _dirty = true;
       });
     }
@@ -386,11 +399,16 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
           ? RecipeVisibility.household
           : RecipeVisibility.private,
       yieldUnit: _yieldUnit,
-      altYield: _altYieldUnit == null ? null : parseQuantity(_altYield.text),
-      altYieldUnit:
-          _altYieldUnit == null || (parseQuantity(_altYield.text) ?? 0) <= 0
-          ? null
-          : _altYieldUnit,
+      altYield: _isMarinade
+          ? parseQuantity(_altYield.text)
+          : (_altYieldUnit == null ? null : parseQuantity(_altYield.text)),
+      altYieldUnit: _isMarinade
+          ? ((parseQuantity(_altYield.text) ?? 0) > 0
+                ? YieldUnit.kilograms
+                : null)
+          : (_altYieldUnit == null || (parseQuantity(_altYield.text) ?? 0) <= 0
+                ? null
+                : _altYieldUnit),
       prepMinutes: int.tryParse(_prep.text.trim()) ?? 0,
       cookMinutes: int.tryParse(_cook.text.trim()) ?? 0,
       restMinutes: int.tryParse(_rest.text.trim()) ?? 0,
@@ -577,110 +595,143 @@ class _RecipeEditScreenState extends ConsumerState<RecipeEditScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _servings,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: pieces ? 'Počet kusů' : 'Počet porcí',
-                      ),
-                      validator: (value) {
-                        final parsed = parseQuantity(value ?? '');
-                        return parsed == null || parsed <= 0
-                            ? 'Zadej číslo.'
-                            : null;
-                      },
-                    ),
+              if (_isMarinade) ...[
+                TextFormField(
+                  key: const ValueKey('marinade-base-kg'),
+                  controller: _altYield,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
                   ),
-                  const SizedBox(width: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: SegmentedButton<String>(
-                      showSelectedIcon: false,
-                      segments: const [
-                        ButtonSegment(
-                          value: YieldUnit.servings,
-                          label: Text('Porce'),
-                        ),
-                        ButtonSegment(
-                          value: YieldUnit.pieces,
-                          label: Text('Kusy'),
-                        ),
-                      ],
-                      selected: {_yieldUnit},
-                      onSelectionChanged: (selection) => setState(() {
-                        _yieldUnit = selection.first;
-                        if (_altYieldUnit == _yieldUnit) _altYieldUnit = null;
-                        _dirty = true;
-                      }),
-                    ),
+                  decoration: const InputDecoration(
+                    labelText: 'Výchozí hmotnost masa (kg)',
+                    hintText: 'např. 1,6',
+                    helperText: 'Nepovinné, pokud jde o směs do skleničky.',
                   ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _altYield,
-                      enabled: _altYieldUnit != null,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Nebo také (nepovinné)',
-                        hintText: 'např. 55',
-                      ),
-                      validator: (value) {
-                        if (_altYieldUnit == null) return null;
-                        final parsed = parseQuantity(value ?? '');
-                        return parsed == null || parsed <= 0
-                            ? 'Zadej číslo.'
-                            : null;
-                      },
+                  validator: (value) {
+                    if ((value ?? '').trim().isEmpty) return null;
+                    final parsed = parseQuantity(value!);
+                    return parsed == null || parsed <= 0 || parsed > 100
+                        ? 'Zadej hmotnost 0–100 kg.'
+                        : null;
+                  },
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6, left: 4),
+                  child: Text(
+                    'Zapsané suroviny odpovídají jedné dávce na tuto váhu masa. '
+                    'Při přípravě zadáš skutečnou hmotnost.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: DropdownButton<String?>(
-                      value: _altYieldUnit,
-                      hint: const Text('jednotka'),
-                      items: [
-                        const DropdownMenuItem(
-                          value: null,
-                          child: Text('bez varianty'),
-                        ),
-                        for (final unit in YieldUnit.variants)
-                          if (unit != _yieldUnit)
-                            DropdownMenuItem(value: unit, child: Text(unit)),
-                      ],
-                      onChanged: (value) => setState(() {
-                        _altYieldUnit = value;
-                        _dirty = true;
-                      }),
-                    ),
-                  ),
-                ],
-              ),
-              const Padding(
-                padding: EdgeInsets.only(top: 6, left: 4),
-                child: Text(
-                  'Stejné množství surovin jinak: třeba 10 porcí = 55 ks, '
-                  'nebo 4 porce = 1 l omáčky. V receptu si pak přepneš.',
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 12.5,
-                    height: 1.35,
                   ),
                 ),
-              ),
+              ] else ...[
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _servings,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: pieces ? 'Počet kusů' : 'Počet porcí',
+                        ),
+                        validator: (value) {
+                          final parsed = parseQuantity(value ?? '');
+                          return parsed == null || parsed <= 0
+                              ? 'Zadej číslo.'
+                              : null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(
+                            value: YieldUnit.servings,
+                            label: Text('Porce'),
+                          ),
+                          ButtonSegment(
+                            value: YieldUnit.pieces,
+                            label: Text('Kusy'),
+                          ),
+                        ],
+                        selected: {_yieldUnit},
+                        onSelectionChanged: (selection) => setState(() {
+                          _yieldUnit = selection.first;
+                          if (_altYieldUnit == _yieldUnit) _altYieldUnit = null;
+                          _dirty = true;
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _altYield,
+                        enabled: _altYieldUnit != null,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: const InputDecoration(
+                          labelText: 'Nebo také (nepovinné)',
+                          hintText: 'např. 55',
+                        ),
+                        validator: (value) {
+                          if (_altYieldUnit == null) return null;
+                          final parsed = parseQuantity(value ?? '');
+                          return parsed == null || parsed <= 0
+                              ? 'Zadej číslo.'
+                              : null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: DropdownButton<String?>(
+                        value: _altYieldUnit,
+                        hint: const Text('jednotka'),
+                        items: [
+                          const DropdownMenuItem(
+                            value: null,
+                            child: Text('bez varianty'),
+                          ),
+                          for (final unit in YieldUnit.variants)
+                            if (unit != _yieldUnit)
+                              DropdownMenuItem(value: unit, child: Text(unit)),
+                        ],
+                        onChanged: (value) => setState(() {
+                          _altYieldUnit = value;
+                          _dirty = true;
+                        }),
+                      ),
+                    ),
+                  ],
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6, left: 4),
+                  child: Text(
+                    'Stejné množství surovin jinak: třeba 10 porcí = 55 ks, '
+                    'nebo 4 porce = 1 l omáčky. V receptu si pak přepneš.',
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 12.5,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

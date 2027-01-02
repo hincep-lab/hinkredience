@@ -32,6 +32,7 @@ final defaultServingsProvider =
 /// Počet, se kterým se recept zobrazí: u receptů na porce výchozí počet
 /// domácnosti, u receptů na kusy, litry či gramy jejich vlastní výnos.
 double startServings(Recipe recipe, int preferred) =>
-    YieldUnit.normalize(recipe.yieldUnit) == YieldUnit.servings
+    !recipe.isMarinade &&
+        YieldUnit.normalize(recipe.yieldUnit) == YieldUnit.servings
     ? preferred.toDouble()
     : (recipe.servings > 0 ? recipe.servings : 1);
