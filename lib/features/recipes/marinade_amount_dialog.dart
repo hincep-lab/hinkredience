@@ -40,11 +40,21 @@ class _MarinadeAmountDialogState extends State<_MarinadeAmountDialog> {
     super.dispose();
   }
 
+  double? get _validValue {
+    final value = parseQuantity(_input.text);
+    return value != null && value.isFinite && value > 0 && value <= 100
+        ? value
+        : null;
+  }
+
+  void _submit() {
+    final value = _validValue;
+    if (value != null) Navigator.pop(context, value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final recipe = widget.recipe;
-    final value = parseQuantity(_input.text);
-    final valid = value != null && value.isFinite && value > 0 && value <= 100;
     return AlertDialog(
       title: Text(recipe.amountInputLabel),
       content: Column(
@@ -76,7 +86,7 @@ class _MarinadeAmountDialogState extends State<_MarinadeAmountDialog> {
           child: const Text('Zrušit'),
         ),
         FilledButton(
-          onPressed: valid ? () => Navigator.pop(context, value) : null,
+          onPressed: _validValue != null ? _submit : null,
           child: const Text('Přepočítat'),
         ),
       ],

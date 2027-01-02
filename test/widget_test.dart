@@ -928,8 +928,10 @@ void main() {
       find.byKey(const ValueKey('marinade-amount-input')),
       '3,2',
     );
+    await tester.pump();
     await tester.tap(find.text('Přepočítat'));
     await tester.pumpAndSettle();
+    expect(find.text('3,2 kg masa'), findsWidgets);
     expect(find.text('200 ml'), findsOneWidget);
     expect(find.text('50 g'), findsOneWidget);
   });
