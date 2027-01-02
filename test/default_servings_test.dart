@@ -39,7 +39,7 @@ void main() {
       1.6,
     );
     expect(
-      legacy.copyWith(altYield: 1600, altYieldUnit: 'g').marinadeBaseKg,
+      legacy.copyWith(altYield: 1600.0, altYieldUnit: 'g').marinadeBaseKg,
       1.6,
     );
     expect(recipe.scaledStep('Vpichuj po 5–10 ml.', 2), 'Vpichuj po 5–10 ml.');
