@@ -54,7 +54,7 @@ class _IngredientsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (recipe.hasAltYield)
+        if (!recipe.isMarinade && recipe.hasAltYield)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: SegmentedButton<bool>(
@@ -80,55 +80,86 @@ class _IngredientsTab extends StatelessWidget {
               ),
             ),
           ),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Suroviny (${yieldLabel(roundForDisplay(shown), unit)})',
-                style: theme.textTheme.titleMedium,
+        if (recipe.isMarinade) ...[
+          Row(
+            children: [
+              Expanded(
+                child: Text('Suroviny', style: theme.textTheme.titleMedium),
               ),
+              OutlinedButton.icon(
+                key: const ValueKey('marinade-amount'),
+                icon: const Icon(Icons.scale_outlined),
+                label: Text(recipe.amountLabel(servings)),
+                onPressed: () async {
+                  final value = await askMarinadeAmount(
+                    context,
+                    recipe,
+                    servings,
+                  );
+                  if (value != null && context.mounted) onServings(value);
+                },
+              ),
+            ],
+          ),
+          Text(
+            recipe.marinadeBaseKg != null
+                ? 'Zadej skutečnou hmotnost masa. Původní dávka: ${recipe.yieldText}.'
+                : 'Jedna dávka podle receptu. Referenční váhu můžeš doplnit v úpravě.',
+            style: const TextStyle(
+              color: AppColors.textSecondary,
+              fontSize: 12.5,
             ),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.copper),
+          ),
+        ] else
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Suroviny (${yieldLabel(roundForDisplay(shown), unit)})',
+                  style: theme.textTheme.titleMedium,
+                ),
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    tooltip: 'Méně $noun',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.remove_rounded),
-                    onPressed: shown > step + 1e-9
-                        ? () => setShown(_stepDown(shown, step))
-                        : null,
-                  ),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minWidth: 26),
-                    child: Text(
-                      formatQuantity(roundForDisplay(shown)),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: AppColors.copper),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Méně $noun',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.remove_rounded),
+                      onPressed: shown > step + 1e-9
+                          ? () => setShown(_stepDown(shown, step))
+                          : null,
+                    ),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 26),
+                      child: Text(
+                        formatQuantity(roundForDisplay(shown)),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
                     ),
-                  ),
-                  IconButton(
-                    tooltip: 'Více $noun',
-                    visualDensity: VisualDensity.compact,
-                    icon: const Icon(Icons.add_rounded),
-                    onPressed: shown < 999 * step
-                        ? () => setShown(_stepUp(shown, step))
-                        : null,
-                  ),
-                ],
+                    IconButton(
+                      tooltip: 'Více $noun',
+                      visualDensity: VisualDensity.compact,
+                      icon: const Icon(Icons.add_rounded),
+                      onPressed: shown < 999 * step
+                          ? () => setShown(_stepUp(shown, step))
+                          : null,
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-        if (scaled)
+            ],
+          ),
+        if (scaled && !recipe.isMarinade)
           Padding(
             padding: const EdgeInsets.only(top: 6),
             child: Text(

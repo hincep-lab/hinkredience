@@ -146,7 +146,7 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
               ListTile(
                 leading: const Icon(Icons.people_outline_rounded),
                 title: Text(
-                  'Počet: ${yieldLabel(entry.servings ?? startServings(recipe, ref.read(defaultServingsProvider)), recipe.yieldUnit)}',
+                  'Počet: ${recipe.amountLabel(entry.servings ?? startServings(recipe, ref.read(defaultServingsProvider)))}',
                 ),
                 onTap: () => Navigator.of(context).pop('servings'),
               ),
@@ -214,15 +214,23 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
         }
       case 'servings':
         final text = await _askText(
-          'Kolik ${recipe!.yieldUnit == 'ks' ? 'kusů' : 'porcí'}?',
+          recipe!.amountInputLabel,
           initial: formatNumber(
-            entry.servings ??
-                startServings(recipe, ref.read(defaultServingsProvider)),
+            recipe.displayAmount(
+              entry.servings ??
+                  startServings(recipe, ref.read(defaultServingsProvider)),
+            ),
+            decimals: 3,
           ),
         );
         final value = double.tryParse((text ?? '').replaceAll(',', '.'));
-        if (value != null && value > 0) {
-          await docs.saveMeal(entry.copyWith(servings: value));
+        if (value != null &&
+            value.isFinite &&
+            value > 0 &&
+            (!recipe.isMarinade || value <= 100)) {
+          await docs.saveMeal(
+            entry.copyWith(servings: recipe.internalAmount(value)),
+          );
         }
       case 'note':
         final note = await _askText('Poznámka', initial: entry.note);
@@ -537,13 +545,12 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
-                            yieldLabel(
+                            recipe.amountLabel(
                               entry.servings ??
                                   startServings(
                                     recipe,
                                     ref.read(defaultServingsProvider),
                                   ),
-                              recipe.yieldUnit,
                             ),
                             style: const TextStyle(
                               color: AppColors.textSecondary,

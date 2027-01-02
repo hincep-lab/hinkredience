@@ -86,9 +86,9 @@ class _StepsTab extends StatelessWidget {
                       children: [
                         Text(
                           // Množství v textu kroku podle zvolených porcí.
-                          scaleAmountsInText(
+                          recipe.scaledStep(
                             recipe.steps[i].instruction,
-                            scaleFactor(recipe.servings, servings),
+                            servings,
                           ),
                           style: TextStyle(
                             fontSize: 15.5,
@@ -258,6 +258,8 @@ class _NotesTab extends ConsumerWidget {
         Text(
           notes.isEmpty
               ? 'Zatím bez poznámek.'
+              : recipe.isMarinade
+              ? notes
               : scaleRangesInText(
                   notes,
                   scaleFactor(recipe.servings, servings),

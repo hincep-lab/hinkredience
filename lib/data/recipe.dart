@@ -367,7 +367,66 @@ class Recipe {
   int get effectiveTotalMinutes => timeBreakdown.total;
 
   /// Výtěžnost slovy: „4 porce“, „12 ks“.
-  String get yieldText => yieldLabel(servings, yieldUnit);
+  String get yieldText => amountLabel(servings);
+
+  /// Marinády jsou jedna várka zapsaných surovin, nikoli rodinné porce.
+  bool get isMarinade => foldText(category.trim()) == 'marinady';
+
+  /// Hmotnost syrového masa, pro kterou je zapsaná jedna várka.
+  /// Stávající volitelný druhý výnos (kg/g) slouží u marinád jako
+  /// referenční hmotnost. U starších receptů použijeme jen explicitní
+  /// gramáž v popisu; směs do skleničky nebo počet filetů neodhadujeme.
+  double? get marinadeBaseKg {
+    if (!isMarinade) return null;
+    final unit = YieldUnit.normalizeVariant(altYieldUnit);
+    final mass = altYield;
+    if (mass != null && mass.isFinite && mass > 0) {
+      if (unit == YieldUnit.kilograms) return mass;
+      if (unit == YieldUnit.grams) return mass / 1000;
+    }
+    final first = description.split('Hodí se k:').first;
+    final match = RegExp(
+      r'(?:\d+(?:[.,]\d+)?\s*[–-]\s*)?(\d+(?:[.,]\d+)?)\s*(kg|g)\b',
+      caseSensitive: false,
+    ).firstMatch(first);
+    if (match == null) return null;
+    final value = parseQuantity(match.group(1)!);
+    if (value == null || value <= 0) return null;
+    return match.group(2)!.toLowerCase() == 'kg' ? value : value / 1000;
+  }
+
+  /// Ve všech původních přepočtech zachováváme interní hodnotu servings.
+  /// U marinád se uživateli zobrazuje hmotnost masa, případně počet dávek.
+  double get _baseAmount => servings.isFinite && servings > 0 ? servings : 1;
+  double displayAmount(double internal) =>
+      isMarinade ? internal / _baseAmount * (marinadeBaseKg ?? 1) : internal;
+  double internalAmount(double shown) =>
+      isMarinade ? shown / (marinadeBaseKg ?? 1) * _baseAmount : shown;
+  String get amountInputLabel => isMarinade
+      ? (marinadeBaseKg != null ? 'Hmotnost masa (kg)' : 'Počet dávek')
+      : 'Počet ${YieldUnit.noun(yieldUnit)}';
+
+  String scaledStep(String instruction, double internal) {
+    // Množství na jeden vpich není celkové množství marinády.
+    if (isMarinade && foldText(instruction).contains('vpichuj')) {
+      return instruction;
+    }
+    return scaleAmountsInText(instruction, scaleFactor(servings, internal));
+  }
+
+  String amountLabel(double internal) {
+    if (!isMarinade) return yieldLabel(internal, yieldUnit);
+    final amount = displayAmount(internal);
+    if (marinadeBaseKg != null) {
+      return '${formatNumber(amount, decimals: 3)} kg masa';
+    }
+    final rounded = formatNumber(amount);
+    return '$rounded ${amount == 1 || amount != amount.roundToDouble()
+        ? 'dávka'
+        : amount >= 2 && amount <= 4 && amount == amount.roundToDouble()
+        ? 'dávky'
+        : 'dávek'}';
+  }
 
   Recipe copyWith({
     String? id,

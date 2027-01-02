@@ -11,6 +11,7 @@ import '../../core/material.dart';
 import '../../core/shopping.dart';
 import '../../data/kitchen_docs.dart';
 import '../../data/recipe.dart';
+import '../recipes/marinade_amount_dialog.dart';
 
 const _newList = '__new__';
 
@@ -210,42 +211,62 @@ class _AddRecipeSheetState extends ConsumerState<_AddRecipeSheet> {
                   ),
                 ],
                 const SizedBox(height: 16),
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Počet porcí',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                if (recipe.isMarinade)
+                  Row(
+                    children: [
+                      Expanded(child: Text(recipe.amountInputLabel)),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.scale_outlined),
+                        label: Text(recipe.amountLabel(_servings)),
+                        onPressed: () async {
+                          final value = await askMarinadeAmount(
+                            context,
+                            recipe,
+                            _servings,
+                          );
+                          if (value != null && mounted)
+                            setState(() => _servings = value);
+                        },
                       ),
-                    ),
-                    IconButton.filledTonal(
-                      tooltip: 'Méně',
-                      iconSize: 28,
-                      onPressed: _servings - _step <= 0
-                          ? null
-                          : () => setState(() => _servings -= _step),
-                      icon: const Icon(Icons.remove_rounded),
-                    ),
-                    SizedBox(
-                      width: 96,
-                      child: Text(
-                        yieldLabel(_servings, recipe.yieldUnit),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.copperGold,
+                    ],
+                  )
+                else
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          recipe.amountInputLabel,
+                          style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
-                    ),
-                    IconButton.filledTonal(
-                      tooltip: 'Více',
-                      iconSize: 28,
-                      onPressed: () => setState(() => _servings += _step),
-                      icon: const Icon(Icons.add_rounded),
-                    ),
-                  ],
-                ),
+                      IconButton.filledTonal(
+                        tooltip: 'Méně',
+                        iconSize: 28,
+                        onPressed: _servings - _step <= 0
+                            ? null
+                            : () => setState(() => _servings -= _step),
+                        icon: const Icon(Icons.remove_rounded),
+                      ),
+                      SizedBox(
+                        width: 96,
+                        child: Text(
+                          yieldLabel(_servings, recipe.yieldUnit),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.copperGold,
+                          ),
+                        ),
+                      ),
+                      IconButton.filledTonal(
+                        tooltip: 'Více',
+                        iconSize: 28,
+                        onPressed: () => setState(() => _servings += _step),
+                        icon: const Icon(Icons.add_rounded),
+                      ),
+                    ],
+                  ),
                 const SizedBox(height: 12),
                 const Text(
                   'Suroviny – odškrtni, co máš doma',

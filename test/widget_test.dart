@@ -897,6 +897,45 @@ void main() {
     expect(find.text('3 h'), findsOneWidget);
   });
 
+  testWidgets('marináda začíná jednou dávkou a přepočítá přesnou váhu masa', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      location: Routes.recipe('recipe-1'),
+      recipes: [
+        sampleRecipe(category: 'Marinády').copyWith(
+          title: 'Injekční marináda',
+          servings: 1,
+          description: 'Na 1 celé kuře.',
+          altYield: 1.6,
+          altYieldUnit: 'kg',
+          ingredients: const [
+            Ingredient(id: 'i1', name: 'Vývar', quantity: 100, unit: 'ml'),
+            Ingredient(id: 'i2', name: 'Máslo', quantity: 25, unit: 'g'),
+          ],
+        ),
+      ],
+    );
+    final button = find.byKey(const ValueKey('marinade-amount'));
+    await tester.ensureVisible(button);
+    expect(find.text('6 porcí'), findsNothing);
+    expect(find.text('100 ml'), findsOneWidget);
+    expect(find.text('480 ml'), findsNothing);
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('marinade-amount-input')),
+      '3,2',
+    );
+    await tester.pump();
+    await tester.tap(find.text('Přepočítat'));
+    await tester.pumpAndSettle();
+    expect(find.text('3,2 kg masa'), findsWidgets);
+    expect(find.text('200 ml'), findsOneWidget);
+    expect(find.text('50 g'), findsOneWidget);
+  });
+
   testWidgets('detail ukáže plech, seskupí suroviny a drží tlačítko dole', (
     tester,
   ) async {
